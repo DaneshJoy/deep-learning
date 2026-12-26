@@ -7,7 +7,7 @@
 
 ## وابستگی‌ها
 
-کتابخانه‌های موردنیاز کل دوره با نسخهٔ دقیق در `requirements.txt` همین پوشه ثبت می‌شوند:
+کتابخانه‌های موردنیاز کل دوره با نسخهٔ دقیق در `docs/public/code/requirements.txt` ثبت می‌شوند:
 
 ```bash
 pip install -r docs/public/code/requirements.txt
