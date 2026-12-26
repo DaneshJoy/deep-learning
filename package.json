@@ -1,0 +1,22 @@
+{
+  "name": "deep-learning",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "check:html": "node scripts/check-html-lessons.mjs",
+    "check:code": "node scripts/check-code.mjs",
+    "build": "npm run check:html && npm run check:code && vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "@mdit/plugin-katex": "0.25.2",
+    "chart.js": "4.6.2",
+    "katex": "0.16.47",
+    "mermaid": "12.4.1",
+    "parse5": "8.1.1",
+    "postcss": "8.5.34",
+    "postcss-rtlcss": "6.1.0",
+    "vitepress": "1.6.4"
+  }
+}

@@ -30,6 +30,15 @@ Base Path: `/courses/deep-learning/` — مرکز: `jd-sharif`
 - ZIP آفلاین مستقل؛ بدون وابستگی به Portal یا شبکه.
 - استایل طبق راهنمای طراحی Teaching Portal در Workspace.
 
+## کد و نوت‌بوک
+
+- فایل‌های `.py` و `.ipynb` و `requirements.txt` فقط در `docs/public/code/`؛ نام فایل `<lesson-id>.py` یا `<lesson-id>.ipynb` (ASCII، kebab-case).
+- در جلسه‌های HTML: `<code-link file="<file>"></code-link>`؛ در Markdown: `<CodeLink file="<file>" />`؛ URL دستی GitHub در محتوا نوشته نمی‌شود.
+- `course.json.repo` تنها محل آدرس پایهٔ GitHub است؛ `npm run check:code` پیش از Build همهٔ ارجاع‌ها را بررسی می‌کند.
+- راهنمای کد: `docs/code/README.md` → صفحهٔ `/courses/deep-learning/code/README.html` و آیتم ثابت «راهنمای کد» در Sidebar.
+- نوت‌بوک‌ها بدون خروجی حجیم، با Seed ثابت و دادهٔ آفلاین؛ `.py` از ریشهٔ مخزن قابل اجرا و مسیر داده‌ها بر پایهٔ `Path(__file__).parent`.
+- خط لولهٔ HTML: `docs/lessons/html/<id>.html` با ریشهٔ `.l-lesson`؛ `scripts/compile-html.mjs` ابتدا `<code-link>` را باز و سپس `scripts/sanitize-html.mjs` را اعمال می‌کند.
+
 ## ممنوع
 
 - بازنویسی یا حذف محتوای آموزشی بدون درخواست کاربر.
@@ -37,7 +46,7 @@ Base Path: `/courses/deep-learning/` — مرکز: `jd-sharif`
 
 ## وضعیت
 
-Scaffold. `course.json` با `status: "published"` و `lessons: []`. صفحهٔ فرود موقت (Stage 1a) در ریشهٔ مخزن است؛ محتوا، Build و Theme در Stage 1/2.
+اسکلت Build ویترپرس (Base Path `/courses/deep-learning/`) و خط لولهٔ جلسه‌های HTML و کد فعال است؛ `lessons: []` و هنوز جلسه یا فایلی در `docs/public/code/` نیست. صفحهٔ فرود موقت (Stage 1a) در ریشهٔ مخزن سر جایش است.
 
 ## Prototype صفحه دوره
 

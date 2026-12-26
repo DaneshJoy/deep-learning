@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "deep-learning",
+  "repo": "https://github.com/DaneshJoy/deep-learning",
   "title": {
     "fa": "یادگیری عمیق",
     "en": "Deep Learning"
