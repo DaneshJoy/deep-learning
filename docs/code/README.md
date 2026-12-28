@@ -123,7 +123,7 @@ python -m venv .venv-hf
 | ۸ | <CodeLink file="08-regression-california-functional.ipynb" /> | کالیفرنیا: API تابعی و چندورودی/چندخروجی |
 | ۹ | <CodeLink file="09-mlp-cnn-regularization.ipynb" /> | MLP و CNN روی Fashion-MNIST با منظم‌سازی |
 | ۱۰ | <CodeLink file="10-transfer-learning-men-women.ipynb" /> | انتقال یادگیری: طبقه‌بندی زن و مرد با MobileNetV3 |
-| ۱۱ | <CodeLink file="11-timeseries-regression.ipynb" /> | رگرسیون سری زمانی با داده‌های اقلیم Jena |
+| ۱۱ | <CodeLink file="11-timeseries-regression.ipynb" /> | مدل‌های RNN برای پیش‌بینی سری زمانی Jena |
 | ۱۲ | <CodeLink file="12-text-preprocessing.ipynb" /> | پیش‌پردازش متن با TextVectorization |
 | ۱۳ | <CodeLink file="13-imdb-sentiment-analysis.ipynb" /> | تحلیل احساسات IMDB: دو مدل TF-IDF و GloVe+GRU |
 | ۱۴ | <CodeLink file="14-autoencoder-visualization.ipynb" /> | اتوانکودر حذف نویز و مصورسازی UMAP |

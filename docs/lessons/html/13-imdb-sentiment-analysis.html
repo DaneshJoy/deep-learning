@@ -8,50 +8,54 @@
 <div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="13-imdb-sentiment-analysis.ipynb"></code-link></p></div>
 <div class="tabs" role="tablist" aria-label="بخش‌های درس">
 <button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
-<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Imports &amp; Hyperparameters</button>
-<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Load the IMDB Dataset</button>
-<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3- Custom Text Standardizer</button>
-<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">4- Dataset Utilities</button>
-<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">Model A: TF-IDF + Bigram + MLP</button>
-<button type="button" class="tab" role="tab" aria-controls="p7" aria-selected="false">Model B: GloVe Embedding + Bidirectional GRU</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">۱- واردکردن کتابخانه‌ها و ابرپارامترها</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">۲- بارگذاری مجموعه‌دادهٔ IMDB</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">۳- استانداردساز سفارشی متن</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">۴- ابزارهای پردازش دیتاست</button>
+<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">مدل A: TF-IDF دوکلمه‌ای + MLP</button>
+<button type="button" class="tab" role="tab" aria-controls="p7" aria-selected="false">مدل B: جای‌گذاری GloVe + GRU دوسویه</button>
 </div>
 <div class="panel active" id="p1" role="tabpanel"><section>
 <h2>معرفی و نگاه کلی</h2>
-<p>This notebook walks through building <strong>two sentiment classifiers</strong> on the IMDB movie review dataset, step by step.</p>
+<p>در این جلسه <strong>دو طبقه‌بند احساسات</strong> را روی مجموعه‌دادهٔ نقد فیلم IMDB به‌صورت گام‌به‌گام می‌سازیم و مقایسه می‌کنیم. هدف این است که دو نگاه متفاوت به نمایش متن را ببینیم: در مدل A متن به بردار ثابت TF-IDF با بی‌گرام‌ها تبدیل می‌شود و یک MLP آن را طبقه‌بندی می‌کند؛ در مدل B متن به دنباله‌ای از شناسه‌های واژه تبدیل می‌شود، بردارهای از پیش آموزش‌دیدهٔ GloVe جای‌گذاری می‌شوند و یک شبکهٔ بازگشتی دوسویه (BiGRU) ترتیب واژه‌ها را می‌بیند.</p>
 <div class="tablewrap"><table>
 <thead>
 <tr>
-<th>Model</th>
-<th>Representation</th>
-<th>Architecture</th>
+<th>مدل</th>
+<th>نمایش متن</th>
+<th>معماری</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>A</td>
-<td>TF-IDF bigrams</td>
+<td>TF-IDF دوکلمه‌ای (Bigram)</td>
 <td>MLP</td>
 </tr>
 <tr>
 <td>B</td>
-<td>GloVe pre-trained embeddings</td>
-<td>Bidirectional GRU</td>
+<td>جای‌گذاری از پیش آموزش‌دیدهٔ GloVe</td>
+<td>GRU دوسویه (Bidirectional)</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>What you'll learn:</strong>
-- How to clean raw HTML text using a custom standardizer baked into Keras
-- How to represent text as TF-IDF vectors vs integer token sequences
-- How to load and use pre-trained GloVe word embeddings
-- How to build, train, and compare two different model families</p>
-<p><strong>Prerequisites:</strong>
-- Download IMDB text dataset:
-    - https://ai.stanford.edu/~amaas/data/sentiment/aclImdb_v1.tar.gz
-- Download GloVe embeddings before running Model B:
-    - https://nlp.stanford.edu/data/glove.6B.zip</p>
+<div class="callout">
+<p><strong>تفاوت دو رویکرد:</strong> مدل A از نمایش «کیسهٔ واژه‌ها» استفاده می‌کند؛ ترتیب واژه‌ها را تقریباً از دست می‌دهد اما بی‌گرام‌ها می‌توانند بخشی از عبارت‌های دوکلمه‌ای را حفظ کنند. این روش ساده، سریع و برای متن‌های کوتاه و متوسط بسیار قوی است. مدل B ترتیب و بافت جمله را حفظ می‌کند و با GRU دوسویه می‌تواند از ابتدا تا انتهای نقد اطلاعات جمع کند؛ اما به دادهٔ بیشتر، زمان آموزش بیشتر و تنظیم دقیق‌تر نیاز دارد.</p>
+</div>
+<p><strong>در این جلسه یاد می‌گیرید:</strong></p>
+<ul>
+<li>چگونه متن خام دارای تگ‌های HTML را با یک استانداردساز سفارشی داخل Keras پاک کنیم؛</li>
+<li>چگونه متن را به بردار TF-IDF در برابر دنبالهٔ شناسه‌های عددی تبدیل کنیم؛</li>
+<li>چگونه بردارهای واژهٔ از پیش آموزش‌دیدهٔ GloVe را بارگذاری و در لایهٔ Embedding استفاده کنیم؛</li>
+<li>چگونه دو خانوادهٔ مدل را بسازیم، آموزش دهیم و نتیجه‌شان را مقایسه کنیم.</li>
+</ul>
+<div class="callout">
+<p><strong>پیش‌نیازهای داده:</strong> مجموعه‌دادهٔ متنی IMDB از نشانی <code>https://ai.stanford.edu/~amaas/data/sentiment/aclImdb_v1.tar.gz</code> و بردارهای GloVe از نشانی <code>https://nlp.stanford.edu/data/glove.6B.zip</code> دانلود و در مسیرهای گفته‌شده در کد قرار می‌گیرند. فایل GloVe برای مدل B لازم است و باید در پوشهٔ <code>data/</code> قرار داشته باشد.</p>
+</div>
 </section></div>
 <div class="panel" id="p2" role="tabpanel"><section>
-<h2>1- Imports &amp; Hyperparameters</h2>
+<h2>۱- واردکردن کتابخانه‌ها و ابرپارامترها</h2>
+<p>ابتدا کتابخانه‌ها وارد و لاگ‌های اضافی TensorFlow کم می‌شوند. سپس ابرپارامترهای مشترک هر دو مدل تعریف می‌شوند: <code>BATCH_SIZE=32</code> تعداد نقد در هر گام آموزش، <code>MAX_TOKENS=10000</code> سقف اندازهٔ واژگان (۱۰٬۰۰۰ توکن پرتکرار)، <code>SEQ_LENGTH=200</code> طول ثابت دنبالهٔ ورودی برای مدل بازگشتی، <code>EMBEDDING_DIM=50</code> که باید با نسخهٔ دانلودشدهٔ GloVe هم‌اندازه باشد، <code>EPOCHS=10</code> سقف دوره‌ها (با EarlyStopping زودتر متوقف می‌شود)، <code>VAL_SPLIT=0.2</code> برای جداکردن اعتبارسنجی و <code>SEED=42</code> برای تکرارپذیری. متغیر <code>AUTOTUNE</code> موازی‌سازی دیتاست را به TensorFlow می‌سپارد.</p>
 <pre><code>import os
 os.environ[&#x27;TF_CPP_MIN_LOG_LEVEL&#x27;] = &#x27;3&#x27;  # Suppress TF logging
 os.environ[&#x27;TF_ENABLE_ONEDNN_OPTS&#x27;] = &#x27;0&#x27;  # Suppress oneDNN messages
@@ -87,10 +91,8 @@ Keras       : 3.14.1
 GPU devices : [PhysicalDevice(name=&#x27;/physical_device:GPU:0&#x27;, device_type=&#x27;GPU&#x27;)]</pre></div>
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
-<h2>2- Load the IMDB Dataset</h2>
-<p>The IMDB dataset contains 50,000 movie reviews
-evenly split between positive and negative sentiment.</p>
-<p>The directory structure on disk looks like:</p>
+<h2>۲- بارگذاری مجموعه‌دادهٔ IMDB</h2>
+<p>مجموعه‌دادهٔ IMDB شامل ۵۰٬۰۰۰ نقد فیلم است که به‌طور مساوی به دو کلاس مثبت و منفی تقسیم شده‌اند: ۲۵٬۰۰۰ نقد آموزشی و ۲۵٬۰۰۰ نقد آزمون. هر نقد به‌صورت یک فایل متنی در پوشه‌های مربوط به برچسبش ذخیره شده است. ساختار پوشه‌ها روی دیسک به این شکل است:</p>
 <pre><code>aclImdb/
   train/
     pos/   ← 12,500 positive reviews (.txt files)
@@ -100,10 +102,8 @@ evenly split between positive and negative sentiment.</p>
     pos/   ← 12,500
     neg/   ← 12,500
 </code></pre>
-<p><code>text_dataset_from_directory</code> infers labels from folder names, so we must delete <code>unsup/</code>
-first — otherwise Keras sees three classes instead of two.</p>
-<p>We also split the 25,000 training examples into <strong>80% train / 20% validation</strong> using
-the same <code>seed=42</code> for both subsets so the splits are complementary and non-overlapping.</p>
+<p>تابع <code>text_dataset_from_directory</code> برچسب‌ها را از نام زیرپوشه‌ها استنتاج می‌کند؛ نام‌ها به ترتیب الفبایی مرتب می‌شوند، پس <code>neg</code> برچسب ۰ و <code>pos</code> برچسب ۱ می‌گیرد. پوشهٔ <code>unsup/</code> شامل نقدهای بدون برچسب است و باید پیش از فراخوانی تابع حذف شود؛ وگرنه Keras سه کلاس می‌بیند و مسئله به‌جای دودویی، سه‌کلاسه می‌شود.</p>
+<p>از ۲۵٬۰۰۰ نمونهٔ آموزش، ۲۰٪ برای اعتبارسنجی جدا می‌شود. برای دو زیرمجموعهٔ آموزش و اعتبارسنجی از <code>validation_split=0.2</code> با <code>seed=42</code> یکسان استفاده می‌شود تا تقسیم مکمل و بدون هم‌پوشانی باشد؛ یعنی هیچ نقدی هم‌زمان در آموزش و اعتبارسنجی قرار نگیرد. مجموعهٔ آزمون فقط در پایان برای ارزیابی نهایی به کار می‌رود.</p>
 <pre><code>dataset_dir = pathlib.Path(&#x27;data/aclImdb&#x27;)
 train_dir = dataset_dir / &#x27;train&#x27;
 test_dir = dataset_dir / &#x27;test&#x27;</code></pre>
@@ -149,18 +149,22 @@ Sample review (raw): &quot;Pandemonium&quot; is a horror movie spoof that comes 
 Label: negative</pre></div>
 </section></div>
 <div class="panel" id="p4" role="tabpanel"><section>
-<h2>3- Custom Text Standardizer</h2>
-<p>Raw IMDB reviews contain HTML artifacts left over from web scraping — most commonly
-<code>&lt;br /&gt;</code> line-break tags. If we don't remove them, <code>&lt;br</code> and <code>/&gt;</code> enter the vocabulary
-as meaningless high-frequency tokens, wasting capacity.</p>
-<p><strong>Cleaning steps (in order)</strong>
-| Step | Pattern | Why |
-|------|---------|-----|
-| Lowercase | — | <code>Good</code> and <code>good</code> should be the same token |
-| Strip HTML tags | <code>&lt;[^&gt;]+&gt;</code> | Removes <code>&lt;br /&gt;</code>, <code>&lt;p&gt;</code>, <code>&lt;i&gt;</code>, etc. |
-| Strip HTML entities | <code>&amp;[a-z]+;</code> | Removes <code>&amp;amp;</code>, <code>&amp;nbsp;</code>, <code>&amp;quot;</code>, etc. |
-| Strip punctuation | <code>[^a-z\s]</code> | Keeps only letters and spaces |
-| Collapse whitespace | <code>\s+</code> | Turns multiple spaces/newlines into a single space |</p>
+<h2>۳- استانداردساز سفارشی متن</h2>
+<p>نقدهای خام IMDB از زمان جمع‌آوری وب حاوی بقایای HTML هستند؛ رایج‌ترین آن‌ها تگ خط جدید <code>&lt;br /&gt;</code> است. اگر این تگ‌ها حذف نشوند، توکن‌هایی مثل <code>&lt;br</code> و <code>/&gt;</code> با فراوانی بالا وارد واژگان می‌شوند، جای ظرفیت مدل را می‌گیرند و اطلاعات معنایی ندارند. به همین دلیل یک تابع <strong>استانداردساز سفارشی</strong> با <code>@tf.function</code> و عملیات <code>tf.strings</code> نوشته می‌شود تا به‌صورت گرافی و موازی روی بچ‌های متن اجرا شود.</p>
+<p><strong>مرحله‌های پاک‌سازی به ترتیب</strong></p>
+<div class="tablewrap"><table>
+<thead>
+<tr><th>مرحله</th><th>الگو</th><th>هدف</th></tr>
+</thead>
+<tbody>
+<tr><td>کوچک‌کردن حروف</td><td>—</td><td><code>Good</code> و <code>good</code> یک توکن یکسان شوند</td></tr>
+<tr><td>حذف تگ‌های HTML</td><td><code>&lt;[^&gt;]+&gt;</code></td><td>حذف <code>&lt;br /&gt;</code>، <code>&lt;p&gt;</code>، <code>&lt;i&gt;</code> و مانند آن</td></tr>
+<tr><td>حذف موجودیت‌های HTML</td><td><code>&amp;[a-z]+;</code></td><td>حذف <code>&amp;amp;</code>، <code>&amp;nbsp;</code>، <code>&amp;quot;</code> و مانند آن</td></tr>
+<tr><td>حذف نشانه‌گذاری</td><td><code>[^a-z\s]</code></td><td>فقط حروف و فاصله باقی می‌ماند</td></tr>
+<tr><td>فشرده‌کردن فاصله‌ها</td><td><code>\s+</code></td><td>چند فاصله یا خط جدید به یک فاصله تبدیل می‌شود</td></tr>
+</tbody>
+</table></div>
+<p>خروجی نمونه نشان می‌دهد جملهٔ <code>A &lt;br /&gt; great film! &amp;amp; well-acted. 10/10</code> پس از پاک‌سازی به <code>a great film well acted</code> تبدیل می‌شود. عدد ۱۰/۱۰ هم چون نشانه‌گذاری و رقم است حذف می‌شود؛ در این مسئلهٔ احساسات عمومی، حذف آن‌ها مشکل‌ساز نیست. اگر حفظ عدد یا علامت برای مسئله‌ای مهم باشد، باید الگوهای استانداردساز را متناسب با آن تغییر داد.</p>
 <pre><code>@tf.function
 def custom_standardize(text: tf.Tensor) -&gt; tf.Tensor:
     &quot;&quot;&quot;
@@ -185,7 +189,8 @@ print(f&quot;After : {cleaned.numpy()[0].decode()}&quot;)</code></pre>
 After : a great film well acted</pre></div>
 </section></div>
 <div class="panel" id="p5" role="tabpanel"><section>
-<h2>4- Dataset Utilities</h2>
+<h2>۴- ابزارهای پردازش دیتاست</h2>
+<p>این بخش دو تابع کمکی برای کار با <code>tf.data.Dataset</code> تعریف می‌کند. تابع <code>make_text_only</code> برچسب‌ها را حذف می‌کند تا فقط متن‌ها برای <code>vectorizer.adapt()</code> فراهم شود؛ چون ساخت واژگان و وزن‌های IDF به برچسب نیازی ندارد. تابع <code>vectorize_ds</code> لایهٔ <code>TextVectorization</code> را روی هر بچ متن اعمال می‌کند، خروجی را با <code>cache()</code> پس از اولین عبور در حافظه نگه می‌دارد تا در دوره‌های بعدی بردارسازی تکرار نشود و با <code>prefetch(AUTOTUNE)</code> بچ بعدی را هم‌زمان با آموزش آماده می‌کند. متغیر <code>text_only_ds</code> یک بار ساخته می‌شود و هر دو بردارساز روی همان داده <code>adapt</code> می‌شوند.</p>
 <pre><code>def make_text_only(ds: tf.data.Dataset) -&gt; tf.data.Dataset:
     &quot;&quot;&quot;Drop labels — used to feed plain text into vectorizer.adapt().&quot;&quot;&quot;
     return ds.map(lambda x, y: x, num_parallel_calls=AUTOTUNE)
@@ -208,10 +213,13 @@ def vectorize_ds(
 
 # Build the text-only dataset once — shared by both vectorizers
 text_only_ds = make_text_only(raw_train_ds)</code></pre>
+<p>ترتیب <code>map</code>، <code>cache</code> و <code>prefetch</code> در خط لولهٔ داده استاندارد TensorFlow است: محاسبات سنگین بردارسازی فقط یک بار انجام می‌شود و کارت گرافیک/CPU در آموزش معطل نمی‌ماند. توجه کنید که <code>cache()</code> ممکن است برای مجموعه‌داده‌های بزرگ حافظهٔ زیادی مصرف کند؛ برای این حجم از داده مشکلی ایجاد نمی‌کند.</p>
 </section></div>
 <div class="panel" id="p6" role="tabpanel"><section>
-<h2>Model A: TF-IDF + Bigram + MLP</h2>
-<h4>Vectorization</h4>
+<h2>مدل A: TF-IDF دوکلمه‌ای + MLP</h2>
+<p>مدل A یک خط لولهٔ کلاسیک و قوی برای طبقه‌بندی متن است: ابتدا متن با <code>TextVectorization</code> به بردار TF-IDF با بی‌گرام‌ها تبدیل می‌شود، سپس یک MLP کوچک احتمال مثبت‌بودن نقد را پیش‌بینی می‌کند. این مدل ترتیب طولانی واژه‌ها را نمی‌بیند، اما ویژگی‌های TF-IDF وزن‌دار و عبارت‌های دوکلمه‌ای برای تشخیص کلماتی مثل «not good» یا «very boring» تا حد خوبی کافی‌اند و آموزش آن روی CPU هم سریع است.</p>
+<h4>بردارسازی</h4>
+<p>در این بردارساز، <code>standardize=custom_standardize</code> همان تابع پاک‌سازی بخش قبل را اعمال می‌کند، <code>max_tokens=10000</code> واژگان را به ۱۰٬۰۰۰ توکن پرتکرار محدود می‌کند، <code>output_mode='tf-idf'</code> خروجی وزن‌دار TF-IDF می‌خواهد و <code>ngrams=2</code> بی‌گرام‌ها را هم اضافه می‌کند. متد <code>adapt</code> فقط روی متن‌های آموزش اجرا می‌شود تا هم واژگان و هم وزن‌های IDF از دادهٔ آموزش ساخته شوند و اطلاعات اعتبارسنجی/آزمون نشت نکند. سپس هر سه بخش آموزش، اعتبارسنجی و آزمون با همان بردارساز تبدیل می‌شوند. خروجی هر بچ شکل <code>(32, 10000)</code> دارد و بخش عمدهٔ درایه‌هایش صفر است (در نقد اول فقط ۱۳۴ درایهٔ غیرصفر وجود دارد)؛ یعنی نمایشی تُنُک اما به‌شکل آرایهٔ چگال.</p>
 <pre><code>tfidf_vectorizer = layers.TextVectorization(
     standardize=custom_standardize,
     max_tokens=MAX_TOKENS,
@@ -238,8 +246,9 @@ for vecs, labels in train_tfidf.take(1):
     print(f&quot;Non-zero entries in first review: {tf.math.count_nonzero(vecs[0]).numpy()}&quot;)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Vectorized batch shape: (32, 10000)
 Non-zero entries in first review: 134</pre></div>
-<h4>MLP Model</h4>
-<h4>Architecture</h4>
+<h4>مدل MLP</h4>
+<h4>معماری</h4>
+<p>معماری MLP از بردار ۱۰٬۰۰۰تایی به لایهٔ پنهان ۳۲ نورونی با <code>ReLU</code> و <code>Dropout(0.3)</code>، سپس لایهٔ ۱۶ نورونی با <code>ReLU</code> و <code>Dropout(0.2)</code> و در پایان یک نورون با <code>sigmoid</code> می‌رود. لایهٔ اول به‌تنهایی <code>10000×32+32=320,032</code> پارامتر دارد و کل مدل ۳۲۰٬۵۷۷ پارامتر دارد؛ به همین دلیل Dropout نسبتاً قوی (۰٫۳) برای ورودی پهن و مستعد بیش‌برازش انتخاب شده است. خروجی sigmoid احتمال مثبت‌بودن نقد را در بازهٔ <code>[0,1]</code> می‌دهد و تابع هزینه <code>binary_crossentropy</code> است. نرخ یادگیری <code>Adam(3e-3)</code> کمی بیشتر از پیش‌فرض است تا افت سرعت ناشی از Dropout جبران شود. نمودار خلاصهٔ مدل این معماری و تعداد پارامترها را نشان می‌دهد.</p>
 <pre><code>Input (10,000)  →  Dense(32, ReLU)  →  Dropout(0.3)
                 →  Dense(16, ReLU)  →  Dropout(0.2)
                 →  Dense(1, Sigmoid)   [binary output]
@@ -289,7 +298,8 @@ model_mlp.summary()</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 320,577 (1.22 MB)</pre></div>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 320,577 (1.22 MB)</pre></div>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
-<h4>Training</h4>
+<h4>آموزش</h4>
+<p>تابع <code>get_callbacks</code> سه callback استاندارد Keras را برمی‌گرداند: <code>EarlyStopping</code> که اگر <code>val_accuracy</code> در ۳ دوره پیاپی بهتر نشود آموزش را متوقف می‌کند و وزن‌های بهترین دوره را بازمی‌گرداند؛ <code>ReduceLROnPlateau</code> که اگر <code>val_loss</code> در ۲ دوره ثابت بماند نرخ یادگیری را نصف می‌کند (مثلاً ۰٫۰۰۳ به ۰٫۰۰۱۵)؛ و <code>ModelCheckpoint</code> که فقط بهترین مدل بر اساس <code>val_accuracy</code> را در <code>mlp_bigram_best.keras</code> ذخیره می‌کند. مدل حداکثر ۱۰ دوره آموزش می‌بیند، اما EarlyStopping ممکن است زودتر آن را متوقف کند. در اجرای ذخیره‌شده در نوت‌بوک، مدل روی دادهٔ آزمون به دقت ۸۸٪ و loss حدود ۰٫۳۴۵ رسیده است؛ منحنی‌های تاریخچه هم روند loss و accuracy آموزش/اعتبارسنجی را نشان می‌دهند.</p>
 <pre><code>def get_callbacks(model_name: str) -&gt; list:
     return [
         keras.callbacks.EarlyStopping(
@@ -383,8 +393,13 @@ plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/13-imdb-sentiment-analysis/cell-28-out-01.png" alt="نمودار خروجی سلول 28" loading="lazy"><figcaption>نمودار خروجی سلول 28</figcaption></figure>
 </section></div>
 <div class="panel" id="p7" role="tabpanel"><section>
-<h2>Model B: GloVe Embedding + Bidirectional GRU</h2>
-<h4>Vectorization</h4>
+<h2>مدل B: جای‌گذاری GloVe + GRU دوسویه</h2>
+<p>مدل B به‌جای بردار کیسهٔ واژه، متن را به‌صورت دنباله‌ای از شناسه‌های واژه می‌بیند و ترتیب کلمات را حفظ می‌کند. هر شناسه به یک بردار ۵۰بعدی از بردارهای از پیش آموزش‌دیدهٔ GloVe نگاشت می‌شود، سپس دو لایهٔ GRU دوسویه الگوهای زمانی را از دو جهت پردازش می‌کنند و یک سر طبقه‌بند کوچک احتمال مثبت‌بودن نقد را می‌دهد. بردارهای GloVe در این درس <strong>ثابت (Frozen)</strong> هستند؛ یعنی لایهٔ Embedding وزن‌هایش را تغییر نمی‌دهد و فقط <code>لايه‌های GRU و سر طبقه‌بند</code> آموزش می‌بینند.</p>
+<div class="callout">
+<p><strong>چرا دوسویه؟</strong> در یک نقد فیلم، معنا گاهی به ادامهٔ جمله وابسته است؛ مثلاً «تا نیمه خوب بود اما پایانش فاجعه بود» را باید با توجه به کل جمله فهمید. GRU معمولی فقط از چپ به راست می‌خواند، اما <code>Bidirectional</code> دو GRU هم‌زمان دارد: یکی دنباله را از ابتدا به انتها و دیگری از انتها به ابتدا پردازش می‌کند و خروجی‌های دو جهت با هم ترکیب می‌شوند. این کار باعث می‌شود هر گام زمانی به اطلاعات قبل و بعد خودش دسترسی داشته باشد.</p>
+</div>
+<h4>بردارسازی دنباله‌ای</h4>
+<p>در بردارساز مدل B همان استانداردساز سفارشی استفاده می‌شود، اما <code>output_mode='int'</code> و <code>output_sequence_length=200</code> تنظیم شده است؛ بنابراین هر نقد به دنباله‌ای از ۲۰۰ شناسهٔ عددی تبدیل می‌شود: نقدهای کوتاه‌تر با ۰ (padding) پر و نقدهای بلندتر از ۲۰۰ توکن بریده می‌شوند. اینجا <code>ngrams</code> تنظیم نشده چون GRU خودش ترتیب و بافت واژه‌ها را از دنباله یاد می‌گیرد. واژگان نیز فقط روی متن‌های آموزش ساخته می‌شود و واژه‌های خارج از ۱۰٬۰۰۰ توکن پرتکرار و واژه‌های دیده‌نشده به <code>[UNK]</code> (شناسهٔ ۱) می‌روند. شکل خروجی بچ <code>(32, 200)</code> است.</p>
 <pre><code>int_vectorizer = layers.TextVectorization(
     standardize=custom_standardize,      # same cleaning as the TF-IDF vectorizer
     max_tokens=MAX_TOKENS,
@@ -409,7 +424,11 @@ for seqs, labels in train_int.take(1):
 Sequence batch shape : (32, 200)
 First 20 token IDs   : [   1    7    4  185   17 2863   12  261  125   52  377   73  166  260
    70   53   10  372   23   10]</pre></div>
-<h4>Using GloVe Pre-trained Embedding</h4>
+<h4>استفاده از جای‌گذاری از پیش آموزش‌دیدهٔ GloVe</h4>
+<p>GloVe یک روش جای‌گذاری واژه است که بردارهای ۵۰بعدی را از آمار هم‌رخدادی واژه‌ها روی پیکره‌ای عظیم (اینجا <code>glove.6B.50d.txt</code> با حدود ۴۰۰٬۰۰۰ واژه) یاد گرفته است؛ واژه‌هایی با معنای مشابه بردارهای نزدیک دارند. تابع <code>load_glove</code> فایل متنی را می‌خواند و دیکشنری <code>{واژه: بردار}</code> می‌سازد. تابع <code>build_embedding_matrix</code> ماتریسی به شکل <code>(max_tokens, embedding_dim)</code> می‌سازد که سطر <code>i</code> آن بردار GloVe واژهٔ متناظر با شناسهٔ <code>i</code> در واژگان مدل است؛ واژه‌هایی که در GloVe پیدا نشوند صفر می‌مانند. خروجی این اجرا نشان می‌دهد پوشش GloVe برای واژگان ۱۰٬۰۰۰تایی حدود ۹۹٫۹٪ است (۹٬۹۸۶ واژه).</p>
+<div class="callout">
+<p><strong>لایهٔ Embedding و وزن‌های ثابت:</strong> لایهٔ <code>Embedding(input_dim=10000, output_dim=50, weights=[embedding_matrix], trainable=False)</code> هر شناسهٔ واژه را به بردار ۵۰بعدی GloVe نگاشت می‌کند. با <code>trainable=False</code> این ۵۰۰٬۰۰۰ پارامتر در آموزش ثابت می‌مانند تا روابط معنایی آموخته‌شده از پیکرهٔ بزرگ حفظ شود و روی دادهٔ محدود IMDB بیش‌برازش رخ ندهد؛ در عوض فقط ۸٬۸۳۳ پارامتر لایه‌های GRU و طبقه‌بند آموزش می‌بینند. اگر دادهٔ برچسب‌دار بیشتری داشتید، بازکردن Embedding با نرخ یادگیری کوچک می‌توانست کیفیت را بهتر کند.</p>
+</div>
 <pre><code>def load_glove(path: str) -&gt; dict:
     &quot;&quot;&quot;Load GloVe vectors into a {word: numpy_array} dictionary.&quot;&quot;&quot;
     index = {}
@@ -461,7 +480,8 @@ print(f&quot;Embedding matrix shape: {embedding_matrix.shape}&quot;)</code></pre
 GloVe vocabulary size: 400,000
 GloVe coverage: 9,986 / 10,000 tokens (99.9%)
 Embedding matrix shape: (10000, 50)</pre></div>
-<h4>GRU Model</h4>
+<h4>مدل GRU</h4>
+<p>ورودی مدل دنبالهٔ <code>(200,)</code> است که پس از لایهٔ Embedding به <code>(200, 50)</code> تبدیل می‌شود. سپس دو لایهٔ <code>Bidirectional(GRU(...))</code> قرار دارند: لایهٔ اول با ۱۶ واحد در هر جهت و <code>return_sequences=True</code> خروجی هر ۲۰۰ گام زمانی را می‌دهد (بردار ۳۲بعدی = ۱۶ جلو + ۱۶ عقب)، و لایهٔ دوم با ۸ واحد در هر جهت و بدون return_sequences فقط آخرین خلاصهٔ دنباله را به بردار ۱۶بعدی تبدیل می‌کند. بعد از آن <code>Dense(16, relu)</code>، <code>Dropout(0.2)</code> و <code>Dense(1, sigmoid)</code> قرار دارند. مدل با Adam و <code>binary_crossentropy</code> فشرده می‌شود و خلاصهٔ آن ۵۰۸٬۸۳۳ پارامتر کل دارد که ۵۰۰٬۰۰۰ پارامتر Embedding ثابت و ۸٬۸۳۳ پارامتر آموزش‌پذیر است.</p>
 <pre><code>def build_glove_bilstm(
     embedding_matrix: np.ndarray,
     seq_length: int,
@@ -524,7 +544,11 @@ model_lstm.summary()</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 508,833 (1.94 MB)</pre></div>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 8,833 (34.50 KB)</pre></div>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 500,000 (1.91 MB)</pre></div>
-<h4>Training</h4>
+<h4>آموزش مدل B</h4>
+<p>آموزش مدل B هم با همان سه callback <code>get_callbacks</code> انجام می‌شود: EarlyStopping بر اساس <code>val_accuracy</code> با صبر ۳ دوره، کاهش نرخ یادگیری وقتی <code>val_loss</code> ثابت می‌ماند و ذخیرهٔ بهترین مدل در <code>glove_bilstm_best.keras</code>. چون هر دوره باید ۲۰۰ گام زمانی را در دو جهت از گرافی که روی CPU/GPU اجرا می‌شود پردازش کند، هر دوره چند ده ثانیه طول می‌کشد؛ بسیار کندتر از MLP روی TF-IDF. در اجرای ثبت‌شده در این نوت‌بوک، مدل روی آزمون دقت ۸۴٫۱۹٪ و loss حدود ۰٫۳۶۸ گرفته است.</p>
+<div class="callout">
+<p><strong>مقایسهٔ نتیجهٔ دو مدل:</strong> در این اجرا، مدل A (TF-IDF دوکلمه‌ای + MLP) با دقت ۸۸٫۱۳٪ از مدل B (GloVe + BiGRU) با دقت ۸۴٫۱۹٪ بهتر عمل کرده و بسیار سریع‌تر هم آموزش دیده است. این نتیجه نشان می‌دهد یک خط پایهٔ سادهٔ مبتنی بر TF-IDF در دادهٔ متوسط IMDB چقدر قوی است. ولی این به معنی برتری همیشگی TF-IDF نیست: مدل‌های دنباله‌ای با دادهٔ بیشتر، بردارهای قابل آموزش، معماری بزرگ‌تر یا مدل‌های از پیش آموزش‌دیدهٔ متنی (مثل Transformers در جلسهٔ بعد) می‌توانند از این خط پایه پیشی بگیرند. مقایسهٔ منحنی‌های loss/accuracy هر دو مدل نیز نشان می‌دهد MLP سریع‌تر همگرا می‌شود، در حالی که GRU برای رسیدن به دقت مشابه به دوره‌ها و محاسبات بیشتری نیاز دارد.</p>
+</div>
 <pre><code>print(&quot;Training BiLSTM — GloVe Embedding Model&quot;)
 print(&quot;=&quot; * 50)
 

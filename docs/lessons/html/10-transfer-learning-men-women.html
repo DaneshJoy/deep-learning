@@ -8,21 +8,20 @@
 <div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="10-transfer-learning-men-women.ipynb"></code-link></p></div>
 <div class="tabs" role="tablist" aria-label="بخش‌های درس">
 <button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
-<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">Data Preparation</button>
-<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">Step 1: Base Model</button>
-<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">Step 2: Add Data Augmentation</button>
-<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">Fine-tuning the Conv Base Model</button>
-<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">Deployment</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">آماده‌سازی داده</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">گام ۱: مدل پایه و استخراج ویژگی</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">گام ۲: افزودن افزایش داده</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">ریزتنظیم مدل پایهٔ کانولوشنی</button>
+<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">استقرار و استفاده از مدل</button>
 </div>
 <div class="panel active" id="p1" role="tabpanel"><section>
 <h2>معرفی و نگاه کلی</h2>
-<ol>
-<li>Feature Extraction by a Pre-Trained Model<ol start="2">
-<li>Data Augmentation with a Pre-Trained Model</li>
-<li>Fine-tuning the Pre-Trained Model</li>
-</ol>
-</li>
-</ol>
+<p>در این جلسه با <strong>انتقال یادگیری (Transfer Learning)</strong> یک مسئلهٔ طبقه‌بندی دودویی تشخیص زن/مرد را روی مجموعه‌داده‌ای نسبتاً کوچک حل می‌کنیم. ایدهٔ اصلی این است که به‌جای آموزش شبکه از صفر، از مدلی استفاده کنیم که قبلاً روی ImageNet (میلیون‌ها تصویر و ۱۰۰۰ دستهٔ عمومی) آموزش دیده و ویژگی‌های عمومی بینایی مثل لبه‌ها، بافت‌ها و شکل‌ها را یاد گرفته است. این ویژگی‌ها برای مسائل جدید هم مفیدند.</p>
+<ul>
+<li><strong>استخراج ویژگی با مدل از پیش آموزش‌دیده:</strong> مدل پایه را ثابت نگه می‌داریم، تصاویر را یک بار از آن عبور می‌دهیم و ویژگی‌ها را ذخیره می‌کنیم؛ سپس فقط یک سر طبقه‌بند کوچک روی ویژگی‌ها آموزش می‌بینیم.</li>
+<li><strong>افزایش داده با مدل از پیش آموزش‌دیده:</strong> مدل پایه را ثابت نگه می‌داریم، اما لایه‌های افزایش داده (چرخش، برش، تغییر روشنایی) را جلوی آن می‌گذاریم تا با دادهٔ کم، تنوع بیشتر و بیش‌برازش کمتر داشته باشیم.</li>
+<li><strong>ریزتنظیم (Fine-tuning) مدل از پیش آموزش‌دیده:</strong> در پایان چند لایهٔ آخر مدل پایه را باز می‌کنیم تا ویژگی‌های سطح بالا با دادهٔ جدید سازگار شوند؛ این کار با نرخ یادگیری بسیار کوچک انجام می‌شود.</li>
+</ul>
 <pre><code>import os
 # Suppress TensorFlow informational and warning logs
 os.environ[&quot;TF_CPP_MIN_LOG_LEVEL&quot;] = &quot;3&quot;
@@ -55,7 +54,11 @@ from keras.applications.mobilenet_v3 import preprocess_input</code></pre>
 IMAGE_SHAPE = (150, 150, 3)</code></pre>
 </section></div>
 <div class="panel" id="p2" role="tabpanel"><section>
-<h2>Data Preparation</h2>
+<h2>آماده‌سازی داده</h2>
+<p>داده‌ها در پوشهٔ محلی <code>data/</code> با سه زیرپوشهٔ <code>train</code>، <code>valid</code> و <code>test</code> و در هر کدام دو کلاس <code>men</code> و <code>women</code> قرار دارند. ابتدا تعداد تصاویر هر کلاس با <code>glob</code> شمرده می‌شود تا از سالم‌بودن پوشه‌ها مطمئن شویم. سپس <code>image_dataset_from_directory</code> از ساختار پوشه‌ها برچسب می‌سازد: نام پوشه‌ها به ترتیب الفبایی مرتب می‌شوند، پس <code>men</code> برچسب ۰ و <code>women</code> برچسب ۱ می‌گیرد. تصاویر به‌صورت خودکار به اندازهٔ ۱۵۰×۱۵۰ تغییر اندازه داده می‌شوند و در بچ‌های ۳۲تایی به‌صورت <code>tf.data.Dataset</code> برگردانده می‌شوند.</p>
+<div class="callout">
+<p><strong>نکتهٔ پیش‌پردازش:</strong> در این درس پیکسل‌ها را دستی بر ۲۵۵ تقسیم نمی‌کنیم؛ مدل <code>MobileNetV3Small</code> انتظار دارد ورودی با <code>keras.applications.mobilenet_v3.preprocess_input</code> به بازه‌ای که هنگام آموزش ImageNet استفاده شده تبدیل شود. ازاین‌رو پیش‌پردازش درست، بخشی از خط لولهٔ مدل است و به‌صورت دستی روی تصاویر اولیه اجرا نمی‌شود. حلقهٔ نمایش بچ‌ها هم شکل تنسورها و ترتیب برچسب‌ها را بررسی می‌کند.</p>
+</div>
 <pre><code>train_files_men = glob.glob(f&#x27;{DATASET_DIR}/train/men/*.*g&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/train/men/*.*G&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/train/men/*.gif&#x27;)
 train_files_women = glob.glob(f&#x27;{DATASET_DIR}/train/women/*.*g&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/train/women/*.*G&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/train/women/*.gif&#x27;)
 
@@ -121,13 +124,15 @@ Labels Batch: [1 0 0 1 0 0 0 1 1 1 1 0 0 0 0 0 0 0 0 1 0 0 0 1 1 1 0 0 1 0 0 0]<
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/10-transfer-learning-men-women/cell-09-out-01.png" alt="نمودار خروجی سلول 9" loading="lazy"><figcaption>نمودار خروجی سلول 9</figcaption></figure>
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
-<h2>Step 1: Base Model</h2>
-<h4>Load a Pre-trained Model</h4>
+<h2>گام ۱: مدل پایه و استخراج ویژگی</h2>
+<h4>بارگذاری مدل از پیش آموزش‌دیده</h4>
+<p>مدل پایه <code>MobileNetV3Small</code> با وزن‌های <code>imagenet</code> و <code>include_top=False</code> بارگذاری می‌شود. یعنی بخش طبقه‌بند ۱۰۰۰کلاسهٔ انتهایی حذف می‌شود و فقط بدنهٔ کانولوشنی می‌ماند که برای هر تصویر ۱۵۰×۱۵۰ یک نقشهٔ ویژگی مکانی تولید می‌کند. بررسی <code>conv_base.layers[-1].output.shape</code> شکل خروجی (مثلاً <code>(None, 5, 5, 576)</code>) را نشان می‌دهد. MobileNetV3Small به‌خاطر معماری سبک با کانولوشن‌های جداشدنی عمقی برای دستگاه‌های محدود و مجموعه‌داده‌های کوچک مناسب است.</p>
 <pre><code>conv_base = MobileNetV3Small(weights=&#x27;imagenet&#x27;, input_shape=IMAGE_SHAPE,
                              include_top=False)</code></pre>
 <pre><code>conv_base.layers[-1].output.shape</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>(None, 5, 5, 576)</pre></div>
-<h4>Feature Extraction using CNN Base Model</h4>
+<h4>استخراج ویژگی با مدل پایهٔ CNN</h4>
+<p>تابع <code>get_features_and_labels</code> روی بچ‌های دیتاست حلقه می‌زند، هر بچ را با <code>preprocess_input</code> آماده می‌کند، از <code>conv_base</code> عبور می‌دهد و خروجی‌ها را در لیست جمع می‌کند. در پایان با <code>np.concatenate</code> همهٔ ویژگی‌ها و برچسب‌ها به آرایه‌های بزرگ تبدیل می‌شوند. چون مدل پایه ثابت است، این کار فقط یک بار برای هر تصویر انجام می‌شود و در ادامهٔ آموزش سر طبقه‌بند، دیگر لازم نیست شبکهٔ سنگین دوباره اجرا شود؛ به همین دلیل این روش بسیار سریع‌تر از آموزش سرتاسری است.</p>
 <pre><code>def get_features_and_labels(dataset):
     all_features = []
     all_labels = []
@@ -146,7 +151,8 @@ print(&#x27;Test Features:&#x27;, test_features.shape)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Train Features: (1800, 5, 5, 576)
 Validation Features: (372, 5, 5, 576)
 Test Features: (848, 5, 5, 576)</pre></div>
-<h4>Design Our Classification Model</h4>
+<h4>طراحی مدل طبقه‌بندی</h4>
+<p>روی ویژگی‌های ذخیره‌شده یک مدل کوچک می‌سازیم: ورودی شکل نقشهٔ ویژگی مدل پایه را دارد، <code>GlobalAveragePooling2D</code> هر کانال را در ابعاد مکانی میانگین می‌گیرد و یک بردار فشرده می‌سازد، سپس <code>Dense(32, relu)</code>، <code>Dropout(0.15)</code> و <code>Dense(1, sigmoid)</code> قرار دارند. خروجی sigmoid یک احتمال بین ۰ و ۱ برای کلاس <code>women</code> (برچسب ۱) است؛ مقدار نزدیک به ۱ یعنی زن و نزدیک به ۰ یعنی مرد. این سر طبقه‌بند پارامترهای کمی دارد و فقط روی ویژگی‌های آماده آموزش می‌بیند.</p>
 <pre><code>inp = layers.Input(shape=train_features.shape[1:])
 x = layers.GlobalAveragePooling2D()(inp)
 x = layers.Dense(32, activation=&#x27;relu&#x27;)(x)
@@ -172,7 +178,8 @@ model1.summary()</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 18,497 (72.25 KB)</pre></div>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 18,497 (72.25 KB)</pre></div>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
-<h4>Training</h4>
+<h4>آموزش</h4>
+<p>مدل با بهینه‌ساز Adam و تابع هزینهٔ <code>binary_crossentropy</code> فشرده می‌شود. علاوه بر accuracy، معیارهای <code>Precision</code>، <code>Recall</code> و <code>AUC</code> هم ثبت می‌شوند تا عملکرد روی کلاس‌ها و توانایی تفکیک مدل بهتر سنجیده شود. یک <code>ModelCheckpoint</code> بهترین وزن‌ها را در <code>1_feature_extraction.keras</code> نگه می‌دارد. چون فقط روی آرایه‌های ویژگی آموزش می‌دهیم، ۳۰ دوره با بچ‌سایز ۳۲ خیلی سریع اجرا می‌شود (زمان اجرا با <code>time.time()</code> چاپ می‌شود). سپس بهترین مدل روی ویژگی‌های آزمون ارزیابی می‌شود و منحنی‌های loss و accuracy رسم می‌شوند.</p>
 <pre><code>model1.compile(optimizer=&#x27;adam&#x27;, loss=&#x27;binary_crossentropy&#x27;,
                metrics=[&#x27;accuracy&#x27;,
                         metrics.Precision(name=&#x27;precision&#x27;),
@@ -188,7 +195,8 @@ history1 = model1.fit(train_features, train_labels,
                       callbacks=my_callbacks, verbose=0)
 print(f&#x27;Trained for {time.time()-start:.2f} seconds&#x27;)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Trained for 17.63 seconds</pre></div>
-<h4>Evaluation</h4>
+<h4>ارزیابی</h4>
+<p>در این بخش خروجی <code>evaluate</code> روی دادهٔ آزمون (loss، accuracy، precision، recall و AUC) و نمودارهای آموزش/اعتبارسنجی را بررسی می‌کنیم. AUC نزدیک به ۱ یعنی مدل دو کلاس را با فاصلهٔ خوبی از هم جدا می‌کند؛ اگر precision و recall اختلاف زیادی داشته باشند، یعنی مدل به یکی از کلاس‌ها سوگیری دارد. این ارزیابی خط پایهٔ روش «استخراج ویژگی» را مشخص می‌کند تا در گام‌های بعدی اثر افزایش داده و ریزتنظیم را مقایسه کنیم.</p>
 <pre><code>best_model1 = load_model(&#x27;1_feature_extraction.keras&#x27;)
 eval_result1 = best_model1.evaluate(test_features, test_labels,
                                     return_dict=True, verbose=0)
@@ -202,18 +210,21 @@ plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/10-transfer-learning-men-women/cell-27-out-02.png" alt="نمودار خروجی سلول 27" loading="lazy"><figcaption>نمودار خروجی سلول 27</figcaption></figure>
 </section></div>
 <div class="panel" id="p4" role="tabpanel"><section>
-<h2>Step 2: Add Data Augmentation</h2>
-<h4>Augmentation Model</h4>
+<h2>گام ۲: افزودن افزایش داده</h2>
+<h4>مدل افزایش داده</h4>
+<p>وقتی مجموعه‌داده کوچک است، شبکه به‌سرعت الگوهای تکراری حفظ می‌کند و روی دادهٔ جدید ضعیف می‌شود. برای مقابله، یک مدل افزایش داده با لایه‌های پیش‌پردازش Keras 3 می‌سازیم: <code>RandomFlip('horizontal')</code> تصویر را به‌صورت تصادفی افقی برمی‌گرداند، <code>RandomRotation(0.1)</code> چرخش تصادفی تا ۱۰٪ (حدود ۳۶ درجه) اعمال می‌کند، <code>RandomZoom(0.2)</code> بزرگ‌نمایی/کوچک‌نمایی تصادفی تا ۲۰٪ و <code>RandomContrast(0.15)</code> تغییر جزئی کنتراست دارد. این لایه‌ها فقط در زمان آموزش فعال‌اند و در زمان پیش‌بینی خروجی را تغییر نمی‌دهند؛ چون داخل مدل قرار می‌گیرند، همراه مدل ذخیره و در همهٔ Backendها اجرا می‌شوند.</p>
 <pre><code>augmentation_model = Sequential([
     layers.RandomFlip(&#x27;horizontal&#x27;),
     layers.RandomRotation(0.1),
     layers.RandomZoom(0.2),
     layers.RandomContrast(0.15)
 ])</code></pre>
-<h4>Freeze the Conv Base Model</h4>
+<h4>ثابت‌کردن مدل پایهٔ کانولوشنی</h4>
+<p>با <code>conv_base.trainable = False</code> همهٔ وزن‌های مدل پایه از به‌روزرسانی در حین آموزش قفل می‌شوند. بنابراین در فاز اول فقط وزن‌های سر طبقه‌بند جدید تغییر می‌کنند؛ این کار هم از دست‌رفتن ویژگی‌های ارزشمند ImageNet جلوی می‌گیرد و هم آموزش را سریع‌تر می‌کند، چون محاسبهٔ گرادیان‌ها نسبت به وزن‌های پایه لازم نیست.</p>
 <pre><code>conv_base.trainable = False</code></pre>
-<h4>Design the New Model</h4>
-<p>Augmentation -&gt; Preprocess -&gt; Freezed Conv Base -&gt; MLP Head</p>
+<h4>طراحی مدل جدید</h4>
+<p>حالا افزایش داده و مدل پایه را در یک مدل انتها‌به‌انتها ترکیب می‌کنیم: ورودی ۱۵۰×۱۵۰×۳ وارد لایه‌های افزایش داده می‌شود، سپس <code>preprocess_input</code> قرار دارد تا تصاویر به فرمت موردانتظار MobileNet برسند، بعد <code>conv_base</code> ثابت عبور می‌کند و خروجی با <code>GlobalAveragePooling2D</code> فشرده می‌شود. سر طبقه‌بند این‌بار <code>Dense(16, relu)</code> با <code>regularizers.L2(1e-4)</code>، <code>Dropout(0.2)</code> و <code>Dense(1, sigmoid)</code> است. مدل با <code>model2.save</code> ذخیره می‌شود تا کل خط لوله (شامل لایه‌های افزایش داده و پیش‌پردازش) در استقرار هم در دسترس باشد.</p>
+<p>ترتیب پردازش مدل: افزایش داده ← پیش‌پردازش ← مدل پایهٔ ثابت ← سر MLP</p>
 <pre><code>inp = layers.Input(shape=IMAGE_SHAPE)
 x = augmentation_model(inp)
 x = preprocess_input(x)
@@ -226,10 +237,14 @@ out = layers.Dense(1, activation=&#x27;sigmoid&#x27;)(x)
 model2 = Model(inputs=inp, outputs=out)
 model2.summary()
 model2.save(&#x27;model_with_augmentation.keras&#x27;)</code></pre>
-<h4>Training (Phase 1)</h4>
+<h4>آموزش (فاز ۱)</h4>
+<p>در این فاز مدل مستقیم روی دیتاست تصاویر آموزش می‌بیند، اما چون مدل پایه ثابت است فقط وزن‌های سر MLP به‌روزرسانی می‌شوند. افزایش داده در هر دوره به‌صورت تصادفی نمونه‌های جدیدی می‌سازد و دیتاست به‌صورت جریانی بچ‌ها را تحویل می‌دهد. مدل ۲۰ دوره با بچ‌سایز ۳۲ آموزش می‌بیند و <code>ModelCheckpoint</code> بهترین مدل را در <code>2_augmentation.keras</code> ذخیره می‌کند. در مقایسه با گام ۱، هر epoch کندتر است چون عبور از مدل پایه در هر بچ تکرار می‌شود، اما افزایش داده می‌تواند دقت را بهتر کند.</p>
+<div class="callout">
+<p><strong>نکته دربارهٔ ذخیره‌سازی:</strong> در کد نوت‌بوک، فایل <code>model_with_augmentation.keras</code> پیش از شروع آموزش ذخیره شده و در بخش ارزیابی همان فایل بارگذاری می‌شود؛ بهترین وزن‌های آموزش‌دیده در <code>2_augmentation.keras</code> قرار دارند. برای ارزیابی مدل آموزش‌دیده باید checkpoint دوم بارگذاری شود. این تفاوت را در نظر داشته باشید تا نتایج فاز افزایش داده را به‌درستی تفسیر کنید.</p>
+</div>
 <ul>
-<li>Training the MLP Head with Freezed Conv Base</li>
-<li>Using the TF Datasets</li>
+<li>آموزش سر طبقه‌بند MLP با مدل پایهٔ ثابت</li>
+<li>استفاده از <code>tf.data.Dataset</code> به‌صورت جریانی</li>
 </ul>
 <pre><code>model2.compile(optimizer=&#x27;adam&#x27;, loss=&#x27;binary_crossentropy&#x27;,
                metrics=[&#x27;accuracy&#x27;,
@@ -258,7 +273,11 @@ plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/10-transfer-learning-men-women/cell-41-out-03.png" alt="نمودار خروجی سلول 41" loading="lazy"><figcaption>نمودار خروجی سلول 41</figcaption></figure>
 </section></div>
 <div class="panel" id="p5" role="tabpanel"><section>
-<h2>Fine-tuning the Conv Base Model</h2>
+<h2>ریزتنظیم مدل پایهٔ کانولوشنی</h2>
+<p>در این مرحله پس از همگرایی سر طبقه‌بند، نوبت به تطبیق ویژگی‌های مدل پایه با دادهٔ جدید می‌رسد. ابتدا کل مدل پایه ذخیره می‌شود، سپس <code>trainable=True</code> می‌کنیم اما همهٔ لایه‌ها به‌جز ۳ لایهٔ آخر را دوباره ثابت می‌کنیم (<code>conv_base.layers[:-3]</code>) تا فقط لایه‌های سطح بالا تغییر کنند. علاوه بر این، همهٔ لایه‌های <code>BatchNormalization</code> در کل مدل پایه ثابت می‌مانند؛ چون آماره‌های میانگین و واریانس آن‌ها با بچ‌های کوچک و دادهٔ محدود ممکن است بی‌ثبات شوند و ویژگی‌های آموزش‌دیده را خراب کنند.</p>
+<div class="callout">
+<p><strong>چرا نرخ یادگیری خیلی کوچک؟</strong> در ریزتنظیم، مدل از قبل وزن‌های خوبی دارد و می‌خواهیم آن‌ها را کمی اصلاح کنیم، نه اینکه از نو بشکنیم. ازاین‌رو مدل با <code>optimizers.Adam(learning_rate=1e-5)</code> فشرده می‌شود؛ نرخ یادگیری ۱۰۰ برابر کمتر از فازهای قبل. تغییرات وزن‌های پایه کوچک می‌ماند و مدل به‌تدریج با توزیع تصاویر مرد/زن سازگار می‌شود. checkpoint جدید <code>model_fine_tuned.keras</code> بهترین وزن‌ها را ذخیره می‌کند و مدل ۱۰ دوره آموزش می‌بیند. سپس ارزیابی روی دادهٔ آزمون و رسم منحنی‌ها نشان می‌دهد ریزتنظیم چقدر نسبت به فازهای قبلی بهبود داده است.</p>
+</div>
 <pre><code>conv_base.save(&#x27;model_no_top.keras&#x27;)</code></pre>
 <pre><code>conv_base.trainable = True
 for layer in conv_base.layers[:-3]:
@@ -293,7 +312,11 @@ plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/10-transfer-learning-men-women/cell-49-out-04.png" alt="نمودار خروجی سلول 49" loading="lazy"><figcaption>نمودار خروجی سلول 49</figcaption></figure>
 </section></div>
 <div class="panel" id="p6" role="tabpanel"><section>
-<h2>Deployment</h2>
+<h2>استقرار و استفاده از مدل</h2>
+<p>در بخش استقرار، مدل ریزتنظیم‌شده با <code>load_model</code> بارگذاری می‌شود و روی تصاویر پوشهٔ <code>images/</code> آزمایش می‌شود. هر تصویر با <code>load_img</code> به اندازهٔ ۱۵۰×۱۵۰ تغییر می‌کند، با <code>img_to_array</code> به آرایه تبدیل می‌شود و <code>np.expand_dims(..., axis=0)</code> یک بُعد بچ اضافه می‌کند تا شکل <code>(1, 150, 150, 3)</code> شود؛ مدل‌های Keras ورودی چهاربعدی می‌خواهند حتی برای یک تصویر. چون لایه‌های پیش‌پردازش و افزایش داده داخل مدل ذخیره شده‌اند، آرایهٔ خام ۰ تا ۲۵۵ بدون نرمال‌سازی دستی به مدل داده می‌شود.</p>
+<div class="callout">
+<p><strong>آستانهٔ تصمیم:</strong> کد مقدار احتمال خروجی را با آستانهٔ ۰٫۳ مقایسه می‌کند: اگر <code>pred &lt; 0.3</code> برچسب Man و در غیر این صورت Woman می‌گذارد. خروجی sigmoid احتمال کلاس Woman است؛ استفاده از آستانه‌ای غیر از ۰٫۵ باعث می‌شود مدل راحت‌تر Woman پیش‌بینی کند و تعادل precision/recall تغییر کند. آستانهٔ مناسب را باید بر اساس دادهٔ اعتبارسنجی و هزینهٔ خطا برای هر کلاس انتخاب کرد، نه صرفاً حدس. این بخش نشان می‌دهد مدل شامل پیش‌پردازش خودش است و فقط با تصویر خام کار می‌کند.</p>
+</div>
 <pre><code>import glob
 import numpy as np
 import matplotlib.pyplot as plt

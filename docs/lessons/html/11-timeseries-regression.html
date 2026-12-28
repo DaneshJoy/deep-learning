@@ -1,23 +1,27 @@
 <div class="l-lesson l-dl" data-lesson="11-timeseries-regression">
 <header class="hero">
 <div class="eyebrow">جلسهٔ ۱۱ · یادگیری عمیق با Keras</div>
-<h1>رگرسیون سری زمانی با داده‌های اقلیم Jena</h1>
-<p>دادهٔ اقلیم Jena را پنجره‌بندی می‌کنیم تا از ۱۲۰ گام گذشته، دمای ۲۴ گام جلوتر را پیش‌بینی کنیم. سه مدل پایه (MLP، کانولوشن یک‌بعدی و GRU) را می‌سازیم و خطای آن‌ها را با خط پایهٔ ساده مقایسه می‌کنیم؛ در پایان هم ساختار GRU و LSTM را می‌بینیم.</p>
-<div class="chips"><span class="chip">Time Series</span><span class="chip">Conv1D</span><span class="chip">GRU</span><span class="chip">Jena Climate</span></div>
+<h1>مدل‌های RNN برای پیش‌بینی سری زمانی Jena</h1>
+<p>در این جلسه مدل‌های بازگشتی (RNN) را برای پیش‌بینی سری زمانی به کار می‌بریم: دادهٔ اقلیم Jena را پنجره‌بندی می‌کنیم تا از ۱۲۰ گام گذشته، دمای ۲۴ گام جلوتر را پیش‌بینی کنیم. خط پایهٔ ساده را می‌سازیم و سپس MLP، کانولوشن یک‌بعدی و GRU را با آن مقایسه می‌کنیم؛ در پایان هم ساختار داخلی سلول‌های GRU و LSTM و تفاوت آن‌ها با RNN ساده را بررسی می‌کنیم.</p>
+<div class="chips"><span class="chip">RNN</span><span class="chip">GRU / LSTM</span><span class="chip">Time Series</span><span class="chip">Conv1D</span><span class="chip">Jena Climate</span></div>
 </header>
 <div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="11-timeseries-regression.ipynb"></code-link></p></div>
 <div class="tabs" role="tablist" aria-label="بخش‌های درس">
 <button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
-<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Data Preparation</button>
-<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Model Design and Training</button>
-<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3- Evaluation</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">۱- آماده‌سازی داده</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">۲- طراحی و آموزش مدل</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">۳- ارزیابی</button>
 <button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">ساختار GRU و LSTM</button>
 </div>
 <div class="panel active" id="p1" role="tabpanel"><section>
 <h2>معرفی و نگاه کلی</h2>
+<p>در این جلسه یک مسئلهٔ <strong>رگرسیون سری زمانی</strong> را حل می‌کنیم: با استفاده از پنج روز دادهٔ اقلیمی گذشته، دمای هوای ۲۴ ساعت آینده را پیش‌بینی می‌کنیم. این مسئله نمونهٔ خوبی برای مقایسهٔ مدل‌های مختلف است: یک خط پایهٔ ساده (تکرار آخرین مقدار)، یک MLP، یک CNN یک‌بعدی و یک شبکهٔ بازگشتی (RNN) از نوع GRU. در انتهای درس، ساختار داخلی GRU و LSTM نیز در تب جداگانه توضیح داده شده است.</p>
+<div class="callout">
+<p><strong>سری زمانی چیست؟</strong> در سری زمانی، ترتیب نمونه‌ها معنادار است و هر نقطه به گذشتهٔ خودش وابسته است؛ برخلاف دادهٔ جدولی معمولی نمی‌توانیم ردیف‌ها را به‌صورت تصادفی جابه‌جا کنیم، چون این کار اطلاعات زمانی را نشت می‌دهد و باعث می‌شود مدل از «آینده» برای پیش‌بینی گذشته استفاده کند. مدل‌های RNN مثل GRU/LSTM با نگه‌داشتن یک حالت پنهان در طول زمان، وابستگی‌های زمانی را یاد می‌گیرند؛ CNN یک‌بعدی هم با فیلترهای پیمایشی روی محور زمان الگوهای محلی را تشخیص می‌دهد.</p>
+</div>
 <ul>
-<li>Using Jena Climate Dataset</li>
-<li>Using RNN Model</li>
+<li>آشنایی با مجموعه‌دادهٔ اقلیم Jena</li>
+<li>مدل‌سازی با RNN (GRU/LSTM)</li>
 </ul>
 <pre><code>import os
 # Suppress TensorFlow informational and warning logs
@@ -45,7 +49,11 @@ from keras import Model, layers, callbacks
 from keras.saving import load_model</code></pre>
 </section></div>
 <div class="panel" id="p2" role="tabpanel"><section>
-<h2>1- Data Preparation</h2>
+<h2>۱- آماده‌سازی داده</h2>
+<p>مجموعه‌دادهٔ Jena Climate ثبت‌شده توسط ایستگاه هواشناسی ینا در آلمان است و خوانش‌های هر ۱۰ دقیقه از سال ۲۰۰۹ تا ۲۰۱۶ را دارد. ستون‌ها شامل دما، فشار، رطوبت، سرعت باد و چند متغیر دیگرند. ستون <code>Date Time</code> حذف می‌شود و از باقی ستون‌ها به‌عنوان ویژگی استفاده می‌کنیم؛ متغیر هدف دمای هوا <code>T (degC)</code> است.</p>
+<div class="callout">
+<p><strong>تقسیم زمانی و جلوگیری از نشت داده:</strong> داده به‌ترتیب زمان به ۵۰٪ آموزش، ۲۵٪ اعتبارسنجی و ۲۵٪ آزمون تقسیم می‌شود و هیچ shuffle‌ای انجام نمی‌شود. میانگین و انحراف معیار ویژگی‌ها فقط از قسمت آموزش محاسبه و روی همهٔ داده‌ها اعمال می‌شود تا آماره‌های آینده به مدل نشت نکند. نکتهٔ مهم دیگر این است که ویژگی‌ها استاندارد شده‌اند، اما برچسب دما (<code>temperature</code>) به‌صورت درجهٔ سانتی‌گراد خام مانده است؛ بنابراین خروجی مدل‌ها و خطای MAE مستقیماً بر حسب درجهٔ سانتی‌گراد قابل تفسیر است.</p>
+</div>
 <pre><code>df = pd.read_csv(&#x27;data/jena_climate_2009_2016.csv&#x27;)
 df.head(3)</code></pre>
 <div class="dl-output"><div class="dl-output-label">جدول نتیجه</div><table border="1">
@@ -245,6 +253,7 @@ wv (m/s)              2.149775
 max. wv (m/s)         3.560480
 wd (deg)            176.440523
 dtype: float64</pre></div>
+<p>برای کاهش حجم محاسبات، هر ۶ خوانش ۱۰دقیقه‌ای یک نمونه برمی‌داریم (<code>sampling_rate = 6</code>، یعنی نمونه‌برداری ساعتی). پنجرهٔ ورودی ۱۲۰ نمونه‌ای (<code>sequence_length = 120</code>) معادل ۵ روز سابقه است. مقدار <code>delay</code> برابر <code>6 * (120 + 24 - 1) = 858</code> است: با توجه به نمونه‌برداری هر ۶ گام، این فاصله باعث می‌شود هدف دقیقاً ۲۴ ساعت پس از آخرین نمونهٔ پنجره قرار بگیرد. <code>batch_size = 256</code> تعداد پنجره‌های هم‌زمان هر بچ را تعیین می‌کند.</p>
 <pre><code>sampling_rate = 6
 sequence_length = 120
 delay = sampling_rate * (sequence_length + 24 - 1)
@@ -277,6 +286,7 @@ test_dataset = timeseries_dataset_from_array(
     batch_size=batch_size,
     start_index=num_train_samples + num_val_samples
 )</code></pre>
+<p>تابع <code>timeseries_dataset_from_array</code> یک دیتاست <code>tf.data</code> می‌سازد که در آن هر نمونه یک پنجرهٔ ۱۲۰×۱۴ از ویژگی‌های استانداردشده و برچسب آن دمای ۲۴ ساعت بعد است. <code>start_index</code> و <code>end_index</code> مرزهای زمانی هر بخش را مشخص می‌کنند تا پنجره‌های آموزش و اعتبارسنجی با هم قاطی نشوند. خروجی حلقهٔ بررسی نشان می‌دهد شکل هر بچ نمونه <code>(256, 120, 14)</code> و شکل هدف <code>(256,)</code> است.</p>
 <pre><code>for samples, targets in train_dataset:
     print(&#x27;Samples:&#x27;, samples.shape)
     print(&#x27;Targets:&#x27;, targets.shape)
@@ -285,8 +295,10 @@ test_dataset = timeseries_dataset_from_array(
 Targets: (256,)</pre></div>
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
-<h2>2- Model Design and Training</h2>
-<h4>Baseline</h4>
+<h2>۲- طراحی و آموزش مدل</h2>
+<p>سه خانوادهٔ مدل را روی یک دیتاست یکسان مقایسه می‌کنیم. همهٔ آن‌ها ورودی <code>(120, 14)</code> می‌گیرند، خروجی یک عدد پیوسته (دمای پیش‌بینی‌شده) دارند، با بهینه‌ساز Adam و تابع هزینهٔ <code>mse</code> آموزش می‌بینند و معیار <code>mae</code> را دنبال می‌کنند. هر مدل یک <code>ModelCheckpoint</code> دارد که بهترین وزن‌ها را بر اساس <code>val_loss</code> ذخیره می‌کند و ۱۰ دوره با دیتاست‌های جریانی آموزش می‌بیند.</p>
+<h4>خط پایه (Baseline)</h4>
+<p>قبل از هر مدل یادگیری، یک خط پایهٔ ساده می‌سازیم: فرض می‌کنیم دمای ۲۴ ساعت آینده همان دمای آخرین لحظهٔ پنجره است. تابع <code>evaluate_naive_method</code> روی همهٔ بچ‌ها میانگین قدرمطلق خطا (MAE) را حساب می‌کند. چون آخرین دمای پنجره در دادهٔ استانداردشده ذخیره شده، آن را با <code>* std + mean</code> به درجهٔ سانتی‌گراد برمی‌گردانیم تا با هدف خام مقایسه شود. هر مدل یادگیری باید MAE کمتری از این خط پایه بگیرد؛ در غیر این صورت پیچیدگی اضافه توجیهی ندارد.</p>
 <pre><code>def evaluate_naive_method(dataset):
     total_abs_err = 0.
     samples_seen = 0
@@ -300,7 +312,8 @@ print(f&quot;Validation MAE: {evaluate_naive_method(val_dataset):.2f}&quot;)
 print(f&quot;Test MAE: {evaluate_naive_method(test_dataset):.2f}&quot;)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Validation MAE: 2.44
 Test MAE: 2.62</pre></div>
-<h4>MLP</h4>
+<h4>مدل MLP</h4>
+<p>مدل MLP ابتدا پنجرهٔ <code>(120, 14)</code> را با <code>Flatten</code> به بردار ۱۶۸۰تایی تبدیل می‌کند، سپس یک لایهٔ <code>Dense(16, relu)</code> و خروجی خطی <code>Dense(1)</code> دارد. این مدل ترتیب زمانی را نادیده می‌گیرد و همهٔ ۱۲۰ گام را مثل ویژگی‌های مستقل می‌بیند؛ بااین‌حال می‌تواند وقتی الگوهای زمانی ساده باشند عملکرد خوبی داشته باشد. خروجی خطی بدون فعال‌ساز، مقدار پیوستهٔ دما را تولید می‌کند.</p>
 <pre><code>inp = layers.Input(shape=(sequence_length, raw_data.shape[-1]))
 x = layers.Flatten()(inp)
 x = layers.Dense(16, activation=&quot;relu&quot;)(x)
@@ -349,7 +362,11 @@ Epoch 9/10
 819/819 ━━━━━━━━━━━━━━━━━━━━ 9s 11ms/step - loss: 12.0597 - mae: 2.7110 - val_loss: 22.4774 - val_mae: 3.7042
 Epoch 10/10
 819/819 ━━━━━━━━━━━━━━━━━━━━ 10s 12ms/step - loss: 11.7506 - mae: 2.6742 - val_loss: 22.5978 - val_mae: 3.7097</pre></div>
-<h4>CNN</h4>
+<h4>مدل CNN (Conv1D)</h4>
+<p>مدل کانولوشنی روی محور زمان از لایه‌های <code>Conv1D</code> استفاده می‌کند: هر فیلتر پنجره‌ای از زمان را می‌بیند و در طول ۱۲۰ گام پیمایش می‌کند، پس برخلاف MLP الگوهای محلی زمانی را حفظ می‌کند و وزن‌ها را در زمان به اشتراک می‌گذارد. <code>MaxPool1D</code> طول توالی را کم می‌کند و <code>GlobalAveragePooling1D</code> در پایان هر کانال را در طول زمان میانگین می‌گیرد تا بردار ویژگی ثابت بسازد. در نهایت <code>Dense(1)</code> مقدار دما را پیش‌بینی می‌کند.</p>
+<div class="callout">
+<p><strong>نکتهٔ مهم در کد این درس:</strong> در ساخت مدل CNN، لایهٔ <code>Conv1D(8, 12)</code> به‌جای خروجی لایهٔ قبلی مستقیماً به <code>inp</code> وصل شده است؛ همین‌طور ملاحظه می‌شود در خروجی <code>model_cnn.summary()</code> نیز <code>Conv1D(8, 24)</code> و <code>MaxPool1D</code> اول در گراف مدل دیده نمی‌شوند، چون خروجی نهایی به آن‌ها متصل نیست. برای اینکه هر دو بلوک پشت سر هم قرار گیرند، باید ورودی لایه‌های بعدی <code>x</code> باشد نه <code>inp</code>. در اینجا کد نوت‌بوک بدون تغییر حفظ شده است تا بتوانید اثر این اشتباه رایج را در معماری ببینید.</p>
+</div>
 <pre><code>inp = layers.Input(shape=(sequence_length, raw_data.shape[-1]))
 x = layers.Conv1D(8, 24, activation=&quot;relu&quot;)(inp)
 x = layers.MaxPool1D()(x)
@@ -407,7 +424,8 @@ Epoch 9/10
 819/819 ━━━━━━━━━━━━━━━━━━━━ 9s 11ms/step - loss: 23.5458 - mae: 3.8577 - val_loss: 42.7814 - val_mae: 5.0850
 Epoch 10/10
 819/819 ━━━━━━━━━━━━━━━━━━━━ 9s 11ms/step - loss: 23.4408 - mae: 3.8494 - val_loss: 42.5414 - val_mae: 5.0697</pre></div>
-<h4>RNN</h4>
+<h4>مدل RNN (GRU)</h4>
+<p>مدل بازگشتی از یک لایهٔ <code>GRU</code> با ۱۶ واحد استفاده می‌کند. GRU در هر گام زمانی هم ورودی فعلی و هم حالت پنهان قبلی را می‌گیرد و با دو دروازهٔ به‌روزرسانی (Update) و بازنشانی (Reset) تصمیم می‌گیرد چه مقدار از حافظهٔ گذشته را نگه دارد و چه مقدار اطلاعات جدید را بپذیرد. به همین دلیل برای یادگیری وابستگی‌های بازه‌های زمانی مناسب است. در این کد <code>return_sequences=True</code> انتخاب شده، بنابراین خروجی GRU برای هر ۱۲۰ گام یک بردار ۱۶تایی است و <code>Dense(1)</code> روی هر گام اعمال می‌شود؛ خروجی مدل شکل <code>(None, 120, 1)</code> دارد. برای پیش‌بینی تک‌عددِ آیندهٔ دور معمولاً <code>return_sequences=False</code> یا انتخاب آخرین گام خروجی رایج‌تر است. در تب ساختار GRU و LSTM می‌توانید جزئیات دروازه‌ها و تفاوت این دو را ببینید.</p>
 <pre><code>inp = layers.Input(shape=(sequence_length, raw_data.shape[-1]))
 x = layers.GRU(units=16, return_sequences=True)(inp)
 out = layers.Dense(1)(x)
@@ -455,7 +473,8 @@ Epoch 10/10
 819/819 ━━━━━━━━━━━━━━━━━━━━ 17s 21ms/step - loss: 26.8087 - mae: 4.0844 - val_loss: 24.0497 - val_mae: 3.8318</pre></div>
 </section></div>
 <div class="panel" id="p4" role="tabpanel"><section>
-<h2>3- Evaluation</h2>
+<h2>۳- ارزیابی</h2>
+<p>در پایان، بهترین checkpoint هر سه مدل (<code>timeseries_mlp.keras</code>، <code>timeseries_cnn.keras</code> و <code>timeseries_rnn.keras</code>) بارگذاری می‌شود و روی مجموعهٔ آزمون با <code>evaluate</code> سنجیده می‌شوند. معیار اصلی <code>mae</code> است: میانگین قدرمطلق خطا بر حسب درجهٔ سانتی‌گراد؛ هرچه کمتر باشد مدل به دمای واقعی نزدیک‌تر است. سپس منحنی‌های <code>mae</code> و <code>val_mae</code> هر سه مدل کنار هم رسم می‌شوند تا هم سرعت یادگیری و هم فاصلهٔ آموزش/اعتبارسنجی (نشانهٔ بیش‌برازش) مقایسه شود. نتیجه را باید هم نسبت به خط پایه و هم نسبت به یکدیگر تفسیر کنیم؛ مدلی که در آموزش خوب است اما در اعتبارسنجی بد می‌شود، تعمیم‌پذیری ندارد.</p>
 <pre><code>model_mlp_best = load_model(&#x27;timeseries_mlp.keras&#x27;)
 model_cnn_best = load_model(&#x27;timeseries_cnn.keras&#x27;)
 model_rnn_best = load_model(&#x27;timeseries_rnn.keras&#x27;)</code></pre>

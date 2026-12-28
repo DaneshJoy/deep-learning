@@ -8,13 +8,18 @@
 <div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="01-binary-classification-synthetic.ipynb"></code-link></p></div>
 <div class="tabs" role="tablist" aria-label="بخش‌های درس">
 <button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
-<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Data Preparation</button>
-<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Model Design</button>
-<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3- Training</button>
-<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">4- Evaluation</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">۱- آماده‌سازی داده</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">۲- طراحی مدل</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">۳- آموزش مدل</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">۴- ارزیابی</button>
 </div>
 <div class="panel active" id="p1" role="tabpanel"><section>
 <h2>معرفی و نگاه کلی</h2>
+<p>در این جلسه یک مسئلهٔ طبقه‌بندی دودویی را از ابتدا تا انتها با Keras 3 می‌سازیم. هدف این است که با دیدن مختصات دوبعدی یک نمونه، احتمال تعلق آن به یکی از دو دسته پیش‌بینی شود. چرخهٔ «آماده‌سازی داده ← طراحی مدل ← آموزش ← ارزیابی» قالبی است که در تمام جلسه‌های بعدی هم تکرار می‌شود.</p>
+<div class="callout">
+<p><strong>مدل: پرسپترون چندلایه (MLP).</strong> MLP از چند لایهٔ کاملاً متصل (<code>Dense</code>) تشکیل شده است. هر نورون مجموع وزن‌دار ورودی‌ها را با بایاس جمع می‌کند و سپس تابع فعال‌سازی غیرخطی را روی آن اعمال می‌کند. لایه‌های پنهان با <code>ReLU</code> ویژگی‌های ترکیبی می‌سازند و لایهٔ آخر با <code>sigmoid</code> خروجی را به احتمال بین ۰ و ۱ تبدیل می‌کند. بدون غیرخطی‌بودن لایه‌ها، چند لایهٔ متوالی فقط معادل یک تبدیل خطی ساده می‌شد.</p>
+<p><strong>الگوریتم آموزش.</strong> تابع هزینه <code>binary_crossentropy</code> فاصلهٔ احتمال پیش‌بینی‌شده از برچسب واقعی ۰/۱ را اندازه می‌گیرد و بهینه‌ساز <code>Adam</code> با گرادیان و نرخ یادگیری تطبیقی وزن‌ها را به‌روز می‌کند. داده به سه بخش آموزش، اعتبارسنجی و آزمون تقسیم می‌شود تا مدل روی دادهٔ دیده‌نشده سنجیده شود.</p>
+</div>
 <pre><code>import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -27,8 +32,10 @@ from sklearn.metrics import confusion_matrix
 from keras import Sequential, layers</code></pre>
 </section></div>
 <div class="panel" id="p2" role="tabpanel"><section>
-<h2>1- Data Preparation</h2>
-<h4>Create Synthetic Dataset</h4>
+<h2>۱- آماده‌سازی داده</h2>
+<p>در این بخش دو خوشهٔ گاوسی با <code>make_blobs</code> می‌سازیم تا مسئله کاملاً کنترل‌شده و قابل‌رسم باشد. هر خوشه یک کلاس است و دو ویژگی ورودی (<code>Feature 1</code> و <code>Feature 2</code>) صفحهٔ دوبعدی را می‌سازند.</p>
+<h4>ساخت مجموعه‌دادهٔ مصنوعی</h4>
+<p>پارامتر <code>centers</code> محل مرکز دو خوشه و <code>cluster_std</code> پراکندگی آن‌ها را تعیین می‌کند. هرچه پراکندگی بیشتر یا مراکز نزدیک‌تر باشند، مرز بین دو کلاس مبهم‌تر و مسئله سخت‌تر می‌شود. <code>random_state</code> هم باعث می‌شود نتیجه در هر اجرا تکرارپذیر باشد.</p>
 <pre><code>N_CLASSES = 2
 CLASS_NAMES = [&#x27;A&#x27;, &#x27;B&#x27;]</code></pre>
 <pre><code>X_raw, y_raw = make_blobs(
@@ -37,7 +44,8 @@ CLASS_NAMES = [&#x27;A&#x27;, &#x27;B&#x27;]</code></pre>
     cluster_std=[1.2, 1.2],
     random_state=42
 )</code></pre>
-<h4>Data Inspection</h4>
+<h4>بررسی و بازرسی داده</h4>
+<p>پیش از مدل‌سازی باید شکل آرایه‌ها، نوع برچسب‌ها و توزیع کلاس‌ها را ببینیم. اینجا <code>X_raw</code> ماتریسی با دو ستون است و <code>y_raw</code> فقط مقادیر ۰ و ۱ دارد؛ یعنی یک مسئلهٔ طبقه‌بندی دودویی داریم. نمودار پراکندگی نیز جداشدنی‌بودن دو خوشه را نشان می‌دهد.</p>
 <pre><code>X_raw[0]</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>array([0.81425959, 1.75016121])</pre></div>
 <pre><code>y_raw[0]</code></pre>
@@ -56,7 +64,8 @@ plt.ylabel(&quot;Feature 2&quot;)
 plt.legend(fontsize=8, facecolor=&quot;#1a1d27&quot;, labelcolor=&quot;#e0e0e0&quot;)
 plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/01-binary-classification-synthetic/cell-10-out-01.png" alt="نمودار خروجی سلول 10" loading="lazy"><figcaption>نمودار خروجی سلول 10</figcaption></figure>
-<h4>Pre-Processing</h4>
+<h4>پیش‌پردازش و مقیاس‌بندی</h4>
+<p>ابتدا داده به آموزش و آزمون تقسیم می‌شود و سپس <code>StandardScaler</code> فقط روی دادهٔ آموزش <code>fit</code> می‌شود. استفاده از <code>fit_transform</code> روی آموزش و <code>transform</code> روی آزمون از نشت اطلاعات جلوگیری می‌کند: میانگین و انحراف معیار دادهٔ آزمون نباید در آموزش دیده شود. مقیاس‌بندی باعث می‌شود گرادیان‌ها پایدارتر باشند و شبکه سریع‌تر همگرا شود.</p>
 <pre><code>X_train, X_test, y_train, y_test = train_test_split(X_raw, y_raw, test_size=0.2)
 print(f&#x27;Train: {X_train.shape}  Test: {X_test.shape}&#x27;)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Train: (8000, 2)  Test: (2000, 2)</pre></div>
@@ -77,7 +86,9 @@ plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/01-binary-classification-synthetic/cell-14-out-02.png" alt="نمودار خروجی سلول 14" loading="lazy"><figcaption>نمودار خروجی سلول 14</figcaption></figure>
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
-<h2>2- Model Design</h2>
+<h2>۲- طراحی مدل</h2>
+<p>شبکه با <code>Sequential</code> ساخته می‌شود: ورودی دوبعدی، دو لایهٔ پنهان با ۱۶ و ۸ نورون و فعال‌ساز <code>ReLU</code>، و یک نورون خروجی با <code>sigmoid</code>. تعداد نورون‌ها ظرفیت مدل را تعیین می‌کند؛ برای این مسئلهٔ دوبعدی ظرفیت کم کافی است و مدل بزرگ‌تر زودتر دچار بیش‌برازش می‌شود.</p>
+<p><code>model.summary()</code> تعداد پارامترهای هر لایه را نشان می‌دهد. مثلاً لایهٔ اول با ۲ ورودی و ۱۶ نورون دارای <code>2×16 + 16 = 48</code> پارامتر است: ۳۲ وزن و ۱۶ بایاس. در Keras 3 می‌توان شکل ورودی را با <code>layers.Input</code> به‌صراحت تعریف کرد و مدل را مستقل از اندازهٔ Batch ساخت.</p>
 <pre><code>model = Sequential([
     layers.Input(shape=(2,)),
     layers.Dense(16, activation=&#x27;relu&#x27;),
@@ -101,7 +112,9 @@ model.summary()</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
 </section></div>
 <div class="panel" id="p4" role="tabpanel"><section>
-<h2>3- Training</h2>
+<h2>۳- آموزش مدل</h2>
+<p><code>compile</code> مشخص می‌کند مدل چگونه آموزش ببیند: بهینه‌ساز <code>Adam</code>، تابع هزینهٔ <code>binary_crossentropy</code> و معیار <code>accuracy</code>. سپس <code>fit</code> داده را در چند دوره (<code>epochs</code>) و دسته‌های کوچک (<code>batch_size</code>) می‌بیند. با <code>validation_split=0.2</code> بخشی از دادهٔ آموزش برای پایش خطا در پایان هر دوره کنار گذاشته می‌شود.</p>
+<p>خروجی <code>history</code> شامل <code>loss</code>، <code>accuracy</code>، <code>val_loss</code> و <code>val_accuracy</code> در هر دوره است. اگر خطای آموزش پایین بیاید ولی خطای اعتبارسنجی بالا برود، نشانهٔ بیش‌برازش است؛ این پایش مبنای تصمیم‌هایی مثل توقف زودهنگام یا منظم‌سازی در جلسه‌های بعدی است.</p>
 <pre><code>model.compile(optimizer=&#x27;adam&#x27;, loss=&#x27;binary_crossentropy&#x27;,
               metrics=[&#x27;accuracy&#x27;])</code></pre>
 <pre><code>history = model.fit(X_train_s, y_train,
@@ -210,8 +223,10 @@ Epoch 50/50
 200/200 ━━━━━━━━━━━━━━━━━━━━ 4s 19ms/step - accuracy: 0.9837 - loss: 0.0473 - val_accuracy: 0.9775 - val_loss: 0.0541</pre></div>
 </section></div>
 <div class="panel" id="p5" role="tabpanel"><section>
-<h2>4- Evaluation</h2>
-<h4>Evaluate on Test Set</h4>
+<h2>۴- ارزیابی</h2>
+<p>در ارزیابی نهایی، مدل را روی دادهٔ آزمون می‌سنجیم که در هیچ مرحله‌ای از آموزش و انتخاب مدل استفاده نشده است. دقت به‌تنهایی گویا نیست؛ گزارش طبقه‌بندی (precision، recall و F1) و ماتریس درهم‌ریختگی نشان می‌دهند مدل کجاها اشتباه کرده است.</p>
+<h4>ارزیابی روی مجموعهٔ آزمون</h4>
+<p>خروجی <code>evaluate</code> مقدار تابع هزینه و دقت روی دادهٔ آزمون است. سپس نمودارهای <code>history</code> روند یادگیری و فاصلهٔ خطای آموزش و اعتبارسنجی را نشان می‌دهند؛ نزدیک‌بودن دو منحنی نشانهٔ تعمیم‌پذیری مناسب است و فاصلهٔ زیاد آن‌ها هشدار بیش‌برازش.</p>
 <pre><code>test_loss, test_acc = model.evaluate(X_test_s, y_test, verbose=0)
 print(f&#x27;Test Loss: {test_loss:.3f}, Test Accuracy: {test_acc*100:.3f}%&#x27;)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Test Loss: 0.060, Test Accuracy: 97.800%</pre></div>
@@ -332,7 +347,8 @@ ax.grid(alpha=0.2)
 plt.tight_layout()
 plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/01-binary-classification-synthetic/cell-34-out-04.png" alt="نمودار خروجی سلول 34" loading="lazy"><figcaption>نمودار خروجی سلول 34</figcaption></figure>
-<h4>Visual Evaluation on Validation Set</h4>
+<h4>ارزیابی بصری روی دادهٔ اعتبارسنجی</h4>
+<p>مرز تصمیم (<code>decision boundary</code>) نواحی پیش‌بینی هر کلاس را در صفحه رسم می‌کند. مقایسهٔ مرز یادگرفته‌شده با نقاط واقعی به ما نشان می‌دهد مدل تا چه اندازه ساختار دو خوشه را درک کرده است. برای مدل‌های پیچیده‌تر، مرزهای نرم‌تر و پیچیده‌تری می‌بینیم که اگر بیش از حد درگیر نویز شوند، نشانهٔ بیش‌برازش‌اند.</p>
 <pre><code>history_df = pd.DataFrame(history.history)
 history_df.head()</code></pre>
 <div class="dl-output"><div class="dl-output-label">جدول نتیجه</div><table border="1">

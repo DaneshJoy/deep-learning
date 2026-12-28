@@ -24,7 +24,7 @@ aside: false
 ۸. [کالیفرنیا: API تابعی و چندورودی/چندخروجی](./lessons/08-regression-california-functional.html)
 ۹. [MLP و CNN روی Fashion-MNIST با منظم‌سازی](./lessons/09-mlp-cnn-regularization.html)
 ۱۰. [انتقال یادگیری: طبقه‌بندی زن و مرد با MobileNetV3](./lessons/10-transfer-learning-men-women.html)
-۱۱. [رگرسیون سری زمانی با داده‌های اقلیم Jena](./lessons/11-timeseries-regression.html)
+۱۱. [مدل‌های RNN برای پیش‌بینی سری زمانی Jena](./lessons/11-timeseries-regression.html)
 ۱۲. [پیش‌پردازش متن با TextVectorization](./lessons/12-text-preprocessing.html)
 ۱۳. [تحلیل احساسات IMDB: دو مدل TF-IDF و GloVe+GRU](./lessons/13-imdb-sentiment-analysis.html)
 ۱۴. [اتوانکودر حذف نویز و مصورسازی UMAP](./lessons/14-autoencoder-visualization.html)

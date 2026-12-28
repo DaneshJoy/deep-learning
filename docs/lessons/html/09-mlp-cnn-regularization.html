@@ -8,18 +8,23 @@
 <div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="09-mlp-cnn-regularization.ipynb"></code-link></p></div>
 <div class="tabs" role="tablist" aria-label="بخش‌های درس">
 <button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
-<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">Data Preparation</button>
-<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">Model Design</button>
-<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">Training</button>
-<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">Evaluation</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">آماده‌سازی داده</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">طراحی مدل</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">آموزش مدل</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">ارزیابی</button>
 <button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">مبانی: Dropout</button>
 <button type="button" class="tab" role="tab" aria-controls="p7" aria-selected="false">مبانی: L1 و L2</button>
 <button type="button" class="tab" role="tab" aria-controls="p8" aria-selected="false">مبانی: Normalization</button>
 </div>
 <div class="panel active" id="p1" role="tabpanel"><section>
 <h2>معرفی و نگاه کلی</h2>
+<p>در این جلسه دو معماری پایهٔ شبکه‌های عصبی را روی مجموعه‌دادهٔ Fashion-MNIST مقایسه می‌کنیم: یک پرسپترون چندلایه (MLP) و یک شبکهٔ عصبی کانولوشنی (CNN). Fashion-MNIST شامل تصاویر خاکستری ۲۸×۲۸ از لباس‌ها در ۱۰ دسته است (تی‌شرت، شلوار، پلیور، پیراهن، کت، صندل، بلوز، کفش ورزشی، کیف و چکمه). هدف این است که علاوه بر دیدن تفاوت دقت، بفهمیم چرا CNN برای تصویر مناسب‌تر است و چگونه منظم‌سازی از بیش‌برازش جلوگیری می‌کند.</p>
+<div class="callout">
+<p><strong>MLP در برابر CNN:</strong> MLP تصویر را به یک بردار ۷۸۴تایی مسطح می‌کند و هر نورون به همهٔ پیکسل‌ها وزن مستقل می‌دهد؛ در نتیجه هم‌جواری فضایی پیکسل‌ها از دست می‌رود و تعداد پارامترها زیاد می‌شود. CNN با لایه‌های <code>Conv2D</code> از فیلترهای کوچک (این‌جا ۳×۳) روی همسایگی‌های محلی استفاده می‌کند؛ این فیلترها در همهٔ موقعیت‌های تصویر مشترک‌اند (Weight Sharing) و میدان دید لایه‌های بعدی به‌تدریج بزرگ‌تر می‌شود. <code>MaxPool2D</code> ابعاد مکانی را کم می‌کند و تا حدی نسبت به جابه‌جایی کوچک تصویر مقاومت ایجاد می‌کند.</p>
+<p><strong>منظم‌سازی در Keras 3:</strong> <code>regularizers.L2</code> جریمه‌ای به هزینهٔ آموزش اضافه می‌کند تا وزن‌ها بزرگ نشوند، <code>Dropout</code> در هر گام آموزش بخشی از نورون‌ها را به‌طور تصادفی صفر می‌کند تا شبکه به ویژگی‌های تکراری وابسته نشود، و <code>BatchNormalization</code> توزیع فعال‌سازی‌ها را در هر بچ نرمال می‌کند تا آموزش پایدارتر و سریع‌تر باشد. توضیح مفصل این سه روش در سه تب انتهای همین درس آمده است.</p>
+</div>
 <ul>
-<li>Using Regularization Methods</li>
+<li>منظم‌سازی مدل‌ها: L2، Dropout و BatchNormalization</li>
 </ul>
 <pre><code>import os
 # Suppress TensorFlow informational and warning logs
@@ -71,24 +76,32 @@ plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/09-mlp-cnn-regularization/cell-06-out-01.png" alt="نمودار خروجی سلول 6" loading="lazy"><figcaption>نمودار خروجی سلول 6</figcaption></figure>
 </section></div>
 <div class="panel" id="p2" role="tabpanel"><section>
-<h2>Data Preparation</h2>
+<h2>آماده‌سازی داده</h2>
+<p>تصاویر Fashion-MNIST مقادیر پیکسل بین ۰ تا ۲۵۵ دارند؛ با تقسیم بر ۲۵۵ همهٔ ورودی‌ها به بازهٔ <code>[0, 1]</code> می‌روند تا گرادیان‌ها پایدارتر باشند. سپس ۲۰٪ از دادهٔ آموزش به‌صورت <strong>لایه‌بندی‌شده (stratified)</strong> جدا می‌شود تا نسبت ۱۰ دسته در آموزش و اعتبارسنجی یکسان بماند. مجموعهٔ آزمون ۱۰٬۰۰۰ تصویری دست‌نخورده می‌ماند و فقط در پایان برای ارزیابی استفاده می‌شود.</p>
+<div class="callout">
+<p><strong>چرا دو شکل مختلف از یک داده؟</strong> مدل MLP فقط بردار می‌فهمد، پس هر تصویر ۲۸×۲۸ به بردار ۷۸۴تایی تبدیل می‌شود؛ اما CNN به ساختار دوبعدی نیاز دارد، پس به شکل <code>(تعداد، ۲۸، ۲۸، ۱)</code> درمی‌آید که بُعد آخر تعداد کانال‌ها (۱ برای تصویر خاکستری) است. هر دو نمایش از یک دادهٔ نرمال‌شده ساخته می‌شوند و فقط شکل ورودی مدل‌ها متفاوت است.</p>
+</div>
 <pre><code>X_train_ = train_images / 255.
 X_test = test_images / 255.</code></pre>
 <pre><code>X_train, X_val, y_train, y_val = train_test_split(X_train_, train_labels,
                                                   test_size=0.2,
                                                   stratify=train_labels)</code></pre>
-<h4>Prepare dataset for MLP</h4>
+<h4>آماده‌سازی داده برای MLP</h4>
+<p>در اینجا هر تصویر با <code>reshape(-1, 784)</code> به یک بردار مسطح تبدیل می‌شود. ترتیب پیکسل‌ها در این بردار برای MLP اهمیت مکانی ندارد و مدل باید خودش رابطهٔ بین موقعیت پیکسل‌ها را از داده یاد بگیرد.</p>
 <pre><code>X_train_mlp = X_train.reshape(-1, 784)
 X_val_mlp = X_val.reshape(-1, 784)
 X_test_mlp = X_test.reshape(-1, 784)</code></pre>
-<h4>Prepare dataset for CNN</h4>
+<h4>آماده‌سازی داده برای CNN</h4>
+<p>اینجا شکل تصاویر به <code>(تعداد، ۲۸، ۲۸، ۱)</code> تبدیل می‌شود تا لایه‌های کانولوشنی بتوانند همسایگی‌های دوبعدی را ببینند. بُعد ۱ یعنی تصویر تک‌کاناله است؛ برای تصاویر رنگی این بُعد ۳ (RGB) خواهد بود.</p>
 <pre><code>X_train_cnn = X_train.reshape(-1, 28, 28, 1)
 X_val_cnn = X_val.reshape(-1, 28, 28, 1)
 X_test_cnn = X_test.reshape(-1, 28, 28, 1)</code></pre>
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
-<h2>Model Design</h2>
-<h4>MLP Model (Regularized)</h4>
+<h2>طراحی مدل</h2>
+<p>هر دو مدل را با <strong>API تابعی Keras</strong> می‌سازیم. در این سبک، ورودی را با <code>layers.Input(shape=...)</code> به‌صورت یک تنسور نمادین تعریف می‌کنیم، هر لایه را مثل یک تابع روی تنسور صدا می‌زنیم و در نهایت با <code>Model(inputs=..., outputs=...)</code> گراف کامل را می‌سازیم. این روش برای مدل‌های خطی و ساده هم کار می‌کند و بعداً اجازه می‌دهد شاخه‌بندی، چند ورودی یا چند خروجی بسازیم. در هر دو مدل، لایهٔ پایانی <code>Dense(10, activation='softmax')</code> توزیع احتمال ۱۰ دسته را برمی‌گرداند که مجموعشان ۱ است.</p>
+<h4>مدل MLP منظم‌شده</h4>
+<p>ورودی بردار ۷۸۴تایی است و سه لایهٔ پنهان با ۳۲، ۳۲ و ۱۶ نورون و فعال‌ساز <code>ReLU</code> قرار دارد. روی وزن‌های هر سه لایه <code>regularizers.L2(1e-5)</code> اعمال شده تا هزینهٔ آموزش با جمع مربع وزن‌ها جریمه شود و مدل به وزن‌های بسیار بزرگ وابسته نشود. بعد از هر لایهٔ پنهان یک <code>Dropout(0.15)</code> گذاشته شده که هنگام آموزش ۱۵٪ فعال‌سازی‌ها را تصادفی صفر می‌کند و در زمان ارزیابی غیرفعال است. لایهٔ خروجی ۱۰ احتمال کلاس را با <code>softmax</code> تولید می‌کند. عدد <code>1e-5</code> ضریب L2 است؛ هرچه بزرگ‌تر باشد فشار منظم‌سازی بیشتر و خطر کم‌برازش (Underfitting) بالاتر است.</p>
 <pre><code>inp = layers.Input(shape=(784,))
 x = layers.Dense(32, activation=&#x27;relu&#x27;, kernel_regularizer=regularizers.L2(1e-5))(inp)
 x = layers.Dropout(0.15)(x)
@@ -119,7 +132,8 @@ model_mlp.summary()</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 26,874 (104.98 KB)</pre></div>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 26,874 (104.98 KB)</pre></div>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
-<h4>CNN Model (Regularized)</h4>
+<h4>مدل CNN منظم‌شده</h4>
+<p>ورودی تصویر <code>28×28×1</code> است. دو بلوک کانولوشنی داریم: بلوک اول ۱۶ فیلتر ۳×۳ و بلوک دوم ۳۲ فیلتر ۳×۳ (هر دو با <code>padding='same'</code> تا ابعاد مکانی حفظ شود). در هر بلوک پس از کانولوشن، <code>BatchNormalization</code> میانگین و واریانس فعال‌سازی‌ها را در هر بچ نرمال می‌کند، سپس <code>Activation('relu')</code> غیرخطی‌بودن را اضافه می‌کند و <code>MaxPool2D</code> با پنجرهٔ ۲×۲ ابعاد مکانی را نصف می‌کند: ۲۸×۲۸ → ۱۴×۱۴ → ۷×۷. پس از آن <code>Flatten</code> نقشه‌های ویژگی را به بردار تبدیل می‌کند، <code>Dropout(0.3)</code> از بیش‌برازش جلوگیری می‌کند و یک لایهٔ <code>Dense(13, relu)</code> و در نهایت <code>Dense(10, softmax)</code> خروجی را می‌دهد. تعداد فیلترها از ۱۶ به ۳۲ افزایش می‌یابد تا ویژگی‌های ساده‌تر در لایه‌های اول و الگوهای پیچیده‌تر در لایه‌های بعدی کشف شوند. به‌خاطر اشتراک وزن فیلترها، CNN با وجود توانایی بیشتر، پارامترهای کمتری نسبت به یک MLP هم‌اندازه دارد.</p>
 <pre><code>inp = layers.Input(shape=(28, 28, 1))
 
 x = layers.Conv2D(16, 3, padding=&#x27;same&#x27;)(inp)
@@ -176,7 +190,8 @@ model_cnn.summary()</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 96 (384.00 B)</pre></div>
 </section></div>
 <div class="panel" id="p4" role="tabpanel"><section>
-<h2>Training</h2>
+<h2>آموزش مدل</h2>
+<p>برای هر مدل یک <code>ModelCheckpoint</code> تعریف شده که فقط بهترین وزن‌ها را بر اساس <code>val_loss</code> در فایل <code>.keras</code> ذخیره می‌کند؛ به این ترتیب حتی اگر در دوره‌های آخر بیش‌برازش رخ دهد، مدل نهایی از بهترین دوره انتخاب می‌شود. تابع هزینه <code>sparse_categorical_crossentropy</code> است چون برچسب‌ها عدد صحیح ۰ تا ۹ هستند (برخلاف <code>categorical_crossentropy</code> که برچسب one-hot می‌خواهد). بهینه‌ساز <code>Adam</code> برای MLP با نرخ یادگیری ۰٫۰۰۳ و برای CNN با ۰٫۰۰۲ تنظیم شده است. هر دو مدل ۳۰ دوره با بچ‌سایز ۱۲۸ آموزش می‌بینند، دادهٔ اعتبارسنجی در پایان هر دوره ارزیابی می‌شود و <code>history</code> مقادیر loss و accuracy آموزش/اعتبارسنجی را برای رسم منحنی‌ها نگه می‌دارد.</p>
 <pre><code>model_chkpnt_mlp = callbacks.ModelCheckpoint(
     &#x27;model_mlp.keras&#x27;,
     save_best_only=True)
@@ -184,7 +199,8 @@ model_cnn.summary()</code></pre>
 model_chkpnt_cnn = callbacks.ModelCheckpoint(
     &#x27;model_cnn.keras&#x27;,
     save_best_only=True)</code></pre>
-<h4>MLP Model</h4>
+<h4>مدل MLP</h4>
+<p>در بخش MLP، ابتدا checkpoint و سپس compile و fit انجام می‌شود. چون تصاویر به بردار مسطح تبدیل شده‌اند، مدل هیچ اطلاعی از همسایگی پیکسل‌ها ندارد.</p>
 <pre><code>model_mlp.compile(optimizer=optimizers.Adam(learning_rate=0.003),
                   loss=&#x27;sparse_categorical_crossentropy&#x27;,
                   metrics=[&#x27;accuracy&#x27;])</code></pre>
@@ -192,7 +208,8 @@ model_chkpnt_cnn = callbacks.ModelCheckpoint(
                             epochs=30, batch_size=128,
                             validation_data=(X_val_mlp, y_val),
                             callbacks=[model_chkpnt_mlp], verbose=0)</code></pre>
-<h4>CNN Model</h4>
+<h4>مدل CNN</h4>
+<p>در بخش CNN همان الگو تکرار می‌شود، اما ورودی چهاربعدی <code>(تعداد، ۲۸، ۲۸، ۱)</code> است و نرخ یادگیری کمی کمتر انتخاب شده است. مقایسهٔ زمان آموزش و دقت دو مدل نشان می‌دهد کدام معماری برای این مسئله بهتر عمل می‌کند.</p>
 <pre><code>model_cnn.compile(optimizer=optimizers.Adam(learning_rate=0.002),
                   loss=&#x27;sparse_categorical_crossentropy&#x27;,
                   metrics=[&#x27;accuracy&#x27;])</code></pre>
@@ -202,7 +219,11 @@ model_chkpnt_cnn = callbacks.ModelCheckpoint(
                             callbacks=[model_chkpnt_cnn], verbose=0)</code></pre>
 </section></div>
 <div class="panel" id="p5" role="tabpanel"><section>
-<h2>Evaluation</h2>
+<h2>ارزیابی</h2>
+<p>در پایان، بهترین checkpointهای ذخیره‌شده بارگذاری می‌شوند و روی مجموعهٔ آزمون با <code>evaluate</code> سنجیده می‌شوند. خروجی <code>return_dict=True</code> شامل loss و accuracy است. سپس <code>classification_report</code> معیارهای precision، recall و F1 را برای هر ۱۰ دسته گزارش می‌کند و منحنی‌های loss و accuracy آموزش/اعتبارسنجی به‌صورت کنار هم رسم می‌شوند تا فاصلهٔ آموزش و اعتبارسنجی (نشانهٔ بیش‌برازش) دیده شود. برای پیش‌بینی نهایی، خروجی softmax هر تصویر با <code>argmax</code> به شمارهٔ کلاس تبدیل می‌شود.</p>
+<div class="callout">
+<p><strong>چه چیزی را مقایسه کنیم؟</strong> فقط دقت کلی کافی نیست؛ باید به زمان و هزینهٔ آموزش، تعداد پارامترها و رفتار مدل‌ها روی دسته‌های سخت‌تر هم نگاه کرد. CNN معمولاً با پارامترهای کمتر دقت بالاتری می‌گیرد چون ساختار مکانی تصویر را حفظ می‌کند؛ اما MLP سبک‌تر و برای ورودی‌های جدولی یا برداری مناسب‌تر است. منحنی‌های اعتبارسنجی نیز نشان می‌دهند که L2، Dropout و BatchNormalization تا چه حد از افت عملکرد در دوره‌های آخر جلوگیری کرده‌اند.</p>
+</div>
 <pre><code>model_mlp_best = load_model(&#x27;model_mlp.keras&#x27;)
 model_cnn_best = load_model(&#x27;model_cnn.keras&#x27;)</code></pre>
 <pre><code>mlp_test_result = model_mlp_best.evaluate(X_test_mlp, test_labels,

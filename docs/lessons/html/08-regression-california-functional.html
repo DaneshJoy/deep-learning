@@ -8,14 +8,18 @@
 <div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="08-regression-california-functional.ipynb"></code-link></p></div>
 <div class="tabs" role="tablist" aria-label="بخش‌های درس">
 <button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
-<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Data Preparation</button>
-<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Model Design</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">۱- آماده‌سازی داده</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">۲- طراحی مدل</button>
 </div>
 <div class="panel active" id="p1" role="tabpanel"><section>
 <h2>معرفی و نگاه کلی</h2>
+<p>تا اینجا مدل‌ها را با <code>Sequential</code> ساختیم که فقط برای شبکه‌های خطی و پشت‌سرهم مناسب است. در این جلسه با <strong>API تابعی (Functional API)</strong> آشنا می‌شویم که مدل را به‌صورت یک گراف از لایه‌ها می‌سازد. می‌توانیم چند ورودی داشته باشیم، شاخه‌های مختلف بسازیم، آن‌ها را با <code>Concatenate</code> ادغام کنیم و حتی چند خروجی با تابع هزینهٔ جداگانه تعریف کنیم.</p>
+<div class="callout">
+<p><strong>API تابعی در Keras 3:</strong> مدل از یک ورودی (<code>Input</code>) شروع می‌شود، هر لایه مثل یک تابع روی تانسورها اعمال می‌شود و در نهایت <code>Model(inputs=..., outputs=...)</code> گراف را می‌سازد. برخلاف Sequential، اینجا می‌توانیم گراف را شاخه‌بندی کنیم. مزیت آن انعطاف‌پذیری بیشتر است و عیب آن کمی کد بیشتر برای تعریف صریح ورودی‌ها و خروجی‌ها.</p>
+</div>
 <ul>
-<li>Using Large Version</li>
-<li>Using Keras Functional API</li>
+<li>استفاده از نسخهٔ کامل مجموعه‌داده (بزرگ‌تر)</li>
+<li>ساخت مدل با API تابعی Keras 3</li>
 </ul>
 <pre><code>import os
 
@@ -48,13 +52,14 @@ import matplotlib.pyplot as plt
 from keras import datasets, Model, layers, callbacks</code></pre>
 </section></div>
 <div class="panel" id="p2" role="tabpanel"><section>
-<h2>1- Data Preparation</h2>
+<h2>۱- آماده‌سازی داده</h2>
+<p>همان دادهٔ California Housing را بارگذاری و نرمال می‌کنیم. نکتهٔ جدید این است که ویژگی‌ها را به دو گروه تقسیم می‌کنیم: <code>x_train_1 = x_train[:, :3]</code> (سه ویژگی اول) و <code>x_train_2 = x_train[:, 3:]</code> (بقیهٔ ویژگی‌ها). این کار برای شبیه‌سازی مسئله‌ای است که ورودی‌هایش از دو منبع یا نوع متفاوت می‌آیند؛ مثل ترکیب داده‌های عددی و دسته‌بندی‌شده. هر شاخه از مدل می‌تواند پردازش متفاوتی روی ورودی خود انجام دهد و سپس در لایهٔ <code>Concatenate</code> با هم ترکیب شوند.</p>
 <pre><code>(train_data, train_targets), (test_data, test_targets) = datasets.california_housing.load_data()
 print(train_data.shape)
 print(test_data.shape)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>(16512, 8)
 (4128, 8)</pre></div>
-<h4>Pre-processing</h4>
+<h4>پیش‌پردازش</h4>
 <pre><code>mean = train_data.mean(axis=0)
 std = train_data.std(axis=0)
 
@@ -73,8 +78,11 @@ x_test_1 = x_test[:, :3]
 x_test_2 = x_test[:, 3:]</code></pre>
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
-<h2>2- Model Design</h2>
-<h4>Two Inputs / One Output</h4>
+<h2>۲- طراحی مدل</h2>
+<p>دو ورودی جداگانه تعریف می‌شود و هر کدام مسیر خاص خود را دارد. سپس خروجی شاخه‌ها در یک لایهٔ <code>Concatenate</code> به هم متصل می‌شود و یک شبکهٔ متراکم مشترک روی بردار ادغام‌شده کار می‌کند. در پایان <code>Model(inputs=[inp1, inp2], outputs=out)</code> گراف را به یک مدل قابل آموزش تبدیل می‌کند.</p>
+<h4>دو ورودی / یک خروجی</h4>
+<p>در مدل اول، <code>inp2</code> از دو لایهٔ ۳۲ نورونی می‌گذرد، سپس با <code>inp1</code> ادغام می‌شود، از دو لایهٔ ۱۶ و ۸ نورونی عبور می‌کند و خروجی خطی قیمت را می‌دهد. این معماری نشان می‌دهد چگونه می‌توان برای یک زیرمجموعهٔ ویژگی‌ها پردازش اختصاصی تعریف کرد.</p>
+<p>مدل با <code>Adam</code>، <code>MSE</code> و <code>MAE</code> کامپایل و با Callbackهای checkpoint، EarlyStopping، ReduceLROnPlateau و CSVLogger آموزش داده می‌شود. ورودی <code>fit</code> حالا یک لیست <code>[x_train_1, x_train_2]</code> است و به همین ترتیب ارزیابی و پیش‌بینی هم لیستی از آرایه‌ها می‌گیرند. مدل با <code>model.save</code> در قالب <code>.keras</code> ذخیره می‌شود.</p>
 <pre><code>inp1 = layers.Input(shape=x_train_1[0].shape, name=&#x27;Input1&#x27;)
 inp2 = layers.Input(shape=x_train_2[0].shape, name=&#x27;Input2&#x27;)
 
@@ -150,7 +158,9 @@ print(f&#x27;Test MAE: ${test_mae*100_000:.2f}&#x27;)</code></pre>
 history_df[[&#x27;mae&#x27;, &#x27;val_mae&#x27;]][5:].plot(figsize=(5, 4), grid=True)
 plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/08-regression-california-functional/cell-17-out-01.png" alt="نمودار خروجی سلول 17" loading="lazy"><figcaption>نمودار خروجی سلول 17</figcaption></figure>
-<h4>Two Inputs / Two Outputs</h4>
+<h4>دو ورودی / دو خروجی</h4>
+<p>در مدل دوم، گراف از دو نقطه شاخه می‌شود: خروجی <code>out1</code> از لایهٔ سوم (<code>L3</code>) و خروجی <code>out2</code> از لایهٔ چهارم (<code>L4</code>) گرفته می‌شود. هر دو خروجی در این آزمایش همان هدف قیمت را پیش‌بینی می‌کنند، اما در عمل می‌توان دو هدف مختلف (مثلاً قیمت و یک ویژگی کمکی) را به مدل داد تا یک نمایش مشترک یاد بگیرد. این ایده پایهٔ یادگیری چندوظیفه‌ای (multi-task learning) است.</p>
+<p>کامپایل با <code>loss=["mse", "mse"]</code> و <code>metrics=["mae", "mae"]</code> هر شاخه را جداگانه ارزیابی می‌کند. در <code>fit</code> باید برای هر خروجی یک برچسب بدهیم: <code>[y_train, y_train]</code>. ارزیابی نهایی با <code>return_dict=True</code> نام هر خطا و معیار را برمی‌گرداند تا بفهمیم مربوط به کدام خروجی است. در کاربردهای واقعی می‌توان برای خروجی‌ها وزن متفاوت تعیین کرد یا برای بعضی خروجی‌ها تابع هزینهٔ متفاوت انتخاب کرد.</p>
 <pre><code>inp1 = layers.Input(shape=x_train_1[0].shape, name=&#x27;Input1&#x27;)
 inp2 = layers.Input(shape=x_train_2[0].shape, name=&#x27;Input2&#x27;)
 

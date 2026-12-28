@@ -8,13 +8,17 @@
 <div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="05-regression-synthetic.ipynb"></code-link></p></div>
 <div class="tabs" role="tablist" aria-label="بخش‌های درس">
 <button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
-<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Data Preparation</button>
-<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Model Design</button>
-<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3- Training</button>
-<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">4- Evaluation</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">۱- آماده‌سازی داده</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">۲- طراحی مدل</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">۳- آموزش مدل</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">۴- ارزیابی</button>
 </div>
 <div class="panel active" id="p1" role="tabpanel"><section>
 <h2>معرفی و نگاه کلی</h2>
+<p>تا اینجا مسئله‌های طبقه‌بندی را حل کردیم؛ در این جلسه وارد رگرسیون می‌شویم. در رگرسیون خروجی دیگر یک کلاس گسسته نیست، بلکه یک عدد پیوسته است. اینجا می‌خواهیم یک تابع غیرخطی همراه با نویز را با یک MLP یاد بگیریم و ببینیم شبکه چقدر می‌تواند منحنی را بازسازی کند.</p>
+<div class="callout">
+<p><strong>تفاوت کلیدی با طبقه‌بندی:</strong> لایهٔ خروجی رگرسیون دیگر <code>sigmoid</code> یا <code>softmax</code> ندارد؛ یک <code>Dense(1)</code> بدون فعال‌ساز (یعنی خطی) مقدار پیش‌بینی را به‌صورت عددی آزاد برمی‌گرداند. تابع هزینه معمولاً <code>mse</code> است که خطاهای بزرگ را بیشتر جریمه می‌کند، در حالی که <code>mae</code> مقاومت بیشتری به داده‌های پرت دارد. مدل‌های MLP با فعال‌ساز غیرخطی مثل <code>tanh</code> یا <code>ReLU</code> می‌توانند توابع پیوسته را تقریب بزنند (قضیهٔ تقریب جهانی)، اما باید تعداد لایه‌ها و نورون‌ها را متناسب با پیچیدگی تابع انتخاب کرد.</p>
+</div>
 <pre><code>import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -24,7 +28,9 @@ from sklearn.metrics import mean_absolute_error, r2_score
 from keras import Sequential, layers</code></pre>
 </section></div>
 <div class="panel" id="p2" role="tabpanel"><section>
-<h2>1- Data Preparation</h2>
+<h2>۱- آماده‌سازی داده</h2>
+<p>تابع هدف را با ترکیبی از چندجمله‌ای درجه دو و یک جملهٔ سینوسی می‌سازیم و سپس نویز گاوسی به آن اضافه می‌کنیم. نویز باعث می‌شود شبکه به‌جای حفظ‌کردن نقطه‌ها، الگوی کلی منحنی را یاد بگیرد. ۵۰۰ نمونه در بازهٔ <code>[-5, 8]</code> تولید و به سه بخش آموزش، اعتبارسنجی و آزمون تقسیم می‌شوند.</p>
+<p>هر دو متغیر <code>x</code> و <code>y</code> با <code>StandardScaler</code> مقیاس‌بندی می‌شوند. برازش مقیاس‌سازها فقط روی دادهٔ آموزش انجام می‌شود تا دادهٔ اعتبارسنجی و آزمون هیچ اطلاعاتی به آموزش ندهند. مقیاس‌بندی <code>y</code> باعث می‌شود مقدار تابع هزینه بزرگ نباشد و گرادیان‌ها پایدار بمانند؛ در ارزیابی نهایی باید یادمان باشد که خروجی مدل در مقیاس استاندارد است.</p>
 <pre><code>N_SMAPLES = 500
 x = np.linspace(-5, 8, N_SMAPLES)
 y_true = 0.5*x**2 - 3*x + np.sin(2*x)
@@ -66,7 +72,9 @@ plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/05-regression-synthetic/cell-07-out-02.png" alt="نمودار خروجی سلول 7" loading="lazy"><figcaption>نمودار خروجی سلول 7</figcaption></figure>
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
-<h2>2- Model Design</h2>
+<h2>۲- طراحی مدل</h2>
+<p>مدل یک MLP با سه لایهٔ پنهان ۶۴، ۳۲ و ۱۶ نورونی و فعال‌ساز <code>tanh</code> است. <code>tanh</code> خروجی را در بازهٔ <code>(-1, 1)</code> نگه می‌دارد و منحنی نرمی می‌سازد که برای تقریب توابع پیوسته مناسب است. لایهٔ آخر یک نورون خطی دارد چون خروجی رگرسیون نباید محدود به بازهٔ خاصی باشد.</p>
+<p>تعداد پارامترها و مسیر جریان داده را می‌توانید در <code>model.summary()</code> ببینید. اگر تابع هدف پیچیده‌تر شود، معمولاً افزایش عمق یا استفاده از فعال‌سازهایی مثل <code>ReLU</code> می‌تواند ظرفیت بیشتری بدهد؛ اما ظرفیت زیاد روی دادهٔ کم همراه با نویز، منجر به بیش‌برازش می‌شود.</p>
 <pre><code>model = Sequential([
     layers.Input(shape=(1,)),
     layers.Dense(64, activation=&#x27;tanh&#x27;),
@@ -93,7 +101,8 @@ model.summary()</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
 </section></div>
 <div class="panel" id="p4" role="tabpanel"><section>
-<h2>3- Training</h2>
+<h2>۳- آموزش مدل</h2>
+<p><code>compile</code> با بهینه‌ساز <code>Adam</code>، تابع هزینهٔ <code>mse</code> و معیار <code>mae</code> انجام می‌شود. تفاوت این دو معیار مهم است: <code>MSE</code> مجذور خطا را میانگین می‌گیرد و به خطاهای بزرگ وزن بیشتری می‌دهد، اما <code>MAE</code> خطای مطلق را می‌سنجد و تفسیرش آسان‌تر است. آموزش ۵۰ دوره با دسته‌های ۳۲تایی و پایش خطای اعتبارسنجی انجام می‌شود.</p>
 <pre><code>model.compile(optimizer=&#x27;adam&#x27;, loss=&#x27;mse&#x27;, metrics=[&#x27;mae&#x27;])</code></pre>
 <pre><code>history = model.fit(x_train_s, y_train_s,
                     epochs=50, batch_size=32,
@@ -203,7 +212,9 @@ Epoch 50/50
 11/11 ━━━━━━━━━━━━━━━━━━━━ 0s 10ms/step - loss: 0.0640 - mae: 0.2051 - val_loss: 0.0397 - val_mae: 0.1635</pre></div>
 </section></div>
 <div class="panel" id="p5" role="tabpanel"><section>
-<h2>4- Evaluation</h2>
+<h2>۴- ارزیابی</h2>
+<p>پس از آموزش، مدل روی دادهٔ آزمون با <code>evaluate</code> سنجیده می‌شود. سپس با <code>predict</code> پیش‌بینی‌ها گرفته می‌شوند و سه معیار محاسبه می‌شود: <code>MSE</code>، <code>MAE</code> و ضریب تعیین <code>R²</code>. مقدار <code>R²</code> نزدیک به ۱ یعنی مدل بخش عمدهٔ تغییرات هدف را توضیح می‌دهد و مقدار نزدیک به ۰ یا منفی یعنی مدل از میانگین ساده هم بدتر است.</p>
+<p>نمودار منحنی آموزش و پیش‌بینی روی دادهٔ آزمون نشان می‌دهد مدل چه اندازه منحنی واقعی را دنبال کرده و کجاها خطا دارد. فاصلهٔ خطای آموزش و اعتبارسنجی نیز بیش‌برازش یا کم‌برازش را آشکار می‌کند.</p>
 <pre><code>test_mse, test_mae = model.evaluate(x_test_s, y_test_s, verbose=0)
 print(f&#x27;Test MSE: {test_mse:.3f}, Test MAE: {test_mae:.3f}&#x27;)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Test MSE: 0.076, Test MAE: 0.231</pre></div>
@@ -227,7 +238,8 @@ plt.legend()
 plt.show()</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>16/16 ━━━━━━━━━━━━━━━━━━━━ 1s 32ms/step</pre></div>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/05-regression-synthetic/cell-18-out-04.png" alt="نمودار خروجی سلول 18" loading="lazy"><figcaption>نمودار خروجی سلول 18</figcaption></figure>
-<h4>Test on new range (out of range data)</h4>
+<h4>آزمایش روی بازهٔ جدید (برون‌یابی)</h4>
+<p>در این بخش مدل را روی بازهٔ <code>[-10, 10]</code> آزمایش می‌کنیم که خارج از بازهٔ دادهٔ آموزش (<code>[-5, 8]</code>) است. این آزمایش نشان می‌دهد شبکه‌های عصبی در درون‌یابی خوب عمل می‌کنند اما در برون‌یابی قابل‌اعتماد نیستند: با دور شدن از دادهٔ آموزش، ورودی به نواحی اشباع <code>tanh</code> می‌رود و پیش‌بینی‌ها به مقدار ثابتی نزدیک می‌شوند. این یک محدودیت بنیادی مدل‌های داده‌محور است، نه فقط ضعف این معماری.</p>
 <pre><code>x_new = np.linspace(-10, 10, 600)
 y_true_new = 0.5*x_new**2 - 3*x_new + np.sin(2*x_new)
 

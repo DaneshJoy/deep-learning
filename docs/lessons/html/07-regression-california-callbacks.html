@@ -8,18 +8,26 @@
 <div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="07-regression-california-callbacks.ipynb"></code-link></p></div>
 <div class="tabs" role="tablist" aria-label="بخش‌های درس">
 <button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
-<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Data Preparation</button>
-<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Model Design</button>
-<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3- Training</button>
-<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">4- Evaluation</button>
-<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">5- Use the Trained Model</button>
-<button type="button" class="tab" role="tab" aria-controls="p7" aria-selected="false">Combine and Visualize the Plots</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">۱- آماده‌سازی داده</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">۲- طراحی مدل</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">۳- آموزش مدل</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">۴- ارزیابی</button>
+<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">۵- استفاده از مدل آموزش‌دیده</button>
+<button type="button" class="tab" role="tab" aria-controls="p7" aria-selected="false">ترکیب و رسم نمودارها</button>
 </div>
 <div class="panel active" id="p1" role="tabpanel"><section>
 <h2>معرفی و نگاه کلی</h2>
+<p>در این جلسه مدیریت فرایند آموزش را حرفه‌ای می‌کنیم. Callbackها در Keras 3 اشیایی هستند که در نقاط مختلف چرخهٔ آموزش (مثل پایان هر Batch یا هر Epoch) فراخوانی می‌شوند و بدون تغییر کد مدل، رفتار آموزش را کنترل می‌کنند. چهار Callback مهم را می‌بینیم:</p>
 <ul>
-<li>Using Large Version</li>
-<li>Using Keras Callbacks</li>
+<li><code>ModelCheckpoint</code>: بهترین وزن‌ها را بر اساس معیار پایش (<code>val_loss</code>) روی دیسک ذخیره می‌کند.</li>
+<li><code>EarlyStopping</code>: اگر خطای اعتبارسنجی برای چند دوره پشت‌سرهم بهتر نشود، آموزش را متوقف می‌کند تا از بیش‌برازش و هدررفت زمان جلوگیری شود.</li>
+<li><code>ReduceLROnPlateau</code>: وقتی پیشرفت متوقف شد، نرخ یادگیری را نصف می‌کند تا مدل بتواند در اطراف کمینه بهتر جستجو کند.</li>
+<li><code>CSVLogger</code>: تاریخچهٔ هر دوره را در فایل CSV ثبت می‌کند تا بعداً بتوانیم آموزش را ادامه دهیم یا نمودارها را تحلیل کنیم.</li>
+</ul>
+<p>در نیمهٔ دوم جلسه، مدل ذخیره‌شده را با <code>load_model</code> برمی‌گردانیم، از فایل CSV شمارهٔ آخرین دوره را می‌خوانیم و با <code>initial_epoch</code> آموزش را از همان‌جا ادامه می‌دهیم. این الگو پایهٔ کار با مدل‌های واقعی و آموزش‌های طولانی است.</p>
+<ul>
+<li>استفاده از نسخهٔ کامل مجموعه‌داده (بزرگ‌تر)</li>
+<li>استفاده از Callbackهای Keras 3</li>
 </ul>
 <pre><code>import os
 
@@ -53,13 +61,14 @@ from keras import datasets, Sequential, layers
 from keras import callbacks, optimizers</code></pre>
 </section></div>
 <div class="panel" id="p2" role="tabpanel"><section>
-<h2>1- Data Preparation</h2>
+<h2>۱- آماده‌سازی داده</h2>
+<p>این بار از نسخهٔ کامل مجموعه‌دادهٔ California Housing استفاده می‌کنیم که نسبت به نسخهٔ <code>small</code> جلسهٔ قبل نمونه‌های بیشتری دارد. همان پیش‌پردازش تکرار می‌شود: نرمال‌سازی ویژگی‌ها با میانگین و انحراف معیار دادهٔ آموزش و مقیاس‌بندی هدف با تقسیم بر ۱۰۰٬۰۰۰. افزایش داده باعث می‌شود مدل بهتر تعمیم پیدا کند و منحنی‌های آموزش/اعتبارسنجی پایدارتری ببینیم.</p>
 <pre><code>(train_data, train_targets), (test_data, test_targets) = datasets.california_housing.load_data()</code></pre>
 <pre><code>print(train_data.shape)
 print(test_data.shape)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>(16512, 8)
 (4128, 8)</pre></div>
-<h4>Pre-processing</h4>
+<h4>پیش‌پردازش</h4>
 <pre><code>mean = train_data.mean(axis=0)
 std = train_data.std(axis=0)
 
@@ -72,7 +81,8 @@ print(f&#x27;Scaled Target Range: {y_train.min():.2f} to {y_train.max():.2f}&#x2
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Scaled Target Range: 0.15 to 5.00</pre></div>
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
-<h2>2- Model Design</h2>
+<h2>۲- طراحی مدل</h2>
+<p>معماری همان MLP جلسهٔ قبل است: دو لایهٔ ۶۴ نورونی با <code>ReLU</code> و خروجی خطی، با <code>Adam</code>، <code>MSE</code> و معیار <code>MAE</code>. تفاوت اصلی این جلسه در نحوهٔ مدیریت آموزش است، نه در معماری. <code>get_model()</code> مدل تازه‌ای می‌سازد تا بتوانیم در ادامهٔ آموزش مدل بارگذاری‌شده را دوباره کامپایل کنیم.</p>
 <pre><code>def get_model():
     model = Sequential([
         layers.Input(shape=x_train[0].shape),
@@ -105,7 +115,9 @@ model.summary()</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
 </section></div>
 <div class="panel" id="p4" role="tabpanel"><section>
-<h2>3- Training</h2>
+<h2>۳- آموزش مدل</h2>
+<p>چهار Callback ساخته و در لیست <code>my_callbacks</code> به <code>fit</code> داده می‌شوند. <code>ModelCheckpoint</code> بهترین مدل را در <code>model_chk.keras</code> نگه می‌دارد، <code>EarlyStopping</code> با <code>patience=5</code> بعد از پنج دوره بدون بهبود متوقف می‌شود، <code>ReduceLROnPlateau</code> با <code>factor=0.5</code> و <code>patience=2</code> نرخ یادگیری را کاهش می‌دهد و <code>CSVLogger</code> همه‌چیز را در <code>train_log.csv</code> ثبت می‌کند.</p>
+<p>ترتیب و ترکیب این Callbackها رایج‌ترین الگوی آموزش در Keras است. نکتهٔ مهم این است که <code>ModelCheckpoint</code> فقط وزن‌های بهترین دوره را ذخیره می‌کند و در پایان <code>fit</code> مدل در حافظه لزوماً همان بهترین مدل نیست؛ به همین دلیل در ادامه مدل ذخیره‌شده را بارگذاری می‌کنیم.</p>
 <pre><code>model_checkpoint = callbacks.ModelCheckpoint(
     &#x27;model_chk.keras&#x27;,
     monitor=&#x27;val_loss&#x27;,
@@ -231,7 +243,8 @@ CPU times: user 40.2 s, sys: 7.35 s, total: 47.6 s
 Wall time: 50.3 s</pre></div>
 </section></div>
 <div class="panel" id="p5" role="tabpanel"><section>
-<h2>4- Evaluation</h2>
+<h2>۴- ارزیابی</h2>
+<p>نمودار <code>history1</code> روند <code>MAE</code> آموزش و اعتبارسنجی را از دورهٔ یازدهم به بعد نشان می‌دهد تا مقیاس نمودار خوانا باشد. سپس مدل فعلی روی دادهٔ آزمون ارزیابی می‌شود و خطای دلاری گزارش می‌شود. برای مقایسهٔ منصفانه، در بخش‌های بعد همین ارزیابی را روی مدل بارگذاری‌شده و مدل ادامه‌یافته هم انجام می‌دهیم.</p>
 <pre><code>history_df_1 = pd.DataFrame(history1.history)
 history_df_1[[&#x27;mean_absolute_error&#x27;, &#x27;val_mean_absolute_error&#x27;]][10:].plot(figsize=(5, 4), grid=True)
 plt.show()</code></pre>
@@ -241,17 +254,22 @@ print(f&#x27;Test MAE: ${test_mae*100_000:.2f}&#x27;)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Test MAE: $38173.23</pre></div>
 </section></div>
 <div class="panel" id="p6" role="tabpanel"><section>
-<h2>5- Use the Trained Model</h2>
-<h4>Save the Trained Model</h4>
+<h2>۵- استفاده از مدل آموزش‌دیده</h2>
+<p>در این بخش چرخهٔ کامل ذخیره، بارگذاری و ادامهٔ آموزش را تمرین می‌کنیم. <code>model.save('model.keras')</code> کل معماری، وزن‌ها و وضعیت کامپایل را در یک فایل ذخیره می‌کند؛ <code>load_model</code> همان مدل را بازمی‌گرداند. در ادامه، فایل <code>train_log.csv</code> را می‌خوانیم تا شمارهٔ آخرین دوره و نرخ یادگیری آخر را بفهمیم.</p>
+<p>پس از بارگذاری، مدل را دوباره کامپایل می‌کنیم و با <code>initial_epoch=last_epoch</code> و <code>epochs=100</code> آموزش را ادامه می‌دهیم. Keras این پارامتر را برای شماره‌گذاری ادامهٔ دوره‌ها و هماهنگ‌ماندن تاریخچه استفاده می‌کند. چون ممکن است مدل بارگذاری‌شده وضعیت بهینه‌ساز را از دست داده باشد، کامپایل دوباره و انتخاب نرخ یادگیری مناسب ضروری است.</p>
+<h4>ذخیرهٔ مدل آموزش‌دیده</h4>
+<p>قالب <code>.keras</code> قالب استاندارد Keras 3 است و برخلاف ذخیرهٔ فقط وزن‌ها، ساختار مدل و تنظیمات کامپایل را هم نگه می‌دارد. برای استقرار یا ادامهٔ کار، ذخیرهٔ کل مدل راحت‌تر است؛ اگر فقط وزن‌ها را بخواهید، <code>save_weights</code> گزینهٔ سبک‌تری است.</p>
 <pre><code># model.save(&#x27;model.keras&#x27;)</code></pre>
-<h4>Load a Saved Model</h4>
+<h4>بارگذاری مدل ذخیره‌شده</h4>
+<p><code>load_model('model_chk.keras')</code> نسخهٔ بهترین دورهٔ اعتبارسنجی را برمی‌گرداند، نه لزوماً آخرین وضعیت مدل در حافظه. ارزیابی این مدل روی آزمون معمولاً بهتر از مدل خام پایان آموزش است، چون از بیش‌برازش جلوگیری شده است.</p>
 <pre><code>from keras.saving import load_model
 
 loaded_model = load_model(&#x27;model_chk.keras&#x27;)</code></pre>
 <pre><code>test_mse, test_mae = loaded_model.evaluate(x_test, y_test, verbose=0)
 print(f&#x27;Test MAE: ${test_mae*100_000:.2f}&#x27;)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Test MAE: $38164.82</pre></div>
-<h4>Continue from Previous Session</h4>
+<h4>ادامهٔ آموزش از جلسهٔ قبل</h4>
+<p>از فایل <code>train_log.csv</code> تعداد دوره‌های گذشته (<code>last_epoch</code>) و آخرین نرخ یادگیری را می‌خوانیم. سپس با <code>initial_epoch=last_epoch</code> آموزش را از دورهٔ بعد ادامه می‌دهیم. Callbackهای جدید فایل‌های جداگانه می‌سازند تا تاریخچهٔ دو مرحله با هم قاطی نشود. توجه کنید که <code>validation_split</code> در هر دو مرحله استفاده می‌شود و برای بازتولید بهتر است دادهٔ اعتبارسنجی را جدا و ثابت تعریف کرد.</p>
 <pre><code>last_lr = log[&#x27;learning_rate&#x27;].iloc[-1]
 last_lr</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>np.float64(2.4414063659605745e-07)</pre></div>
@@ -371,7 +389,8 @@ plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/07-regression-california-callbacks/cell-30-out-02.png" alt="نمودار خروجی سلول 30" loading="lazy"><figcaption>نمودار خروجی سلول 30</figcaption></figure>
 </section></div>
 <div class="panel" id="p7" role="tabpanel"><section>
-<h2>Combine and Visualize the Plots</h2>
+<h2>ترکیب و رسم نمودارها</h2>
+<p>برای دیدن روند کامل آموزش، دو دیتافریم تاریخچه را با <code>pd.concat</code> به هم می‌چسبانیم و با <code>plt.axvline(last_epoch, linestyle='--')</code> مرز بین مرحلهٔ اول و ادامهٔ آموزش را مشخص می‌کنیم. سپس مدل ادامه‌یافته را دوباره روی دادهٔ آزمون ارزیابی می‌کنیم تا ببینیم ادامهٔ آموزش خطای آزمون را بهتر کرده یا باعث بیش‌برازش شده است. این مقایسه نشان می‌دهد چرا باید همیشه ارزیابی نهایی را روی دادهٔ مستقل انجام داد.</p>
 <pre><code>history_df_all = pd.concat([history_df_1, history_df_2],
                            ignore_index=True)</code></pre>
 <pre><code>history_df_all[[&#x27;mean_absolute_error&#x27;, &#x27;val_mean_absolute_error&#x27;]].plot(figsize=(5, 4), grid=True)

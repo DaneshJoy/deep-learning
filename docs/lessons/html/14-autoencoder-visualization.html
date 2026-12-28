@@ -8,13 +8,17 @@
 <div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="14-autoencoder-visualization.ipynb"></code-link></p></div>
 <div class="tabs" role="tablist" aria-label="بخش‌های درس">
 <button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
-<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">MLP Auto-encoder</button>
-<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">CNN Auto-encoder</button>
-<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">Prediction and Visualization</button>
-<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">UMAP visualizations</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">اتوانکودر MLP</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">اتوانکودر CNN</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">پیش‌بینی و مصورسازی</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">مصورسازی با UMAP</button>
 </div>
 <div class="panel active" id="p1" role="tabpanel"><section>
 <h2>معرفی و نگاه کلی</h2>
+<p>اتوانکودر یک شبکهٔ عصبی <strong>بدون نظارت (Unsupervised)</strong> است که یاد می‌گیرد ورودی را در ابعاد کمتری فشرده و سپس بازسازی کند. ساختار آن دو بخش دارد: <strong>Encoder</strong> که تصویر را به یک بردار یا نقشهٔ ویژگی کم‌بعد به نام <strong>فضای نهفته (Latent Space)</strong> نگاشت می‌کند و <strong>Decoder</strong> که از آن کد فشرده تصویر اصلی را بازمی‌سازد. در آموزش هیچ برچسبی لازم نیست؛ هدف شبکه خود تصویر تمیز ورودی است و تابع هزینه اختلاف تصویر بازسازی‌شده با تصویر اصلی را می‌سنجد. این جلسه از نوع <strong>Denoising Autoencoder</strong> استفاده می‌کند: به ورودی نویز گاوسی اضافه می‌شود، اما شبکه باید تصویر تمیز را بازسازی کند؛ بنابراین مجبور می‌شود ساختار واقعی تصویر را یاد بگیرد و نویز تصادفی را نادیده بگیرد.</p>
+<div class="callout">
+<p><strong>چرا فشرده‌سازی مهم است؟</strong> اگر شبکه به‌اندازهٔ ورودی ظرفیت داشته باشد، می‌تواند فقط هویت را کپی کند و چیز زیادی یاد نگیرد. وجود یک لایهٔ تنگ در میانه (اینجا تنها ۱۶ عدد برای MLP) یا نقشهٔ ویژگی کوچک‌تر در CNN، شبکه را مجبور می‌کند اطلاعات مهم‌تر مثل شکل رقم‌ها را حفظ کند. این فضای نهفته بعداً برای تشخیص ناهنجاری، حذف نویز، جستجوی شباهت و مصورسازی استفاده می‌شود. در Keras 3 این مدل با API تابعی ساخته می‌شود و بعداً می‌توان بخش Encoder را جداگانه به‌عنوان یک مدل مستقل تعریف کرد.</p>
+</div>
 <pre><code>import os
 os.environ[&#x27;TF_CPP_MIN_LOG_LEVEL&#x27;] = &#x27;3&#x27;  # Suppress TF logging
 os.environ[&#x27;TF_ENABLE_ONEDNN_OPTS&#x27;] = &#x27;0&#x27;  # Suppress oneDNN messages
@@ -32,6 +36,7 @@ from keras import datasets, Model, layers</code></pre>
 <pre><code>(x_train, y_train), (x_test, y_test) = datasets.mnist.load_data()</code></pre>
 <pre><code>x_train = x_train.astype(&#x27;float32&#x27;) / 255.
 x_test = x_test.astype(&#x27;float32&#x27;) / 255.</code></pre>
+<p>دادهٔ MNIST شامل تصاویر خاکستری ۲۸×۲۸ از ارقام دست‌نویس ۰ تا ۹ است. ابتدا مقادیر پیکسل با تقسیم بر ۲۵۵ به بازهٔ <code>[0, 1]</code> برده می‌شوند تا با تابع هزینهٔ <code>binary_crossentropy</code> و خروجی <code>sigmoid</code> سازگار باشند. سپس نویز گاوسی با انحراف معیار ۰٫۶ تولید، در ضریب ۰٫۵ ضرب و به تصویر اضافه می‌شود و در نهایت با <code>np.clip</code> در بازهٔ <code>[0, 1]</code> محدود می‌شود. بنابراین ورودی مدل تصویر نویزی و خروجی مطلوب همان تصویر تمیز است.</p>
 <pre><code>noise_train = np.random.normal(loc=0, scale=0.6, size=x_train.shape)
 noise_test = np.random.normal(loc=0, scale=0.6, size=x_test.shape)
 
@@ -45,6 +50,7 @@ for i, ax in enumerate(axes):
     ax.imshow(x_train_noisy[i], cmap=&#x27;gray&#x27;)
     ax.set_axis_off()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/14-autoencoder-visualization/cell-05-out-01.png" alt="نمودار خروجی سلول 5" loading="lazy"><figcaption>نمودار خروجی سلول 5</figcaption></figure>
+<p>نمودار بالا چند نمونه از تصاویر نویزی را نشان می‌دهد تا شدت نویز و دشواری بازسازی مشخص شود. سپس داده‌ها برای دو معماری آماده می‌شوند: برای MLP تصاویر نویزی و تمیز به بردار ۷۸۴تایی مسطح تبدیل می‌شوند، اما برای CNN شکل دوبعدی <code>(28, 28, 1)</code> حفظ می‌شود. تصاویر آزمون هم به همین شکل درمی‌آیند تا در پایان روی دادهٔ دیده‌نشده ارزیابی و مصورسازی کنیم.</p>
 <pre><code># Noisy Inputs
 x_train_noisy_mlp = x_train_noisy.reshape(-1, 784)
 x_test_noisy_mlp = x_test_noisy.reshape(-1, 784)
@@ -60,7 +66,11 @@ x_train_clean_cnn = x_train
 x_test_clean_cnn = x_test</code></pre>
 </section></div>
 <div class="panel" id="p2" role="tabpanel"><section>
-<h2>MLP Auto-encoder</h2>
+<h2>اتوانکودر MLP</h2>
+<p>مدل MLP از یک لایهٔ ورودی ۷۸۴تایی، یک لایهٔ پنهان ۱۶ نورونی با فعال‌ساز <code>ReLU</code> به‌عنوان Encoder و یک لایهٔ خروجی ۷۸۴تایی با فعال‌ساز <code>sigmoid</code> به‌عنوان Decoder ساخته شده است. لایهٔ میانی ۱۶تایی گلوگاه (Bottleneck) مدل است و تصویر ۷۸۴بعدی را حدود ۴۹ برابر فشرده می‌کند. خروجی sigmoid مقادیر پیکسل را بین ۰ و ۱ تولید می‌کند و چون توزیع هدف دودویی/پیوسته در این بازه است، تابع هزینهٔ <code>binary_crossentropy</code> انتخاب شده و معیار <code>mae</code> هم برای سنجش میانگین خطای مطلق ثبت می‌شود. مدل ۳۰ دوره با بچ‌سایز ۲۵۶ و ۲۰٪ داده برای اعتبارسنجی آموزش می‌بیند و منحنی‌های loss و MAE نشان می‌دهند بازسازی چقدر خوب پیش می‌رود.</p>
+<div class="callout">
+<p><strong>پارامترها و زمان آموزش:</strong> لایهٔ اول <code>784×16 + 16 = 12,560</code> و لایهٔ دوم <code>16×784 + 784 = 13,328</code> پارامتر دارند؛ در مجموع ۲۵٬۸۸۸ پارامتر. چون MLP ساختار مکانی تصویر را نمی‌بیند و فقط یک بردار مسطح می‌گیرد، آموزش آن سریع‌تر است اما بازسازی جزئیات و لبه‌ها معمولاً از CNN ضعیف‌تر است. اگر در منحنی‌ها <code>val_loss</code> پس از مدتی بالا برود، نشانهٔ بیش‌برازش است و می‌توان ظرفیت مدل یا نویز آموزش را تغییر داد.</p>
+</div>
 <pre><code>inp_mlp = layers.Input(shape=(784,))
 encoder_layer_mlp = layers.Dense(16, activation=&#x27;relu&#x27;)(inp_mlp)
 decoder_layer_mlp = layers.Dense(784, activation=&#x27;sigmoid&#x27;)(encoder_layer_mlp)
@@ -98,7 +108,8 @@ plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/14-autoencoder-visualization/cell-10-out-02.png" alt="نمودار خروجی سلول 10" loading="lazy"><figcaption>نمودار خروجی سلول 10</figcaption></figure>
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
-<h2>CNN Auto-encoder</h2>
+<h2>اتوانکودر CNN</h2>
+<p>اتوانکودر CNN با حفظ ساختار دوبعدی تصویر کار می‌کند. بخش Encoder دو بلوک دارد: <code>Conv2D(16, 3, relu, same)</code> و <code>MaxPool2D</code> که ابعاد را به ۱۴×۱۴ کاهش می‌دهد، سپس <code>Conv2D(32, 3, relu, same)</code> و <code>MaxPool2D</code> که به نقشهٔ فشردهٔ <code>7×7×32</code> می‌رسد. بخش Decoder برعکس عمل می‌کند: <code>Conv2D(32)</code> و <code>UpSampling2D</code> برای بزرگ‌کردن به ۱۴×۱۴، سپس <code>Conv2D(16)</code> و <code>UpSampling2D</code> برای رسیدن به ۲۸×۲۸ و در پایان <code>Conv2D(1, sigmoid)</code> برای تولید تصویر تک‌کاناله. لایه‌های <code>UpSampling2D</code> با تکرار مقادیر ابعاد را بزرگ می‌کنند و کانولوشن‌های بعدی جزئیات را بازسازی می‌کنند. مدل ۱۸٬۸۱۷ پارامتر دارد و با همان تنظیمات (Adam، <code>binary_crossentropy</code>، <code>mae</code>، ۳۰ دوره، بچ ۲۵۶) آموزش می‌بیند؛ زمان آموزش بیشتر است، اما چون همسایگی مکانی را می‌بیند، برای تصویر مناسب‌تر است.</p>
 <pre><code>inp_cnn = layers.Input(shape=(28, 28, 1))
 x = layers.Conv2D(16, 3, activation=&#x27;relu&#x27;, padding=&#x27;same&#x27;)(inp_cnn)
 x = layers.MaxPool2D()(x)
@@ -155,7 +166,11 @@ plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/14-autoencoder-visualization/cell-14-out-03.png" alt="نمودار خروجی سلول 14" loading="lazy"><figcaption>نمودار خروجی سلول 14</figcaption></figure>
 </section></div>
 <div class="panel" id="p4" role="tabpanel"><section>
-<h2>Prediction and Visualization</h2>
+<h2>پیش‌بینی و مصورسازی</h2>
+<p>پس از آموزش، مدل‌ها روی تصاویر نویزی آزمون اجرا می‌شوند و تصویر بازسازی‌شده برای هر نمونه به دست می‌آید. سپس از دل مدل‌های آموزش‌دیده دو مدل Encoder جداگانه ساخته می‌شود: <code>Model(inp_mlp, encoder_layer_mlp)</code> که خروجی ۱۶بعدی MLP را می‌دهد و <code>Model(inp_cnn, encoder_layer_cnn)</code> که نقشهٔ ویژگی <code>7×7×32</code> (در مجموع ۱۵۶۸ عدد) را برمی‌گرداند. این کار با API تابعی و با استفاده از همان لایه‌های آموزش‌دیدهٔ اتوانکودر انجام می‌شود و نیازی به آموزش دوباره ندارد.</p>
+<div class="callout">
+<p><strong>سه ردیف تصویر چه چیزی را نشان می‌دهند؟</strong> در هر مجموعه شکل، ردیف اول تصاویر نویزی ورودی، ردیف دوم نمایش کد فشرده در فضای نهفته (برای MLP به شکل ۲×۸ و برای CNN یکی از کانال‌های ۷×۷) و ردیف سوم تصاویر بازسازی‌شده است. هدف این است که ببینیم شبکه توانسته نویز را حذف کند و شکل اصلی رقم را حفظ کند. تصاویر بازسازی‌شده معمولاً کمی نرم‌تر از تصاویر اصلی‌اند، چون از یک گلوگاه کم‌بعد عبور کرده‌اند؛ مقایسهٔ دو معماری نشان می‌دهد CNN لبه‌ها و ساختار مکانی را بهتر نگه می‌دارد.</p>
+</div>
 <pre><code>preds_mlp = autoencoder_mlp.predict(x_test_noisy_mlp)
 preds_cnn = autoencoder_cnn.predict(x_test_noisy_cnn)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>313/313 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step
@@ -236,7 +251,11 @@ for i, ax in enumerate(axes):
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/14-autoencoder-visualization/cell-22-out-09.png" alt="نمودار خروجی سلول 22" loading="lazy"><figcaption>نمودار خروجی سلول 22</figcaption></figure>
 </section></div>
 <div class="panel" id="p5" role="tabpanel"><section>
-<h2>UMAP visualizations</h2>
+<h2>مصورسازی با UMAP</h2>
+<p>فضای نهفتهٔ Encoderها ابعاد بالایی دارد (۱۶ برای MLP و ۱۵۶۸ برای CNN پس از مسطح‌کردن ویژگی‌های ۷×۷×۳۲). برای دیدن ساختار این فضا روی صفحهٔ دوبعدی، از الگوریتم <strong>UMAP</strong> استفاده می‌کنیم. UMAP یک روش کاهش ابعاد غیرخطی است که سعی می‌کند همسایگی‌های محلی و ساختار کلی داده را در فضای کم‌بعد حفظ کند؛ برخلاف PCA که فقط تبدیل خطی است، می‌تواند ساختارهای پیچیده و خوشه‌های غیرخطی را آشکار کند. اینجا <code>n_components=2</code> و <code>random_state=42</code> برای تکرارپذیری تنظیم شده و UMAP روی ویژگی‌های استخراج‌شده از ۱۰٬۰۰۰ تصویر آزمون آموزش می‌بیند.</p>
+<div class="callout">
+<p><strong>از کجا بفهمیم ویژگی‌ها معنادارند؟</strong> برچسب ارقام (<code>y_test</code>) در آموزش اتوانکودر هیچ نقشی نداشته‌اند، اما در نمودار پراکندگی نقطه‌ها را بر اساس همین برچسب‌ها رنگ می‌کنیم. اگر ارقام هم‌شکل در فضا نزدیک باشند و خوشه‌های هر رقم تا حد زیادی از هم جدا شوند، یعنی Encoder بدون دیدن برچسب، ویژگی‌های معنادار مربوط به شکل ارقام را یاد گرفته است. MNIST اعداد ۴، ۷ و ۹ یا ۳، ۵ و ۸ شباهت ظاهری دارند و ممکن است خوشه‌هایشان کمی هم‌پوشانی داشته باشد؛ این طبیعی است. فایل‌های <code>vectors_mlp.tsv</code>، <code>vectors_cnn.tsv</code> و <code>metadata.tsv</code> نیز برای بارگذاری در ابزارهایی مثل Embedding Projector ذخیره می‌شوند تا بتوانید همین فضاها را به‌صورت تعاملی بررسی کنید.</p>
+</div>
 <pre><code>encoded_cnn_flat = encoded_images_cnn.reshape(len(encoded_images_cnn), -1)
 print(encoded_cnn_flat.shape)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>(10000, 1568)</pre></div>

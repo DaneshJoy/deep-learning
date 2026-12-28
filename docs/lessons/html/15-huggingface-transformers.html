@@ -8,67 +8,44 @@
 <div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="15-huggingface-transformers.ipynb"></code-link></p><p>این جلسه محیط uv جداگانه‌ای با فایل <code>requirements-hf.txt</code> و هستهٔ <code>DL-HF</code> دارد؛ دستورهای ساخت آن در <a href="/courses/deep-learning/code/README.html">کدهای دوره</a> و <a href="/courses/deep-learning/lessons/environment-setup.html">آماده‌سازی محیط</a> آمده است.</p></div>
 <div class="tabs" role="tablist" aria-label="بخش‌های درس">
 <button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
-<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1 · Installation &amp; Imports</button>
-<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2 · The pipeline API — Instant Inference</button>
-<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3 · Tokenisation with AutoTokenizer</button>
-<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">4 · AutoModelForSequenceClassification — Text Classification</button>
-<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">5 · Fine-tuning with Trainer</button>
-<button type="button" class="tab" role="tab" aria-controls="p7" aria-selected="false">6 · Bonus — Computer Vision with ViT</button>
-<button type="button" class="tab" role="tab" aria-controls="p8" aria-selected="false">🎉 Summary &amp; Next Steps</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">۱ · نصب و واردکردن کتابخانه‌ها</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">۲ · API پایپ‌لاین — استنتاج فوری</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">۳ · توکن‌سازی با AutoTokenizer</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">۴ · AutoModelForSequenceClassification — طبقه‌بندی متن</button>
+<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">۵ · ریزتنظیم با Trainer</button>
+<button type="button" class="tab" role="tab" aria-controls="p7" aria-selected="false">۶ · امتیاز ویژه — بینایی کامپیوتر با ViT</button>
+<button type="button" class="tab" role="tab" aria-controls="p8" aria-selected="false">🎉 جمع‌بندی و گام‌های بعدی</button>
 <button type="button" class="tab" role="tab" aria-controls="p9" aria-selected="false">مدل‌های Transformer</button>
 <button type="button" class="tab" role="tab" aria-controls="p10" aria-selected="false">طبقه‌بندی متن و تصویر</button>
 <button type="button" class="tab" role="tab" aria-controls="p11" aria-selected="false">تشخیص شیء</button>
-<button type="button" class="tab" role="tab" aria-controls="p12" aria-selected="false">Fine-tuning</button>
+<button type="button" class="tab" role="tab" aria-controls="p12" aria-selected="false">ریزتنظیم مدل‌ها</button>
 </div>
 <div class="panel active" id="p1" role="tabpanel"><section>
 <h2>معرفی و نگاه کلی</h2>
-<p>Welcome! This notebook walks you through the <strong>HuggingFace ecosystem</strong> step by step:</p>
+<p>به این درس خوش آمدید! در این بخش گام‌به‌گام با <strong>اکوسیستم Hugging Face</strong> آشنا می‌شوید؛ از نصب کتابخانه‌ها و استفاده از مدل‌های از پیش آموزش‌دیده تا توکن‌سازی، طبقه‌بندی متن و تصویر و در نهایت ریزتنظیم مدل‌ها روی دادهٔ خودتان.</p>
 <div class="tablewrap"><table>
-<thead>
-<tr>
-<th>Section</th>
-<th>What you'll learn</th>
-</tr>
-</thead>
+<thead><tr><th>بخش</th><th>آنچه یاد می‌گیرید</th></tr></thead>
 <tbody>
-<tr>
-<td>1 · Setup</td>
-<td>Installing libraries, HF Hub basics</td>
-</tr>
-<tr>
-<td>2 · Pipeline API</td>
-<td>Zero-effort inference in one line</td>
-</tr>
-<tr>
-<td>3 · AutoTokenizer</td>
-<td>Turning text into tensors</td>
-</tr>
-<tr>
-<td>4 · AutoModel + AutoClass</td>
-<td>Full control over the model</td>
-</tr>
-<tr>
-<td>5 · Fine-tuning loop</td>
-<td>Training on your own data with <code>Trainer</code></td>
-</tr>
-<tr>
-<td>6 · Bonus — Computer Vision</td>
-<td>Image classification with ViT</td>
-</tr>
+<tr><td>۱ · راه‌اندازی</td><td>نصب کتابخانه‌ها و آشنایی با Hugging Face Hub</td></tr>
+<tr><td>۲ · API پایپ‌لاین</td><td>استنتاج بدون دردسر با یک خط کد</td></tr>
+<tr><td>۳ · AutoTokenizer</td><td>تبدیل متن به تنسور</td></tr>
+<tr><td>۴ · AutoModel + AutoClass</td><td>کنترل کامل روی مدل</td></tr>
+<tr><td>۵ · حلقهٔ ریزتنظیم</td><td>آموزش روی دادهٔ خودتان با <code>Trainer</code></td></tr>
+<tr><td>۶ · امتیاز ویژه — بینایی کامپیوتر</td><td>طبقه‌بندی تصویر با ViT</td></tr>
 </tbody>
 </table></div>
-<blockquote>
-<p><strong>Prerequisites:</strong> Python 3.8+, basic familiarity with PyTorch tensors.</p>
-</blockquote>
+<blockquote><p><strong>پیش‌نیازها:</strong> پایتون ۳٫۸ یا بالاتر و آشنایی مقدماتی با تنسورهای PyTorch.</p></blockquote>
 </section></div>
 <div class="panel" id="p2" role="tabpanel"><section>
-<h2>1 · Installation &amp; Imports</h2>
+<h2>۱ · نصب و واردکردن کتابخانه‌ها</h2>
+<p>کتابخانه‌های اصلی اکوسیستم Hugging Face نقش‌های مشخصی دارند: <code>transformers</code> معماری‌ها و وزن‌های مدل را فراهم می‌کند، <code>datasets</code> دسترسی به هزاران مجموعه‌دادهٔ عمومی را ساده می‌کند، <code>evaluate</code> متریک‌های استاندارد مثل دقت و F1 را در اختیار می‌گذارد، و <code>accelerate</code> آموزش مستقل از سخت‌افزار (CPU، GPU یا TPU) را ممکن می‌سازد. اگر محیط مجازی جدایی برای Hugging Face ساخته‌اید (طبق درس آماده‌سازی محیط)، این بسته‌ها را در همان محیط نصب کنید.</p>
 <pre><code># Install the core HuggingFace libraries (run once)
 # transformers  – model architectures + weights
 # datasets      – easy access to thousands of public datasets
 # evaluate      – standardised metrics (accuracy, F1, …)
 # accelerate    – hardware-agnostic training (CPU / GPU / TPU)
 !pip install -q transformers datasets evaluate accelerate</code></pre>
+<p>در سلول بعد، کتابخانه‌ها وارد می‌شوند و نسخهٔ PyTorch و در دسترس بودن GPU بررسی می‌شود. کلاس‌های <code>AutoTokenizer</code> و <code>AutoModel*</code> به‌جای انتخاب دستی معماری، توکنایزر و مدل متناسب با هر Checkpoint را به‌صورت خودکار پیدا می‌کنند. کتابخانهٔ <code>datasets</code> هم امکان بارگذاری مجموعه‌داده‌های Hub را با یک خط کد فراهم می‌کند.</p>
 <pre><code>import torch
 from transformers import (
     pipeline,                      # high-level inference API
@@ -88,13 +65,15 @@ print(f&quot;CUDA available: {torch.cuda.is_available()}&quot;)
 # https://huggingface.co/models  ← explore thousands of free checkpoints</code></pre>
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
-<h2>2 · The pipeline API — Instant Inference</h2>
-<p><code>pipeline()</code> is the <strong>easiest entry point</strong> into Transformers.<br/>
-It wraps tokenisation → model forward pass → post-processing into a single callable.</p>
-<p>Under the hood it:
-1. Downloads a pretrained model + tokeniser from the Hub (cached after first run).<br/>
-2. Moves everything to the right device.<br/>
-3. Returns human-readable results.</p>
+<h2>۲ · API پایپ‌لاین — استنتاج فوری</h2>
+<p>تابع <code>pipeline()</code> <strong>ساده‌ترین نقطهٔ ورود</strong> به کتابخانهٔ Transformers است. این تابع توکن‌سازی، اجرای مدل (Forward Pass) و پس‌پردازش خروجی را در یک تابع واحد کنار هم می‌گذارد تا بدون نوشتن جزئیات به پیش‌بینی برسید.</p>
+<p>در پشت صحنه، پایپ‌لاین سه کار انجام می‌دهد:</p>
+<ol>
+<li>مدل از پیش آموزش‌دیده و توکنایزر آن را از Hub دانلود می‌کند (پس از اولین اجرا در کش ذخیره می‌شوند).</li>
+<li>همهٔ اجزا را به دستگاه مناسب (CPU یا GPU) منتقل می‌کند.</li>
+<li>خروجی را به شکل خوانا و قابل‌استفاده برمی‌گرداند.</li>
+</ol>
+<div class="callout"><p><strong>نکته:</strong> پایپ‌لاین برای استنتاج و استفاده از مدل آماده عالی است؛ برای آموزش یا ریزتنظیم باید سراغ کلاس‌های <code>AutoModel*</code> و <code>Trainer</code> برویم. پایپ‌لاین پیش‌پردازش مخصوص هر Checkpoint (مثل توکن‌سازی متن یا تغییر اندازه و نرمال‌سازی تصویر) را خودکار انجام می‌دهد.</p></div>
 <pre><code># ── 2a. Sentiment Analysis ──────────────────────────────────────────────────
 # Default checkpoint for &quot;text-classification&quot;: distilbert-base-uncased-finetuned-sst-2-english
 sentiment = pipeline(&quot;text-classification&quot;)
@@ -111,6 +90,7 @@ for text, res in zip(texts, results):
     label = res[&quot;label&quot;]
     score = res[&quot;score&quot;]
     print(f&quot;[{label:&gt;8s}  {score:.2%}]  {text}&quot;)</code></pre>
+<p>در مثال دوم از <strong>طبقه‌بندی صفر-shot</strong> استفاده می‌شود: نیازی به ریزتنظیم نیست و فقط برچسب‌های نامزد را در زمان اجرا می‌دهیم. مدل <code>facebook/bart-large-mnli</code> روی استنتاج زبان طبیعی آموزش دیده و امتیاز هر برچسب نامزد را نسبت به متن محاسبه می‌کند.</p>
 <pre><code># ── 2b. Zero-Shot Classification ───────────────────────────────────────────
 # No fine-tuning needed — just provide candidate labels at runtime.
 # Model: facebook/bart-large-mnli (trained on Natural Language Inference)
@@ -126,6 +106,7 @@ print(f&quot;Text  : {result[&#x27;sequence&#x27;]}
 for label, score in zip(result[&quot;labels&quot;], result[&quot;scores&quot;]):
     bar = &quot;█&quot; * int(score * 30)
     print(f&quot;  {label:&lt;20s} {score:.2%}  {bar}&quot;)</code></pre>
+<p>مثال سوم نشان می‌دهد همین API برای وظایف مختلف یکسان است؛ کافی است رشتهٔ وظیفه را عوض کنید. خلاصه‌سازی، ترجمه و پرکردن جای خالی (<code>fill-mask</code>) نمونه‌هایی از وظایف رایج‌اند که هر کدام پایپ‌لاین و Checkpoint پیش‌فرض خود را دارند.</p>
 <pre><code># ── 2c. Other popular pipeline tasks ───────────────────────────────────────
 # Just swap the task string — same API for everything.
 
@@ -145,20 +126,22 @@ for task, text in tasks:
     print()</code></pre>
 </section></div>
 <div class="panel" id="p4" role="tabpanel"><section>
-<h2>3 · Tokenisation with AutoTokenizer</h2>
-<p>Before a model can process text it must be converted into <strong>token IDs</strong> — integers
-that index into the model's vocabulary.  Every pretrained checkpoint ships with its
-own tokeniser; <code>AutoTokenizer</code> selects the right one automatically.</p>
-<p>Key concepts:
-- <strong>Vocabulary</strong> — the set of all known tokens (often 30k – 50k).
-- <strong>Subword splitting</strong> — unknown words are broken into smaller pieces (WordPiece / BPE).
-- <strong>Special tokens</strong> — <code>[CLS]</code>, <code>[SEP]</code>, <code>&lt;s&gt;</code>, <code>&lt;/s&gt;</code> etc. that the model was trained with.
-- <strong>Attention mask</strong> — tells the model which positions are real tokens vs. padding.</p>
+<h2>۳ · توکن‌سازی با AutoTokenizer</h2>
+<p>مدل پیش از پردازش متن باید آن را به <strong>شناسهٔ توکن‌ها</strong> تبدیل کند؛ اعداد صحیحی که به واژگان مدل اشاره می‌کنند. هر Checkpoint از پیش آموزش‌دیده توکنایزر مخصوص خود را دارد و <code>AutoTokenizer</code> توکنایزر درست را به‌طور خودکار انتخاب می‌کند.</p>
+<p>مفاهیم کلیدی:</p>
+<ul>
+<li><strong>واژگان:</strong> مجموعهٔ همهٔ توکن‌های شناخته‌شده (اغلب بین ۳۰ تا ۵۰ هزار توکن).</li>
+<li><strong>تقسیم زیرواژه‌ای:</strong> واژه‌های ناشناخته به قطعه‌های کوچک‌تر شکسته می‌شوند (WordPiece یا BPE) تا مدل بتواند واژه‌های جدید را هم پردازش کند.</li>
+<li><strong>توکن‌های ویژه:</strong> نمادهایی مثل <code>[CLS]</code>، <code>[SEP]</code>، <code>&lt;s&gt;</code> و <code>&lt;/s&gt;</code> که مدل با آن‌ها آموزش دیده است.</li>
+<li><strong>ماسک توجه (Attention Mask):</strong> به مدل می‌گوید کدام موقعیت‌ها توکن واقعی‌اند و کدام‌ها فقط جای‌پر (Padding) هستند.</li>
+</ul>
 <pre><code>CHECKPOINT = &quot;distilbert-base-uncased&quot;  # small, fast, great for demos
 
 tokenizer = AutoTokenizer.from_pretrained(CHECKPOINT)
 print(f&quot;Vocabulary size : {tokenizer.vocab_size:,}&quot;)
 print(f&quot;Special tokens  : {tokenizer.all_special_tokens}&quot;)</code></pre>
+<p>در سلول بعد، جمله را به توکن‌های متنی و سپس به شناسه‌های عددی تبدیل می‌کنیم. فراخوانی مستقیم <code>tokenizer(...)</code> در عمل رایج‌تر است: یک شیء <code>BatchEncoding</code> برمی‌گرداند که شامل <code>input_ids</code>، <code>attention_mask</code> و در صورت نیاز اطلاعات دیگر است.</p>
+<div class="callout"><p><strong>پارامترهای مهم:</strong> <code>padding</code> جمله‌های کوتاه‌تر را هم‌اندازهٔ بلندترین جمله در بچ می‌کند، <code>truncation</code> جمله‌های بلندتر از <code>max_length</code> را می‌بُرد، و <code>return_tensors</code> نوع خروجی را تعیین می‌کند (<code>pt</code> برای PyTorch، <code>tf</code> برای TensorFlow، <code>np</code> برای NumPy).</p></div>
 <pre><code>sentence = &quot;HuggingFace Transformers make NLP surprisingly simple!&quot;
 
 # --- Step-by-step tokenisation ---
@@ -182,6 +165,7 @@ Encoded keys   :&quot;, list(encoded.keys()))
 print(&quot;input_ids shape:&quot;, encoded[&quot;input_ids&quot;].shape)   # (batch, seq_len)
 print(&quot;input_ids      :&quot;, encoded[&quot;input_ids&quot;])
 print(&quot;attention_mask :&quot;, encoded[&quot;attention_mask&quot;])</code></pre>
+<p>در نهایت، <code>decode</code> شناسه‌ها را دوباره به متن قابل‌خواندن تبدیل می‌کند. در توکن‌سازی دسته‌ای می‌بینید که هر سه جمله به طول بلندترین جمله (وارد شده در همان بچ) پر شده‌اند و مقادیر <code>attention_mask</code> برای موقعیت‌های Padding صفر است تا مدل آن‌ها را نادیده بگیرد.</p>
 <pre><code># --- Decoding: convert IDs back to text ---
 decoded = tokenizer.decode(encoded[&quot;input_ids&quot;][0], skip_special_tokens=True)
 print(&quot;Decoded:&quot;, decoded)
@@ -199,39 +183,17 @@ Batch input_ids shape:&quot;, batch_enc[&quot;input_ids&quot;].shape)
 print(batch_enc[&quot;attention_mask&quot;])</code></pre>
 </section></div>
 <div class="panel" id="p5" role="tabpanel"><section>
-<h2>4 · AutoModelForSequenceClassification — Text Classification</h2>
-<p><code>AutoModel*</code> classes load a pretrained model <strong>and add a task-specific head</strong> on top.
-The head (e.g. a linear layer) converts the transformer's hidden states into logits
-for your target classes.</p>
-<p>HuggingFace provides an <code>Auto*</code> variant for every common NLP task:</p>
+<h2>۴ · AutoModelForSequenceClassification — طبقه‌بندی متن</h2>
+<p>کلاس‌های <code>AutoModel*</code> یک مدل از پیش آموزش‌دیده را بارگذاری می‌کنند و یک <strong>سرِ مخصوص وظیفه</strong> روی آن قرار می‌دهند. این سر (مثلاً یک لایهٔ خطی) حالت‌های پنهان ترنسفورمر را به لاجیت‌های کلاس‌های هدف تبدیل می‌کند.</p>
+<p>Hugging Face برای هر وظیفهٔ رایج پردازش زبان طبیعی یک کلاس <code>Auto*</code> فراهم کرده است:</p>
 <div class="tablewrap"><table>
-<thead>
-<tr>
-<th>AutoClass</th>
-<th>Task</th>
-</tr>
-</thead>
+<thead><tr><th>کلاس Auto</th><th>وظیفه</th></tr></thead>
 <tbody>
-<tr>
-<td><code>AutoModelForSequenceClassification</code></td>
-<td>document / sentence classification</td>
-</tr>
-<tr>
-<td><code>AutoModelForTokenClassification</code></td>
-<td>NER, POS tagging</td>
-</tr>
-<tr>
-<td><code>AutoModelForQuestionAnswering</code></td>
-<td>extractive QA</td>
-</tr>
-<tr>
-<td><code>AutoModelForCausalLM</code></td>
-<td>GPT-style text generation</td>
-</tr>
-<tr>
-<td><code>AutoModelForSeq2SeqLM</code></td>
-<td>translation, summarisation</td>
-</tr>
+<tr><td><code>AutoModelForSequenceClassification</code></td><td>طبقه‌بندی سند یا جمله</td></tr>
+<tr><td><code>AutoModelForTokenClassification</code></td><td>شناسایی موجودیت نام‌دار (NER)، برچسب‌گذاری اجزای کلام (POS)</td></tr>
+<tr><td><code>AutoModelForQuestionAnswering</code></td><td>پرسش‌وپاسخ استخراجی</td></tr>
+<tr><td><code>AutoModelForCausalLM</code></td><td>تولید متن به سبک GPT</td></tr>
+<tr><td><code>AutoModelForSeq2SeqLM</code></td><td>ترجمه و خلاصه‌سازی</td></tr>
 </tbody>
 </table></div>
 <pre><code># We&#x27;ll use a checkpoint that&#x27;s already fine-tuned on SST-2 sentiment
@@ -245,6 +207,7 @@ print(model)
 print(f&quot;
 Number of parameters: {sum(p.numel() for p in model.parameters()):,}&quot;)
 print(f&quot;Label mapping       : {model.config.id2label}&quot;)</code></pre>
+<p>چون این Checkpoint از قبل روی تحلیل احساسات SST-2 ریزتنظیم شده، سر طبقه‌بندی آن آمادهٔ پیش‌بینی مثبت یا منفی است. خروجی <code>model.config.id2label</code> نگاشت شناسهٔ کلاس‌ها به برچسب‌های خوانا را نشان می‌دهد.</p>
 <pre><code># ── Manual forward pass ─────────────────────────────────────────────────────
 sentence = &quot;This tutorial is incredibly helpful and well-structured.&quot;
 
@@ -263,6 +226,7 @@ pred_id = torch.argmax(probs, dim=-1).item()
 
 print(f&quot;Predicted class : {model.config.id2label[pred_id]}&quot;)
 print(f&quot;Confidence      : {probs[0][pred_id]:.2%}&quot;)</code></pre>
+<p>در اجرای دستی، خروجی مدل یک شیء شامل <code>logits</code> است: امتیازهای خام کلاس‌ها. برای تبدیل لاجیت‌ها به احتمال، از <code>softmax</code> در بُعد کلاس‌ها استفاده می‌کنیم و کلاس با بیشترین احتمال با <code>argmax</code> انتخاب می‌شود. استفاده از <code>torch.no_grad()</code> حافظه و محاسبات غیرلازم برای گرادیان را در زمان استنتاج حذف می‌کند.</p>
 <pre><code># ── Batch inference with a DataLoader ──────────────────────────────────────
 sentences = [
     &quot;The acting was superb and the plot kept me on the edge of my seat.&quot;,
@@ -285,12 +249,12 @@ print(&quot;-&quot; * 70)
 for pid, prob, text in zip(pred_ids, probs, sentences):
     label = model.config.id2label[pid]
     print(f&quot;{label:&lt;12} {prob[pid]:.1%}   {text}&quot;)</code></pre>
+<p>در استنتاج دسته‌ای، چند جمله را با <code>padding=True</code> و <code>truncation=True</code> به یک تنسور تبدیل می‌کنیم و مدل همهٔ آن‌ها را در یک گذر پردازش می‌کند؛ این کار سریع‌تر از اجرای تک‌تک جمله‌هاست.</p>
 </section></div>
 <div class="panel" id="p6" role="tabpanel"><section>
-<h2>5 · Fine-tuning with Trainer</h2>
-<p>So far we've used <strong>already fine-tuned</strong> checkpoints.<br/>
-Now we'll fine-tune a base model on <strong>our own dataset</strong> using the <code>Trainer</code> API.</p>
-<p>The workflow:</p>
+<h2>۵ · ریزتنظیم با Trainer</h2>
+<p>تا اینجا از Checkpointهای <strong>از پیش ریزتنظیم‌شده</strong> استفاده کردیم. حالا یک مدل پایه را روی <strong>مجموعه‌دادهٔ خودمان</strong> با API کلاس <code>Trainer</code> ریزتنظیم می‌کنیم. ریزتنظیم یعنی ادامهٔ آموزش یک مدل از پیش آموزش‌دیده با نرخ یادگیری کوچک روی دادهٔ جدید؛ به این ترتیب دانش عمومی مدل حفظ می‌شود و سرِ طبقه‌بندی برای وظیفهٔ ما آموزش می‌بیند.</p>
+<p>جریان کار به این ترتیب است: نخست متن خام با <code>AutoTokenizer</code> به مجموعه‌دادهٔ توکن‌شده تبدیل می‌شود، سپس مدل طبقه‌بندی دنباله بارگذاری می‌شود، ابرپارامترها در <code>TrainingArguments</code> تنظیم می‌شوند و در نهایت <code>Trainer.train()</code> آموزش و <code>Trainer.evaluate()</code> ارزیابی را انجام می‌دهد:</p>
 <pre><code>Raw text  →  AutoTokenizer  →  Tokenised dataset
                                       ↓
                          AutoModelForSequenceClassification
@@ -301,13 +265,14 @@ Now we'll fine-tune a base model on <strong>our own dataset</strong> using the <
                                       ↓
                                 Trainer.evaluate()
 </code></pre>
-<p>We'll use the <strong>IMDb</strong> movie-review dataset (50 k reviews, binary sentiment).</p>
+<p>از مجموعه‌دادهٔ نقد فیلم <strong>IMDb</strong> با ۵۰ هزار نقد و برچسب دودویی احساسات (مثبت/منفی) استفاده می‌کنیم. برای سرعت بیشتر در نمایش کلاسی، تنها بخش کوچکی از داده (۵۰۰ نمونه برای آموزش و ۲۰۰ نمونه برای آزمون) انتخاب می‌شود.</p>
 <pre><code># Load dataset from the HuggingFace Hub — no manual downloading needed
 dataset = load_dataset(&quot;imdb&quot;)
 print(dataset)
 print(&quot;
 Example:&quot;)
 print(dataset[&quot;train&quot;][0])</code></pre>
+<p>در این سلول تابع توکن‌سازی روی کل مجموعه‌داده به‌صورت دسته‌ای اعمال می‌شود. <code>padding="max_length"</code> همهٔ دنباله‌ها را به طول ثابت ۲۵۶ می‌رساند تا آموزش ساده و سریع باشد؛ حداکثر طول اصلی DistilBERT برابر ۵۱۲ است.</p>
 <pre><code>CHECKPOINT = &quot;distilbert-base-uncased&quot;   # base model (no task head yet)
 tokenizer  = AutoTokenizer.from_pretrained(CHECKPOINT)
 
@@ -330,6 +295,7 @@ tokenized_test  = small_test.map(tokenize_fn,  batched=True)
 print(tokenized_train)
 print(&quot;
 Features:&quot;, tokenized_train.features)</code></pre>
+<p>مدل پایه بارگذاری و یک سر طبقه‌بندی دوکلاسه به آن افزوده می‌شود. <code>num_labels=2</code> اندازهٔ سر جدید را تعیین می‌کند و <code>id2label</code> و <code>label2id</code> نگاشت بین شناسه‌ها و نام کلاس‌ها را مشخص می‌کنند. سپس <code>TrainingArguments</code> تمام ابرپارامترها و تنظیمات سخت‌افزاری را نگه می‌دارد: تعداد Epochها، اندازهٔ بچ، نرخ یادگیری، محل ذخیرهٔ Checkpointها و گزارش‌گیری.</p>
 <pre><code># Load the base model and attach a 2-class classification head
 model = AutoModelForSequenceClassification.from_pretrained(
     CHECKPOINT,
@@ -362,6 +328,8 @@ def compute_metrics(eval_pred):
     logits, labels = eval_pred
     preds = logits.argmax(axis=-1)
     return accuracy_metric.compute(predictions=preds, references=labels)</code></pre>
+<p>کلاس <code>Trainer</code> مدل، آرگومان‌های آموزش، مجموعه‌داده‌های آموزش و ارزیابی، توکنایزر و تابع محاسبهٔ متریک را به هم متصل می‌کند و <code>trainer.train()</code> حلقهٔ آموزش را اجرا می‌کند.</p>
+<div class="callout"><p><strong>نکتهٔ نسخه:</strong> در Transformers v5 به‌جای پارامتر <code>tokenizer</code> از <code>processing_class</code> استفاده می‌شود (در تب «ریزتنظیم مدل‌ها» در همین درس نمونهٔ به‌روز را می‌بینید). کد این سلول از نسخهٔ قدیمی‌تر استفاده می‌کند اما مفهوم آن یکی است.</p></div>
 <pre><code># ── Trainer — ties everything together ─────────────────────────────────────
 trainer = Trainer(
     model=model,
@@ -374,6 +342,7 @@ trainer = Trainer(
 
 # 🚀 Train!  (&lt; 2 min on GPU, a few min on CPU with the small subset)
 trainer.train()</code></pre>
+<p>پس از آموزش، مدل روی تقسیم آزمون کنارگذاشته‌شده ارزیابی می‌شود. سپس مدل و توکنایزر با <code>save_model</code> و <code>save_pretrained</code> در پوشه‌ای محلی ذخیره می‌شوند تا بعداً بدون نیاز به آموزش دوباره بارگذاری شوند.</p>
 <pre><code># ── Evaluate on the held-out test split ────────────────────────────────────
 metrics = trainer.evaluate()
 print(f&quot;Test accuracy: {metrics[&#x27;eval_accuracy&#x27;]:.2%}&quot;)
@@ -386,6 +355,7 @@ Model saved to ./my_sentiment_model&quot;)
 print(&quot;Load it later with:&quot;)
 print(&quot;  AutoTokenizer.from_pretrained(&#x27;./my_sentiment_model&#x27;)&quot;)
 print(&quot;  AutoModelForSequenceClassification.from_pretrained(&#x27;./my_sentiment_model&#x27;)&quot;)</code></pre>
+<p>در پایان، پایپ‌لاین متن با مسیر مدل محلی ساخته می‌شود و می‌تواند روی جمله‌های جدید پیش‌بینی احساسات انجام دهد.</p>
 <pre><code># ── Quick inference with the fine-tuned model ──────────────────────────────
 ft_pipeline = pipeline(
     &quot;text-classification&quot;,
@@ -403,12 +373,11 @@ for review in test_reviews:
     print(f&quot;[{res[&#x27;label&#x27;]:&gt;8s}  {res[&#x27;score&#x27;]:.1%}]  {review}&quot;)</code></pre>
 </section></div>
 <div class="panel" id="p7" role="tabpanel"><section>
-<h2>6 · Bonus — Computer Vision with ViT</h2>
-<p>The exact same HuggingFace API works for <strong>vision models</strong>.<br/>
-<code>google/vit-base-patch16-224</code> is a Vision Transformer (ViT) pre-trained on ImageNet-21k
-and fine-tuned on ImageNet-1k — 1 000 object classes.</p>
-<p>The pipeline handles:<br/>
-<code>PIL Image → feature extractor (resize, normalise) → ViT encoder → classification head → labels</code></p>
+<h2>۶ · امتیاز ویژه — بینایی کامپیوتر با ViT</h2>
+<p>همین API کتابخانهٔ Hugging Face برای <strong>مدل‌های بینایی</strong> هم کار می‌کند. مدل <code>google/vit-base-patch16-224</code> یک Vision Transformer (ViT) است که روی ImageNet-21k از پیش آموزش دیده و سپس روی ImageNet-1k با ۱۰۰۰ کلاس شیء ریزتنظیم شده است.</p>
+<p>پایپ‌لاین این زنجیره را انجام می‌دهد:</p>
+<p><code>تصویر PIL → استخراج‌گر ویژگی (تغییر اندازه، نرمال‌سازی) → کدگذار ViT → سر طبقه‌بندی → برچسب‌ها</code></p>
+<div class="callout"><p><strong>ویژگی‌های ViT:</strong> تصویر ۲۲۴×۲۲۴ به قطعه‌های ۱۶×۱۶ (در مجموع ۱۹۶ قطعه) تقسیم می‌شود، هر قطعه به یک تعبیه خطی تبدیل و مانند یک «توکن واژه» رفتار می‌شود، و یک توکن <code>[CLS]</code> نیز اضافه می‌شود. کدگذار Transformer این ۱۹۶ تعبیه و توکن <code>[CLS]</code> را پردازش می‌کند و بازنمایی <code>[CLS]</code> به سر طبقه‌بندی می‌رود؛ همان ایدهٔ BERT روی متن، اما با ورودی تصویر.</p></div>
 <pre><code>from PIL import Image
 import requests
 from io import BytesIO
@@ -420,6 +389,7 @@ url = &quot;https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Cute_dog.j
 response = requests.get(url, timeout=10)
 image = Image.open(BytesIO(response.content)).convert(&quot;RGB&quot;)
 image   # Jupyter will display the image inline</code></pre>
+<p>در گزینهٔ اول، پایپ‌لاین طبقه‌بندی تصویر با نام کلاس و امتیاز اطمینان را برمی‌گرداند و <code>top_k=5</code> پنج پیش‌بینی برتر را نمایش می‌دهد.</p>
 <pre><code># ── Option A: pipeline (one-liner) ─────────────────────────────────────────
 img_classifier = pipeline(
     &quot;image-classification&quot;,
@@ -432,6 +402,7 @@ print(&quot;Top-5 predictions:&quot;)
 for p in predictions:
     bar = &quot;█&quot; * int(p[&quot;score&quot;] * 40)
     print(f&quot;  {p[&#x27;label&#x27;]:&lt;30s} {p[&#x27;score&#x27;]:.2%}  {bar}&quot;)</code></pre>
+<p>در گزینهٔ دوم، مراحل به‌صورت دستی انجام می‌شود: استخراج ویژگی، اجرای مدل و انتخاب پنج کلاس برتر از لاجیت‌ها. در نسخه‌های جدیدتر Transformers کلاس <code>AutoImageProcessor</code> جایگزین رایج <code>AutoFeatureExtractor</code> برای پردازش تصویر است، اما منطق کار یکی است.</p>
 <pre><code># ── Option B: manual forward pass (more control) ───────────────────────────
 CHECKPOINT = &quot;google/vit-base-patch16-224&quot;
 
@@ -455,6 +426,7 @@ for idx in top5_idx:
     label = vit_model.config.id2label[idx]
     score = torch.softmax(logits, dim=-1)[0][idx].item()
     print(f&quot;  [{idx:&gt;4d}] {label:&lt;40s} {score:.2%}&quot;)</code></pre>
+<p>این بخش نکتهٔ کلیدی ViT را خلاصه می‌کند: قطعه‌بندی تصویر، تبدیل هر قطعه به تعبیه، افزودن توکن <code>[CLS]</code> و طبقه‌بندی بازنمایی آن. خروجی، تعداد توکن‌های تصویری (۱۹۶) به‌علاوهٔ یک توکن <code>[CLS]</code> را نشان می‌دهد.</p>
 <pre><code># ── Key ViT concepts ───────────────────────────────────────────────────────
 #
 #  Patch size 16 means the 224×224 image is split into (224/16)² = 196 patches.
@@ -467,451 +439,173 @@ for idx in top5_idx:
 print(&quot;Image tokens (patches):&quot;, (224 // 16) ** 2, &quot;+ 1 [CLS] =&quot;, (224 // 16) ** 2 + 1)</code></pre>
 </section></div>
 <div class="panel" id="p8" role="tabpanel"><section>
-<h2>🎉 Summary &amp; Next Steps</h2>
-<h4>What we covered</h4>
+<h2>🎉 جمع‌بندی و گام‌های بعدی</h2>
+<h4>آنچه یاد گرفتیم</h4>
 <div class="tablewrap"><table>
-<thead>
-<tr>
-<th>Concept</th>
-<th>Key class / function</th>
-</tr>
-</thead>
+<thead><tr><th>مفهوم</th><th>کلاس یا تابع کلیدی</th></tr></thead>
 <tbody>
-<tr>
-<td>One-liner inference</td>
-<td><code>pipeline("task")</code></td>
-</tr>
-<tr>
-<td>Tokenisation</td>
-<td><code>AutoTokenizer</code></td>
-</tr>
-<tr>
-<td>Sequence classification</td>
-<td><code>AutoModelForSequenceClassification</code></td>
-</tr>
-<tr>
-<td>Fine-tuning</td>
-<td><code>Trainer</code> + <code>TrainingArguments</code></td>
-</tr>
-<tr>
-<td>Image classification</td>
-<td><code>AutoModelForImageClassification</code></td>
-</tr>
+<tr><td>استنتاج تک‌خطی</td><td><code>pipeline("task")</code></td></tr>
+<tr><td>توکن‌سازی</td><td><code>AutoTokenizer</code></td></tr>
+<tr><td>طبقه‌بندی دنباله</td><td><code>AutoModelForSequenceClassification</code></td></tr>
+<tr><td>ریزتنظیم</td><td><code>Trainer</code> + <code>TrainingArguments</code></td></tr>
+<tr><td>طبقه‌بندی تصویر</td><td><code>AutoModelForImageClassification</code></td></tr>
 </tbody>
 </table></div>
-<h4>Further reading</h4>
+<h4>برای مطالعهٔ بیشتر</h4>
 <ul>
-<li>📖 <a href="https://huggingface.co/learn/nlp-course/">HuggingFace Course</a> — free, interactive</li>
-<li>🔍 <a href="https://huggingface.co/models">Model Hub</a> — browse 500k+ checkpoints</li>
-<li>📦 <a href="https://huggingface.co/datasets">Datasets Hub</a> — 50k+ public datasets</li>
-<li>⚡ <a href="https://huggingface.co/docs/peft">PEFT / LoRA</a> — parameter-efficient fine-tuning</li>
+<li>📖 <a href="https://huggingface.co/learn/nlp-course/">دورهٔ Hugging Face</a> — رایگان و تعاملی</li>
+<li>🔍 <a href="https://huggingface.co/models">Model Hub</a> — کاوش بیش از ۵۰۰ هزار Checkpoint</li>
+<li>📦 <a href="https://huggingface.co/datasets">Datasets Hub</a> — بیش از ۵۰ هزار مجموعه‌دادهٔ عمومی</li>
+<li>⚡ <a href="https://huggingface.co/docs/peft">PEFT / LoRA</a> — ریزتنظیم پارامتر-کارآمد</li>
 </ul>
-<h4>Ideas to try next</h4>
+<h4>ایده‌هایی برای تمرین</h4>
 <ol>
-<li>Swap <code>"distilbert-base-uncased"</code> for <code>"roberta-base"</code> — same code, different model.</li>
-<li>Try <code>"token-classification"</code> pipeline for Named Entity Recognition.</li>
-<li>Fine-tune on a multi-class dataset (e.g. AG News: 4 classes).</li>
-<li>Push your model to the Hub with <code>trainer.push_to_hub("your-username/my-model")</code>.</li>
+<li>مدل <code>"distilbert-base-uncased"</code> را با <code>"roberta-base"</code> عوض کنید — همان کد، مدل متفاوت.</li>
+<li>پایپ‌لاین <code>"token-classification"</code> را برای شناسایی موجودیت نام‌دار امتحان کنید.</li>
+<li>روی یک مجموعه‌دادهٔ چندکلاسه (مثل AG News با ۴ کلاس) ریزتنظیم انجام دهید.</li>
+<li>مدل خود را با <code>trainer.push_to_hub("your-username/my-model")</code> در Hub منتشر کنید.</li>
 </ol>
 </section></div>
 <div class="panel" id="p9" role="tabpanel"><section>
 <h2>مدل‌های Transformer</h2>
 <div class="dl-doc"><figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/docs/Transformers.png" alt="نمای کلی معماری‌ها و دسته‌های مدل‌های Transformer" loading="lazy"><figcaption>نمای کلی معماری‌ها و دسته‌های مدل‌های Transformer</figcaption></figure><blockquote>
-<p><strong>Scope:</strong> This guide groups representative model families available in or commonly used with the Hugging Face ecosystem. It is an educational taxonomy, not an exhaustive list of every model on the Hub. Model availability and supported tasks can change; check each model card and the current Transformers documentation before selecting a checkpoint.</p>
+<p><strong>دامنه:</strong> این راهنما خانواده‌های مدل نمونه‌ای را که در اکوسیستم Hugging Face در دسترس‌اند یا رایج‌اند دسته‌بندی می‌کند. این یک رده‌بندی آموزشی است، نه فهرست کامل همهٔ مدل‌های موجود در Hub. دسترس‌بودن مدل‌ها و وظایف پشتیبانی‌شده ممکن است تغییر کند؛ پیش از انتخاب هر Checkpoint، کارت مدل و مستندات فعلی Transformers را بررسی کنید.</p>
 </blockquote>
-<h3>1. Text Transformer Models</h3>
+<h3>۱. مدل‌های Transformer متنی</h3>
 <div class="tablewrap"><table>
-<thead>
-<tr>
-<th>Architecture</th>
-<th>Main idea / typical use</th>
-<th>Representative model families</th>
-</tr>
-</thead>
+<thead><tr><th>معماری</th><th>ایدهٔ اصلی / کاربرد معمول</th><th>خانواده‌های مدل نمونه</th></tr></thead>
 <tbody>
-<tr>
-<td><strong>Encoder-only</strong></td>
-<td>Bidirectional contextual representations; classification, token classification, extractive QA, retrieval and embeddings</td>
-<td>BERT, RoBERTa, ALBERT, DistilBERT, ELECTRA, DeBERTa, XLM-R, ModernBERT, E5, BGE</td>
-</tr>
-<tr>
-<td><strong>Decoder-only (causal LM)</strong></td>
-<td>Autoregressive next-token prediction; text generation, chat, code and reasoning</td>
-<td>GPT-style models, Llama, Mistral, Mixtral, Qwen, DeepSeek, Gemma, Phi, Falcon, BLOOM, GPT-NeoX, OLMo, GLM</td>
-</tr>
-<tr>
-<td><strong>Encoder-decoder (sequence-to-sequence)</strong></td>
-<td>Encoder reads the input; decoder generates a conditioned output; translation, summarization and text transformation</td>
-<td>T5, FLAN-T5, mT5, BART, mBART, PEGASUS, MarianMT, ByT5, UL2</td>
-</tr>
+<tr><td><strong>فقط کدگذار (Encoder-only)</strong></td><td>بازنمایی‌های متنی دوسویه؛ طبقه‌بندی، برچسب‌گذاری توکن، پرسش‌وپاسخ استخراجی، بازیابی و تعبیه‌ها</td><td>BERT, RoBERTa, ALBERT, DistilBERT, ELECTRA, DeBERTa, XLM-R, ModernBERT, E5, BGE</td></tr>
+<tr><td><strong>فقط دکودر (Decoder-only / Causal LM)</strong></td><td>پیش‌بینی خودرگرسیو توکن بعدی؛ تولید متن، گفت‌وگو، کد و استدلال</td><td>GPT-style models, Llama, Mistral, Mixtral, Qwen, DeepSeek, Gemma, Phi, Falcon, BLOOM, GPT-NeoX, OLMo, GLM</td></tr>
+<tr><td><strong>کدگذار-دکودر (Sequence-to-Sequence)</strong></td><td>کدگذار ورودی را می‌خواند و دکودر خروجی شرطی تولید می‌کند؛ ترجمه، خلاصه‌سازی و تبدیل متن</td><td>T5, FLAN-T5, mT5, BART, mBART, PEGASUS, MarianMT, ByT5, UL2</td></tr>
 </tbody>
 </table></div>
-<p><strong>Important:</strong> Model family names are not always a reliable description of architecture. Check the model card/configuration and task-specific implementation. Some families include multiple sizes, variants, modalities or training objectives.</p>
-<h3>2. Vision Models</h3>
-<p>Vision models should be grouped primarily by task and design. The encoder-only / decoder-only / encoder-decoder labels are useful for some models, but they do not describe every vision architecture accurately.</p>
-<h4>2.1 Image understanding and visual representation</h4>
+<p><strong>مهم:</strong> نام خانوادهٔ مدل همیشه توصیف دقیقی از معماری نیست. کارت مدل/پیکربندی و پیاده‌سازی مخصوص هر وظیفه را بررسی کنید. برخی خانواده‌ها شامل اندازه‌ها، گونه‌ها، ورودی‌ها یا اهداف آموزشی متعددی هستند.</p>
+<h3>۲. مدل‌های بینایی</h3>
+<p>مدل‌های بینایی را بهتر است عمدتاً بر اساس وظیفه و طراحی دسته‌بندی کرد. برچسب‌های encoder-only / decoder-only / encoder-decoder برای برخی مدل‌ها مفید هستند، اما معماری همهٔ مدل‌های بینایی را دقیق توصیف نمی‌کنند.</p>
+<h4>۲.۱ درک تصویر و بازنمایی بصری</h4>
 <div class="tablewrap"><table>
-<thead>
-<tr>
-<th>Model / family</th>
-<th>Main idea / typical use</th>
-<th>Notes</th>
-</tr>
-</thead>
+<thead><tr><th>مدل / خانواده</th><th>ایدهٔ اصلی / کاربرد معمول</th><th>توضیحات</th></tr></thead>
 <tbody>
-<tr>
-<td><strong>ViT</strong></td>
-<td>Splits an image into patches and processes them as tokens with a Transformer encoder</td>
-<td>Foundational Vision Transformer architecture</td>
-</tr>
-<tr>
-<td><strong>DeiT</strong></td>
-<td>Data-efficient ViT training, including knowledge distillation variants</td>
-<td>ViT family</td>
-</tr>
-<tr>
-<td><strong>Swin Transformer</strong></td>
-<td>Hierarchical representation with shifted-window attention</td>
-<td>Useful as a backbone for detection and segmentation</td>
-</tr>
-<tr>
-<td><strong>BEiT / BEiT-v2</strong></td>
-<td>Self-supervised visual pretraining using masked image modeling</td>
-<td>Representation learning</td>
-</tr>
-<tr>
-<td><strong>DINOv2 / DINOv3</strong></td>
-<td>Self-supervised visual feature learning</td>
-<td>Strong general-purpose visual representations; commonly used as frozen or fine-tuned backbones</td>
-</tr>
-<tr>
-<td><strong>EVA / EVA-02</strong></td>
-<td>Large-scale pretrained vision Transformer representations</td>
-<td>Visual backbone / representation learning</td>
-</tr>
-<tr>
-<td><strong>MAE</strong></td>
-<td>Masked Autoencoder pretraining for visual representations</td>
-<td>Self-supervised pretraining method and model family</td>
-</tr>
-<tr>
-<td><strong>PVT / PVTv2, Hiera, MViT</strong></td>
-<td>Hierarchical or multiscale visual feature extraction</td>
-<td>Useful in dense prediction and video/vision pipelines</td>
-</tr>
-<tr>
-<td><strong>CLIP / SigLIP</strong></td>
-<td>Contrastive or sigmoid-based image-text representation alignment</td>
-<td>Dual-encoder vision-language models; useful for zero-shot classification and retrieval</td>
-</tr>
+<tr><td><strong>ViT</strong></td><td>تصویر را به قطعه‌های (Patch) تقسیم می‌کند و آن‌ها را مانند توکن‌ها با کدگذار Transformer پردازش می‌کند</td><td>معماری بنیادین Vision Transformer</td></tr>
+<tr><td><strong>DeiT</strong></td><td>آموزش کارآمد ViT از نظر داده، شامل گونه‌های تقطیر دانش</td><td>خانوادهٔ ViT</td></tr>
+<tr><td><strong>Swin Transformer</strong></td><td>بازنمایی سلسله‌مراتبی با توجه پنجرهٔ جابه‌جاشده</td><td>مناسب به‌عنوان ستون فقرات تشخیص شیء و قطعه‌بندی</td></tr>
+<tr><td><strong>BEiT / BEiT-v2</strong></td><td>پیش‌آموزش خودنظارتی بصری با مدل‌سازی تصویر ماسک‌شده</td><td>یادگیری بازنمایی</td></tr>
+<tr><td><strong>DINOv2 / DINOv3</strong></td><td>یادگیری ویژگی بصری خودنظارتی</td><td>بازنمایی‌های بصری عمومی قوی؛ معمولاً به‌صورت ستون فقرات یخ‌زده یا ریزتنظیم‌شده استفاده می‌شوند</td></tr>
+<tr><td><strong>EVA / EVA-02</strong></td><td>بازنمایی‌های Vision Transformer از پیش آموزش‌دیده در مقیاس بزرگ</td><td>ستون فقرات بصری / یادگیری بازنمایی</td></tr>
+<tr><td><strong>MAE</strong></td><td>پیش‌آموزش Masked Autoencoder برای بازنمایی‌های بصری</td><td>روش و خانوادهٔ مدل پیش‌آموزش خودنظارتی</td></tr>
+<tr><td><strong>PVT / PVTv2, Hiera, MViT</strong></td><td>استخراج ویژگی بصری سلسله‌مراتبی یا چندمقیاسی</td><td>مفید در پیش‌بینی متراکم و پایپ‌لاین‌های ویدیو/بینایی</td></tr>
+<tr><td><strong>CLIP / SigLIP</strong></td><td>هم‌راستاسازی بازنمایی تصویر-متن به‌صورت کنتراستی یا مبتنی بر سیگموید</td><td>مدل‌های دوکدگذاری تصویر-زبان؛ مفید برای طبقه‌بندی صفر-shot و بازیابی</td></tr>
 </tbody>
 </table></div>
-<h4>2.2 Object detection and visual localization</h4>
+<h4>۲.۲ تشخیص شیء و مکان‌یابی بصری</h4>
 <div class="tablewrap"><table>
-<thead>
-<tr>
-<th>Model / family</th>
-<th>Main idea / typical use</th>
-</tr>
-</thead>
+<thead><tr><th>مدل / خانواده</th><th>ایدهٔ اصلی / کاربرد معمول</th></tr></thead>
 <tbody>
-<tr>
-<td><strong>DETR</strong></td>
-<td>Transformer-based end-to-end object detection with set prediction</td>
-</tr>
-<tr>
-<td><strong>Deformable DETR</strong></td>
-<td>More efficient attention over sampled spatial locations; improves multi-scale detection</td>
-</tr>
-<tr>
-<td><strong>DINO (DETR-based detector)</strong></td>
-<td>Improved DETR-style object detection; do not confuse with the DINO self-supervised vision representation family</td>
-</tr>
-<tr>
-<td><strong>RT-DETR</strong></td>
-<td>Real-time detection using a Transformer-based detection architecture</td>
-</tr>
-<tr>
-<td><strong>Grounding DINO</strong></td>
-<td>Open-set / text-grounded object detection using language and image inputs</td>
-</tr>
+<tr><td><strong>DETR</strong></td><td>تشخیص شیء سرتاسری مبتنی بر Transformer با پیش‌بینی مجموعه‌ای</td></tr>
+<tr><td><strong>Deformable DETR</strong></td><td>توجه کارآمدتر روی مکان‌های فضایی نمونه‌برداری‌شده؛ بهبود تشخیص چندمقیاسی</td></tr>
+<tr><td><strong>DINO (تشخیص‌دهنده مبتنی بر DETR)</strong></td><td>تشخیص شیء بهبودیافته به سبک DETR؛ آن را با خانوادهٔ بازنمایی بصری خودنظارتی DINO اشتباه نگیرید</td></tr>
+<tr><td><strong>RT-DETR</strong></td><td>تشخیص بلادرنگ با معماری تشخیص مبتنی بر Transformer</td></tr>
+<tr><td><strong>Grounding DINO</strong></td><td>تشخیص شیء بازمجموعه یا متن‌محور با ورودی زبان و تصویر</td></tr>
 </tbody>
 </table></div>
-<h4>2.3 Image segmentation and promptable segmentation</h4>
+<h4>۲.۳ قطعه‌بندی تصویر و قطعه‌بندی مبتنی بر اعلان</h4>
 <div class="tablewrap"><table>
-<thead>
-<tr>
-<th>Model / family</th>
-<th>Main idea / typical use</th>
-<th>Architectural note</th>
-</tr>
-</thead>
+<thead><tr><th>مدل / خانواده</th><th>ایدهٔ اصلی / کاربرد معمول</th><th>یادداشت معماری</th></tr></thead>
 <tbody>
-<tr>
-<td><strong>SETR</strong></td>
-<td>Transformer-based semantic segmentation</td>
-<td>ViT-style encoder with segmentation decoding head</td>
-</tr>
-<tr>
-<td><strong>Segmenter</strong></td>
-<td>Semantic segmentation using ViT representations</td>
-<td>Transformer encoder plus mask prediction head</td>
-</tr>
-<tr>
-<td><strong>Mask2Former</strong></td>
-<td>Unified architecture for semantic, instance and panoptic segmentation</td>
-<td>Mask classification with Transformer decoder</td>
-</tr>
-<tr>
-<td><strong>SegFormer</strong></td>
-<td>Efficient hierarchical Transformer encoder with lightweight MLP decoder</td>
-<td>Not a conventional symmetric encoder-decoder</td>
-</tr>
-<tr>
-<td><strong>SAM</strong></td>
-<td>Promptable segmentation from points, boxes or masks</td>
-<td>Image encoder + prompt encoder + mask decoder; not simply a generic encoder-decoder model</td>
-</tr>
-<tr>
-<td><strong>SAM 2</strong></td>
-<td>Promptable segmentation in images and videos, with temporal/memory components</td>
-<td>Extends the SAM approach to video as well as images</td>
-</tr>
+<tr><td><strong>SETR</strong></td><td>قطعه‌بندی معنایی مبتنی بر Transformer</td><td>کدگذار به سبک ViT با سر دکودر قطعه‌بندی</td></tr>
+<tr><td><strong>Segmenter</strong></td><td>قطعه‌بندی معنایی با بازنمایی‌های ViT</td><td>کدگذار Transformer به‌همراه سر پیش‌بینی ماسک</td></tr>
+<tr><td><strong>Mask2Former</strong></td><td>معماری یکپارچه برای قطعه‌بندی معنایی، نمونه‌ای و همه‌شمول</td><td>طبقه‌بندی ماسک با دکودر Transformer</td></tr>
+<tr><td><strong>SegFormer</strong></td><td>کدگذار سلسله‌مراتبی کارآمد Transformer با دکودر سبک MLP</td><td>یک کدگذار-دکودر متقارن متعارف نیست</td></tr>
+<tr><td><strong>SAM</strong></td><td>قطعه‌بندی مبتنی بر اعلان با نقطه، کادر یا ماسک</td><td>کدگذار تصویر + کدگذار اعلان + دکودر ماسک؛ صرفاً یک مدل کدگذار-دکودر عمومی نیست</td></tr>
+<tr><td><strong>SAM 2</strong></td><td>قطعه‌بندی مبتنی بر اعلان در تصویر و ویدیو، با مؤلفه‌های زمانی و حافظه</td><td>رویکرد SAM را به ویدیو و هم تصویر گسترش می‌دهد</td></tr>
 </tbody>
 </table></div>
-<h4>2.4 Image generation</h4>
-<p>Image generation is not a single Transformer category. Important approaches include:</p>
+<h4>۲.۴ تولید تصویر</h4>
+<p>تولید تصویر یک دستهٔ واحد Transformer نیست. رویکردهای مهم عبارت‌اند از:</p>
 <div class="tablewrap"><table>
-<thead>
-<tr>
-<th>Approach</th>
-<th>Representative models</th>
-<th>Main idea</th>
-</tr>
-</thead>
+<thead><tr><th>رویکرد</th><th>مدل‌های نمونه</th><th>ایدهٔ اصلی</th></tr></thead>
 <tbody>
-<tr>
-<td><strong>Autoregressive token generation</strong></td>
-<td>DALL·E (original), Parti, CogView and related token-based generators</td>
-<td>Generate discrete image tokens sequentially</td>
-</tr>
-<tr>
-<td><strong>Masked-token generation</strong></td>
-<td>MaskGIT</td>
-<td>Iteratively predicts masked visual tokens; it is not accurately described as a standard causal decoder-only model</td>
-</tr>
-<tr>
-<td><strong>Diffusion / latent diffusion</strong></td>
-<td>Stable Diffusion, SDXL, FLUX, DiT-based models</td>
-<td>Iterative denoising; may use U-Net or Transformer-based denoisers (DiT)</td>
-</tr>
-<tr>
-<td><strong>Text-image generation and editing</strong></td>
-<td>Stable Diffusion family, FLUX family and other Hub checkpoints</td>
-<td>Task capability depends on the specific checkpoint and pipeline</td>
-</tr>
+<tr><td><strong>تولید خودرگرسیو توکن</strong></td><td>DALL·E (نسخهٔ اصلی)، Parti، CogView و مولدهای مبتنی بر توکن مرتبط</td><td>تولید توکن‌های گسستهٔ تصویر به‌صورت دنباله‌ای</td></tr>
+<tr><td><strong>تولید توکن ماسک‌شده</strong></td><td>MaskGIT</td><td>پیش‌بینی تکراری توکن‌های بصری ماسک‌شده؛ توصیف آن به‌عنوان یک مدل استاندارد causal decoder-only دقیق نیست</td></tr>
+<tr><td><strong>Diffusion / Latent Diffusion</strong></td><td>Stable Diffusion, SDXL, FLUX, DiT-based models</td><td>حذف نویز تکراری؛ ممکن است از U-Net یا حذف‌کننده‌های نویز مبتنی بر Transformer (DiT) استفاده کند</td></tr>
+<tr><td><strong>تولید و ویرایش تصویر از متن</strong></td><td>Stable Diffusion family, FLUX family و سایر Checkpointهای Hub</td><td>قابلیت وظیفه به Checkpoint و پایپ‌لاین مشخص بستگی دارد</td></tr>
 </tbody>
 </table></div>
-<p><strong>Correction:</strong> ConvNeXt is a convolutional neural network inspired by design choices from Vision Transformers; it is not itself a Vision Transformer. It can still be useful as a vision backbone, but should not be listed as a Transformer architecture.</p>
-<h3>3. Vision-Language and Multimodal Models</h3>
-<p>Multimodal models combine two or more modalities, such as text, images, audio and video. They should be treated as a separate capability dimension: a multimodal model may contain a vision encoder, a language-model decoder, cross-attention layers, a Q-Former, or another connector. Therefore, assigning every such model to the classic encoder-decoder category is misleading.</p>
+<p><strong>اصلاح:</strong> ConvNeXt یک شبکهٔ عصبی کانولوشنی است که از انتخاب‌های طراحی Vision Transformer الهام گرفته، اما خودش Vision Transformer نیست. هنوز می‌تواند به‌عنوان ستون فقرات بینایی مفید باشد، ولی نباید در فهرست معماری‌های Transformer آورده شود.</p>
+<h3>۳. مدل‌های بینایی-زبانی و چندوجهی</h3>
+<p>مدل‌های چندوجهی دو یا چند وجه (مثل متن، تصویر، صدا و ویدیو) را ترکیب می‌کنند. این مدل‌ها را باید یک بُعد قابلیتی جداگانه در نظر گرفت: یک مدل چندوجهی ممکن است کدگذار بینایی، دکودر زبان، لایه‌های توجه متقابل، Q-Former یا رابط دیگری داشته باشد. بنابراین نسبت‌دادن همهٔ این مدل‌ها به دستهٔ کلاسیک encoder-decoder گمراه‌کننده است.</p>
 <div class="tablewrap"><table>
-<thead>
-<tr>
-<th>Model / family</th>
-<th>Modalities and typical tasks</th>
-<th>High-level design</th>
-</tr>
-</thead>
+<thead><tr><th>مدل / خانواده</th><th>وجه‌ها و وظایف معمول</th><th>طراحی سطح بالا</th></tr></thead>
 <tbody>
-<tr>
-<td><strong>CLIP</strong></td>
-<td>Image + text; image-text retrieval and zero-shot classification</td>
-<td>Dual encoder with a shared embedding space</td>
-</tr>
-<tr>
-<td><strong>SigLIP / SigLIP 2</strong></td>
-<td>Image + text; retrieval and visual representation</td>
-<td>Dual-encoder image-text alignment</td>
-</tr>
-<tr>
-<td><strong>BLIP</strong></td>
-<td>Image + text; captioning, retrieval and VQA</td>
-<td>Vision encoder with text encoder/decoder components, depending on task</td>
-</tr>
-<tr>
-<td><strong>BLIP-2</strong></td>
-<td>Image + text; visual question answering and captioning</td>
-<td>Frozen vision encoder connected to an LLM through a Q-Former</td>
-</tr>
-<tr>
-<td><strong>Flamingo</strong></td>
-<td>Interleaved image/video + text</td>
-<td>Vision components connected to a language model using gated cross-attention; not a conventional vanilla encoder-decoder</td>
-</tr>
-<tr>
-<td><strong>LLaVA</strong></td>
-<td>Image + text; visual instruction following</td>
-<td>Vision encoder/projector connected to a causal language model</td>
-</tr>
-<tr>
-<td><strong>Qwen-VL / Qwen2-VL / Qwen2.5-VL / Qwen3-VL</strong></td>
-<td>Image/video + text; visual reasoning, OCR and document understanding</td>
-<td>Vision-language models built around a language-model backbone</td>
-</tr>
-<tr>
-<td><strong>Gemini-style open Hub alternatives / Gemma vision variants</strong></td>
-<td>Image + text; visual question answering and understanding</td>
-<td>Check the individual model card for exact supported inputs and outputs</td>
-</tr>
-<tr>
-<td><strong>InternVL</strong></td>
-<td>Image + text; high-resolution visual understanding</td>
-<td>Vision encoder connected to an LLM</td>
-</tr>
-<tr>
-<td><strong>Idefics</strong></td>
-<td>Interleaved image + text; multimodal chat and understanding</td>
-<td>Vision-language model family</td>
-</tr>
-<tr>
-<td><strong>PaliGemma</strong></td>
-<td>Image + text; captioning, VQA and related tasks</td>
-<td>Vision-language model based on a vision encoder and language decoder</td>
-</tr>
-<tr>
-<td><strong>Kosmos-2</strong></td>
-<td>Image + text; grounding and referring expressions</td>
-<td>Multimodal language model with grounded visual outputs</td>
-</tr>
+<tr><td><strong>CLIP</strong></td><td>تصویر + متن؛ بازیابی تصویر-متن و طبقه‌بندی صفر-shot</td><td>کدگذار دوگانه با فضای تعبیهٔ مشترک</td></tr>
+<tr><td><strong>SigLIP / SigLIP 2</strong></td><td>تصویر + متن؛ بازیابی و بازنمایی بصری</td><td>هم‌راستاسازی تصویر-متن با کدگذار دوگانه</td></tr>
+<tr><td><strong>BLIP</strong></td><td>تصویر + متن؛ تولید عنوان، بازیابی و VQA</td><td>کدگذار بینایی همراه با اجزای کدگذار/دکودر متن، بسته به وظیفه</td></tr>
+<tr><td><strong>BLIP-2</strong></td><td>تصویر + متن؛ پرسش‌وپاسخ بصری و تولید عنوان</td><td>کدگذار بینایی یخ‌زده متصل به یک LLM از طریق Q-Former</td></tr>
+<tr><td><strong>Flamingo</strong></td><td>تصویر/ویدیو جابه‌جا + متن</td><td>اجزای بینایی متصل به مدل زبانی با توجه متقابل دروازه‌ای؛ کدگذار-دکودر متعارف نیست</td></tr>
+<tr><td><strong>LLaVA</strong></td><td>تصویر + متن؛ پیروی از دستورهای بصری</td><td>کدگذار/پروجکتور بینایی متصل به مدل زبانی علّی</td></tr>
+<tr><td><strong>Qwen-VL / Qwen2-VL / Qwen2.5-VL / Qwen3-VL</strong></td><td>تصویر/ویدیو + متن؛ استدلال بصری، OCR و درک اسناد</td><td>مدل‌های بینایی-زبانی ساخته‌شده حول ستون فقرات مدل زبانی</td></tr>
+<tr><td><strong>جایگزین‌های باز سبک Gemini در Hub / گونه‌های بینایی Gemma</strong></td><td>تصویر + متن؛ پرسش‌وپاسخ بصری و درک</td><td>برای ورودی‌ها و خروجی‌های دقیق پشتیبانی‌شده، کارت مدل را بررسی کنید</td></tr>
+<tr><td><strong>InternVL</strong></td><td>تصویر + متن؛ درک بصری با وضوح بالا</td><td>کدگذار بینایی متصل به LLM</td></tr>
+<tr><td><strong>Idefics</strong></td><td>تصویر جابه‌جا + متن؛ گفت‌وگوی چندوجهی و درک</td><td>خانوادهٔ مدل بینایی-زبانی</td></tr>
+<tr><td><strong>PaliGemma</strong></td><td>تصویر + متن؛ تولید عنوان، VQA و وظایف مرتبط</td><td>مدل بینایی-زبانی مبتنی بر کدگذار بینایی و دکودر زبان</td></tr>
+<tr><td><strong>Kosmos-2</strong></td><td>تصویر + متن؛ مکان‌یابی و عبارات اشاره‌ای</td><td>مدل زبانی چندوجهی با خروجی‌های بصری مکان‌مند</td></tr>
 </tbody>
 </table></div>
-<h3>4. Audio and Speech Models</h3>
-<p>Audio models are not all conventional Transformer encoder/decoder models. Some use convolutional front ends, self-supervised encoders, sequence-to-sequence decoders or multimodal language-model backbones.</p>
+<h3>۴. مدل‌های صدا و گفتار</h3>
+<p>همهٔ مدل‌های صوتی کدگذار/دکودر متعارف Transformer نیستند. برخی از جلوبخش‌های کانولوشنی، کدگذارهای خودنظارتی، دکودرهای دنباله‌به‌دنباله یا ستون‌فقرات چندوجهی مدل زبانی استفاده می‌کنند.</p>
 <div class="tablewrap"><table>
-<thead>
-<tr>
-<th>Model / family</th>
-<th>Typical tasks</th>
-<th>High-level category</th>
-</tr>
-</thead>
+<thead><tr><th>مدل / خانواده</th><th>وظایف معمول</th><th>دستهٔ سطح بالا</th></tr></thead>
 <tbody>
-<tr>
-<td><strong>Whisper</strong></td>
-<td>Automatic speech recognition and speech translation</td>
-<td>Encoder-decoder sequence-to-sequence</td>
-</tr>
-<tr>
-<td><strong>Wav2Vec 2.0 / XLS-R</strong></td>
-<td>Speech representation learning and recognition</td>
-<td>Self-supervised audio encoder</td>
-</tr>
-<tr>
-<td><strong>HuBERT</strong></td>
-<td>Speech representation learning and recognition</td>
-<td>Self-supervised audio encoder</td>
-</tr>
-<tr>
-<td><strong>WavLM</strong></td>
-<td>Speech representation learning and downstream speech tasks</td>
-<td>Audio encoder</td>
-</tr>
-<tr>
-<td><strong>SeamlessM4T</strong></td>
-<td>Speech/text translation and multilingual speech tasks</td>
-<td>Multimodal sequence-to-sequence family</td>
-</tr>
-<tr>
-<td><strong>MMS</strong></td>
-<td>Massively multilingual speech recognition and related tasks</td>
-<td>Speech model family; inspect task-specific checkpoints</td>
-</tr>
-<tr>
-<td><strong>Qwen-Audio / Qwen2-Audio</strong></td>
-<td>Audio understanding and audio-conditioned conversation</td>
-<td>Audio-language model</td>
-</tr>
-<tr>
-<td><strong>Voxtral</strong></td>
-<td>Audio understanding and speech-related tasks</td>
-<td>Audio-language model; verify current checkpoint capabilities</td>
-</tr>
-<tr>
-<td><strong>EnCodec</strong></td>
-<td>Neural audio compression / codec tokens</td>
-<td>Audio tokenizer/codec, not a general-purpose language model</td>
-</tr>
+<tr><td><strong>Whisper</strong></td><td>تشخیص خودکار گفتار و ترجمهٔ گفتار</td><td>دنباله‌به‌دنبالهٔ کدگذار-دکودر</td></tr>
+<tr><td><strong>Wav2Vec 2.0 / XLS-R</strong></td><td>یادگیری بازنمایی گفتار و تشخیص</td><td>کدگذار صوتی خودنظارتی</td></tr>
+<tr><td><strong>HuBERT</strong></td><td>یادگیری بازنمایی گفتار و تشخیص</td><td>کدگذار صوتی خودنظارتی</td></tr>
+<tr><td><strong>WavLM</strong></td><td>یادگیری بازنمایی گفتار و وظایف پایین‌دستی گفتار</td><td>کدگذار صوتی</td></tr>
+<tr><td><strong>SeamlessM4T</strong></td><td>ترجمهٔ گفتار/متن و وظایف گفتاری چندزبانه</td><td>خانوادهٔ دنباله‌به‌دنبالهٔ چندوجهی</td></tr>
+<tr><td><strong>MMS</strong></td><td>تشخیص گفتار بسیار چندزبانه و وظایف مرتبط</td><td>خانوادهٔ مدل گفتار؛ Checkpointهای مخصوص وظیفه را بررسی کنید</td></tr>
+<tr><td><strong>Qwen-Audio / Qwen2-Audio</strong></td><td>درک صدا و گفت‌وگوی شرطی‌شده با صدا</td><td>مدل صدا-زبان</td></tr>
+<tr><td><strong>Voxtral</strong></td><td>درک صدا و وظایف مرتبط با گفتار</td><td>مدل صدا-زبان؛ قابلیت‌های فعلی Checkpoint را بررسی کنید</td></tr>
+<tr><td><strong>EnCodec</strong></td><td>فشرده‌سازی عصبی صدا / توکن‌های کدک</td><td>توکنایزر/کدک صوتی، نه مدل زبانی عمومی</td></tr>
 </tbody>
 </table></div>
-<h3>5. Video Models</h3>
+<h3>۵. مدل‌های ویدیو</h3>
 <div class="tablewrap"><table>
-<thead>
-<tr>
-<th>Model / family</th>
-<th>Typical tasks</th>
-<th>High-level category</th>
-</tr>
-</thead>
+<thead><tr><th>مدل / خانواده</th><th>وظایف معمول</th><th>دستهٔ سطح بالا</th></tr></thead>
 <tbody>
-<tr>
-<td><strong>TimeSformer</strong></td>
-<td>Video classification and spatiotemporal representation learning</td>
-<td>Video Transformer</td>
-</tr>
-<tr>
-<td><strong>ViViT</strong></td>
-<td>Video classification</td>
-<td>Video Transformer</td>
-</tr>
-<tr>
-<td><strong>VideoMAE / VideoMAE V2</strong></td>
-<td>Self-supervised video representation learning</td>
-<td>Masked video modeling</td>
-</tr>
-<tr>
-<td><strong>InternVideo</strong></td>
-<td>Video representation and video-language tasks</td>
-<td>Video / video-language family</td>
-</tr>
-<tr>
-<td><strong>V-JEPA / V-JEPA 2</strong></td>
-<td>Self-supervised video representation and prediction</td>
-<td>Joint-embedding predictive architecture; not a standard text Transformer category</td>
-</tr>
-<tr>
-<td><strong>Video-LLaVA / Qwen video-capable variants</strong></td>
-<td>Video understanding and video question answering</td>
-<td>Video-language models</td>
-</tr>
+<tr><td><strong>TimeSformer</strong></td><td>طبقه‌بندی ویدیو و یادگیری بازنمایی مکانی-زمانی</td><td>ترنسفورمر ویدیویی</td></tr>
+<tr><td><strong>ViViT</strong></td><td>طبقه‌بندی ویدیو</td><td>ترنسفورمر ویدیویی</td></tr>
+<tr><td><strong>VideoMAE / VideoMAE V2</strong></td><td>یادگیری بازنمایی ویدیویی خودنظارتی</td><td>مدل‌سازی ویدیوی ماسک‌شده</td></tr>
+<tr><td><strong>InternVideo</strong></td><td>بازنمایی ویدیو و وظایف ویدیو-زبان</td><td>خانوادهٔ ویدیویی / ویدیو-زبان</td></tr>
+<tr><td><strong>V-JEPA / V-JEPA 2</strong></td><td>بازنمایی و پیش‌بینی ویدیویی خودنظارتی</td><td>معماری پیش‌بینی تعبیهٔ مشترک؛ دستهٔ استاندارد ترنسفورمر متنی نیست</td></tr>
+<tr><td><strong>Video-LLaVA / گونه‌های ویدیویی Qwen</strong></td><td>درک ویدیو و پرسش‌وپاسخ ویدیویی</td><td>مدل‌های ویدیو-زبان</td></tr>
 </tbody>
 </table></div>
-<h3>6. A Better Mental Model for Categorizing Models</h3>
-<p>Avoid mixing three different questions in one taxonomy:</p>
+<h3>۶. مدل ذهنی بهتر برای دسته‌بندی مدل‌ها</h3>
+<p>از مخلوط‌کردن سه پرسش متفاوت در یک دسته‌بندی پرهیز کنید:</p>
 <ol>
-<li><strong>Architecture:</strong> encoder-only, decoder-only, encoder-decoder, dual-encoder, encoder + LLM, diffusion denoiser, and other hybrid designs.</li>
-<li><strong>Modality:</strong> text, image, audio, video, 3D/spatial data, or combinations of these.</li>
-<li><strong>Task:</strong> classification, embedding/retrieval, detection, segmentation, captioning, question answering, generation, speech recognition, translation, and so on.</li>
+<li><strong>معماری:</strong> فقط کدگذار، فقط دکودر، کدگذار-دکودر، کدگذار دوگانه، کدگذار + LLM، حذف‌کنندهٔ نویز Diffusion و سایر طراحی‌های ترکیبی.</li>
+<li><strong>وجه ورودی:</strong> متن، تصویر، صدا، ویدیو، دادهٔ سه‌بعدی/فضایی یا ترکیبی از آن‌ها.</li>
+<li><strong>وظیفه:</strong> طبقه‌بندی، تعبیه/بازیابی، تشخیص، قطعه‌بندی، تولید عنوان، پرسش‌وپاسخ، تولید، تشخیص گفتار، ترجمه و غیره.</li>
 </ol>
-<p>A model can belong to one category in each dimension. For example, CLIP is a dual-encoder model, works with image and text, and is commonly used for image-text retrieval and zero-shot classification. SAM is a promptable image/video segmentation system with an image encoder, prompt encoder and mask decoder.</p>
-<h3>7. Hugging Face Notes</h3>
+<p>یک مدل می‌تواند در هر بُعد به یک دسته تعلق داشته باشد. مثلاً CLIP یک مدل دوکدگذاری است، با تصویر و متن کار می‌کند و معمولاً برای بازیابی تصویر-متن و طبقه‌بندی صفر-shot استفاده می‌شود. SAM یک سامانهٔ قطعه‌بندی تصویر/ویدیوی مبتنی بر اعلان با کدگذار تصویر، کدگذار اعلان و دکودر ماسک است.</p>
+<h3>۷. نکات Hugging Face</h3>
 <ul>
-<li><strong>Hugging Face Hub</strong> is the repository platform hosting models, datasets and Spaces. A model being hosted on the Hub does not necessarily mean it is implemented in the <code>transformers</code> library.</li>
-<li><strong>Transformers</strong> is a library that implements many model architectures and task interfaces. Check the model page for the required Transformers version, custom code requirements, supported tasks and inference examples.</li>
-<li><strong>timm</strong> is a complementary library with a broad collection of image architectures and pretrained weights, including many CNN and Vision Transformer families.</li>
-<li>Model names and versions evolve quickly. For an up-to-date inventory, consult the <a href="https://huggingface.co/docs/transformers/main/models_timeline">Transformers Models Timeline</a>, the <a href="https://huggingface.co/docs/transformers/main/tasks">Transformers task documentation</a>, and the relevant model cards on the Hub.</li>
+<li><strong>Hugging Face Hub</strong> بستر مخزن است که مدل‌ها، مجموعه‌داده‌ها و Spaces را میزبانی می‌کند. میزبانی‌شدن یک مدل در Hub لزوماً به این معنا نیست که در کتابخانهٔ <code>transformers</code> پیاده‌سازی شده است.</li>
+<li><strong>Transformers</strong> کتابخانه‌ای است که بسیاری از معماری‌های مدل و رابط‌های وظیفه را پیاده‌سازی می‌کند. صفحهٔ مدل را برای نسخهٔ موردنیاز Transformers، نیاز به کد سفارشی، وظایف پشتیبانی‌شده و نمونه‌های استنتاج بررسی کنید.</li>
+<li><strong>timm</strong> کتابخانه‌ای مکمل با مجموعهٔ گسترده‌ای از معماری‌های تصویری و وزن‌های از پیش آموزش‌دیده است، از جمله بسیاری از خانواده‌های CNN و Vision Transformer.</li>
+<li>نام مدل‌ها و نسخه‌ها سریع تغییر می‌کنند. برای فهرست به‌روز، <a href="https://huggingface.co/docs/transformers/main/models_timeline">خط زمانی مدل‌های Transformers</a>، <a href="https://huggingface.co/docs/transformers/main/tasks">مستندات وظایف Transformers</a> و کارت‌های مدل مرتبط در Hub را ببینید.</li>
 </ul>
 <hr/>
-<p><em>Last reviewed: 2026-12-03. Representative examples only; verify model availability, licensing, implementation support and exact capabilities on the model card before use.</em></p></div>
+<p><em>آخرین بررسی: ۲۰۲۶-۱۲-۰۳. فقط نمونه‌های نماینده؛ پیش از استفاده، دسترس‌بودن مدل، مجوز، پشتیبانی پیاده‌سازی و قابلیت‌های دقیق را در کارت مدل بررسی کنید.</em></p></div>
 </section></div>
 <div class="panel" id="p10" role="tabpanel"><section>
 <h2>طبقه‌بندی متن و تصویر</h2>
-<div class="dl-doc"><p>This lesson demonstrates simple classification tasks with pretrained Hugging Face models. It focuses on inference with <code>pipeline()</code> and a short look at the lower-level <code>Auto*</code> API. <strong>Fine-tuning and model training are outside the scope of this lesson.</strong></p>
-<h3>1. Installation</h3>
-<p>Install PyTorch for your operating system and hardware using the official PyTorch instructions. Then install the required packages:</p>
+<div class="dl-doc"><p>این درس وظایف سادهٔ طبقه‌بندی را با مدل‌های از پیش آموزش‌دیدهٔ Hugging Face نشان می‌دهد. تمرکز آن روی استنتاج با <code>pipeline()</code> و نگاهی کوتاه به API سطح پایین‌تر <code>Auto*</code> است. <strong>ریزتنظیم و آموزش مدل خارج از دامنهٔ این درس است.</strong></p>
+<h3>۱. نصب</h3>
+<p>PyTorch را متناسب با سیستم‌عامل و سخت‌افزار خود طبق دستورالعمل رسمی PyTorch نصب کنید. سپس بسته‌های موردنیاز را نصب کنید:</p>
 <pre><code class="language-bash">pip install -U transformers torch pillow requests
 </code></pre>
-<p>Check the installed version and whether a GPU is available:</p>
+<p>نسخهٔ نصب‌شده و در دسترس بودن GPU را بررسی کنید:</p>
 <pre><code class="language-python">import torch
 import transformers
 
@@ -919,15 +613,15 @@ print("Transformers:", transformers.__version__)
 print("PyTorch:", torch.__version__)
 print("CUDA available:", torch.cuda.is_available())
 </code></pre>
-<p><strong>Example output:</strong></p>
+<p><strong>خروجی نمونه:</strong></p>
 <pre><code class="language-text">Transformers: &lt;installed version&gt;
 PyTorch: &lt;installed version&gt;
 CUDA available: True
 </code></pre>
-<p>The actual version and GPU availability depend on your environment.</p>
+<p>نسخهٔ واقعی و در دسترس بودن GPU به محیط شما بستگی دارد.</p>
 <hr/>
-<h3>2. Text classification: sentiment analysis</h3>
-<p>A pretrained sentiment model predicts whether a text expresses positive or negative sentiment.</p>
+<h3>۲. طبقه‌بندی متن: تحلیل احساسات</h3>
+<p>مدل تحلیل احساسات از پیش آموزش‌دیده پیش‌بینی می‌کند که یک متن احساس مثبت دارد یا منفی.</p>
 <pre><code class="language-python">from transformers import pipeline
 
 classifier = pipeline(
@@ -942,20 +636,20 @@ texts = [
 
 print(classifier(texts))
 </code></pre>
-<p><strong>Example output</strong> (scores may vary slightly):</p>
+<p><strong>خروجی نمونه</strong> (مقادیر امتیاز ممکن است کمی متفاوت باشند):</p>
 <pre><code class="language-python">[
     {'label': 'POSITIVE', 'score': 0.999},
     {'label': 'NEGATIVE', 'score': 0.999}
 ]
 </code></pre>
 <ul>
-<li><code>label</code>: predicted class.</li>
-<li><code>score</code>: model confidence score for the predicted class.</li>
-<li>Passing a list enables batch inference.</li>
+<li><code>label</code>: کلاس پیش‌بینی‌شده.</li>
+<li><code>score</code>: امتیاز اطمینان مدل برای کلاس پیش‌بینی‌شده.</li>
+<li>ارسال یک فهرست، استنتاج دسته‌ای را فعال می‌کند.</li>
 </ul>
 <hr/>
-<h3>3. Zero-shot text classification</h3>
-<p>Zero-shot classification assigns text to candidate categories without training a new classifier for those categories. The model below uses natural language inference (NLI).</p>
+<h3>۳. طبقه‌بندی متن صفر-shot</h3>
+<p>طبقه‌بندی صفر-shot بدون آموزش طبقه‌بند جدید، متن را به دسته‌های نامزد تخصیص می‌دهد. مدل زیر از استنتاج زبان طبیعی (NLI) استفاده می‌کند.</p>
 <pre><code class="language-python">from transformers import pipeline
 
 classifier = pipeline(
@@ -969,21 +663,23 @@ labels = ["technology", "sports", "politics", "finance"]
 result = classifier(text, candidate_labels=labels)
 print(result)
 </code></pre>
-<p><strong>Example output (simplified):</strong></p>
+<p><strong>خروجی نمونه (ساده‌شده):</strong></p>
 <pre><code class="language-python">{
     'sequence': 'We deployed a new AI model and reduced inference latency.',
     'labels': ['technology', 'finance', 'politics', 'sports'],
     'scores': [0.85, 0.08, 0.04, 0.03]
 }
 </code></pre>
-<p>The exact ranking and scores depend on the text and candidate labels.</p>
-<p><strong>Important:</strong> 
-- <code>multi_label=False</code> (default): candidate labels compete with each other.
-- <code>multi_label=True</code>: each label is evaluated independently, so more than one label can receive a high score.
-- Scores should not be interpreted as universally calibrated probabilities.</p>
+<p>ترتیب دقیق و امتیازها به متن و برچسب‌های نامزد بستگی دارند.</p>
+<p><strong>مهم:</strong></p>
+<ul>
+<li><code>multi_label=False</code> (پیش‌فرض): برچسب‌های نامزد با هم رقابت می‌کنند.</li>
+<li><code>multi_label=True</code>: هر برچسب مستقل ارزیابی می‌شود، بنابراین ممکن است بیش از یک برچسب امتیاز بالا بگیرد.</li>
+<li>امتیازها را نباید در همهٔ موارد احتمال‌های کالیبره‌شده دانست.</li>
+</ul>
 <hr/>
-<h3>4. Image classification</h3>
-<p>Image classification predicts the most likely class or objects represented in an image.</p>
+<h3>۴. طبقه‌بندی تصویر</h3>
+<p>طبقه‌بندی تصویر محتمل‌ترین کلاس یا شیء موجود در تصویر را پیش‌بینی می‌کند.</p>
 <pre><code class="language-python">from transformers import pipeline
 from PIL import Image
 from io import BytesIO
@@ -1002,22 +698,22 @@ classifier = pipeline(
 
 print(classifier(image, top_k=3))
 </code></pre>
-<p><strong>Example output (illustrative):</strong></p>
+<p><strong>خروجی نمونه (نمایشی):</strong></p>
 <pre><code class="language-python">[
     {'label': 'tabby', 'score': 0.45},
     {'label': 'tiger_cat', 'score': 0.35},
     {'label': 'Egyptian_cat', 'score': 0.08}
 ]
 </code></pre>
-<p>The returned labels and scores depend on the image and model.</p>
+<p>برچسب‌ها و امتیازهای برگشتی به تصویر و مدل بستگی دارند.</p>
 <ul>
-<li><code>top_k=3</code> returns the three highest-scoring classes.</li>
-<li>The pipeline automatically applies the image preprocessing expected by the model, such as resizing and normalization.</li>
-<li>For an offline classroom demo, download the image beforehand and load it from a local file.</li>
+<li><code>top_k=3</code> سه کلاس با بالاترین امتیاز را برمی‌گرداند.</li>
+<li>پایپ‌لاین به‌صورت خودکار پیش‌پردازش تصویر مورد انتظار مدل، مثل تغییر اندازه و نرمال‌سازی، را اعمال می‌کند.</li>
+<li>برای نمایش آفلاین در کلاس، تصویر را از قبل دانلود کرده و از فایل محلی بارگذاری کنید.</li>
 </ul>
 <hr/>
-<h3>5. Zero-shot image classification with CLIP</h3>
-<p>CLIP compares an image with text descriptions. Unlike a conventional image classifier, the candidate labels are supplied at inference time.</p>
+<h3>۵. طبقه‌بندی تصویر صفر-shot با CLIP</h3>
+<p>CLIP تصویر را با توصیف‌های متنی مقایسه می‌کند. برخلاف طبقه‌بند معمولی تصویر، برچسب‌های نامزد در زمان استنتاج داده می‌شوند.</p>
 <pre><code class="language-python">from transformers import pipeline
 
 classifier = pipeline(
@@ -1029,17 +725,17 @@ labels = ["a photo of a cat", "a photo of a dog", "a photo of a car"]
 
 print(classifier(image, candidate_labels=labels))
 </code></pre>
-<p><strong>Example output (illustrative):</strong></p>
+<p><strong>خروجی نمونه (نمایشی):</strong></p>
 <pre><code class="language-python">[
     {'label': 'a photo of a cat', 'score': 0.96},
     {'label': 'a photo of a dog', 'score': 0.03},
     {'label': 'a photo of a car', 'score': 0.01}
 ]
 </code></pre>
-<p>Prompt wording can affect the result. Compare <code>"cat"</code> with <code>"a photo of a domestic cat"</code> and observe whether the scores change.</p>
+<p>نحوهٔ نوشتن اعلان (Prompt) می‌تواند روی نتیجه اثر بگذارد. <code>"cat"</code> را با <code>"a photo of a domestic cat"</code> مقایسه کنید و ببینید آیا امتیازها تغییر می‌کنند.</p>
 <hr/>
-<h3>6. Understanding the lower-level API</h3>
-<p><code>pipeline()</code> hides preprocessing and post-processing. The following example shows the main steps for text classification explicitly.</p>
+<h3>۶. آشنایی با API سطح پایین‌تر</h3>
+<p>تابع <code>pipeline()</code> پیش‌پردازش و پس‌پردازش را پنهان می‌کند. مثال زیر مراحل اصلی طبقه‌بندی متن را به‌صورت صریح نشان می‌دهد.</p>
 <pre><code class="language-python">import torch
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
 
@@ -1058,22 +754,22 @@ with torch.inference_mode():
 predicted_id = logits.argmax(dim=-1).item()
 print(model.config.id2label[predicted_id])
 </code></pre>
-<p><strong>Example output:</strong></p>
+<p><strong>خروجی نمونه:</strong></p>
 <pre><code class="language-text">POSITIVE
 </code></pre>
-<p>Main components:</p>
+<p>اجزای اصلی:</p>
 <ul>
-<li><code>AutoTokenizer</code>: converts text into model inputs such as token IDs and attention masks.</li>
-<li><code>AutoModelForSequenceClassification</code>: loads a pretrained sequence-classification model.</li>
-<li><code>logits</code>: raw class scores produced by the model.</li>
-<li><code>id2label</code>: maps the predicted class index to its label.</li>
+<li><code>AutoTokenizer</code>: متن را به ورودی مدل مثل شناسه‌های توکن و ماسک توجه تبدیل می‌کند.</li>
+<li><code>AutoModelForSequenceClassification</code>: مدل طبقه‌بندی دنبالهٔ از پیش آموزش‌دیده را بارگذاری می‌کند.</li>
+<li><code>logits</code>: امتیازهای خام کلاس‌ها که مدل تولید می‌کند.</li>
+<li><code>id2label</code>: اندیس کلاس پیش‌بینی‌شده را به برچسب آن نگاشت می‌کند.</li>
 </ul>
-<p>For image models, the corresponding preprocessing class is <code>AutoImageProcessor</code>, and the common model class is <code>AutoModelForImageClassification</code>.</p>
+<p>برای مدل‌های تصویری، کلاس پیش‌پردازش متناظر <code>AutoImageProcessor</code> و کلاس مدل رایج <code>AutoModelForImageClassification</code> است.</p>
 <hr/>
-<h3>7. Speed and memory: practical inference tips</h3>
-<p>These techniques help when <strong>using pretrained models for prediction</strong>. Training-specific options such as gradient accumulation are not needed in this lesson.</p>
-<h4>7.1 Use a GPU when available</h4>
-<p>For <code>pipeline()</code>, set <code>device=0</code> to use the first CUDA GPU. If CUDA is unavailable, omit <code>device</code> and the pipeline runs on the CPU.</p>
+<h3>۷. سرعت و حافظه: نکات عملی استنتاج</h3>
+<p>این تکنیک‌ها هنگام <strong>استفاده از مدل‌های از پیش آموزش‌دیده برای پیش‌بینی</strong> کمک‌کننده‌اند. گزینه‌های مخصوص آموزش مثل انباشت گرادیان در این درس لازم نیستند.</p>
+<h4>۷.۱ استفاده از GPU در صورت دسترس بودن</h4>
+<p>برای <code>pipeline()</code> مقدار <code>device=0</code> را تنظیم کنید تا از اولین GPU با CUDA استفاده شود. اگر CUDA در دسترس نباشد، <code>device</code> را حذف کنید تا پایپ‌لاین روی CPU اجرا شود.</p>
 <pre><code class="language-python">import torch
 from transformers import pipeline
 
@@ -1087,15 +783,15 @@ classifier = pipeline(
 
 print(classifier(["I love this!", "I dislike this."]))
 </code></pre>
-<h4>7.2 Process inputs in batches</h4>
-<p>Pass a list of texts or images instead of calling the model separately for every item. Batching can improve throughput, although the best batch size depends on available memory.</p>
+<h4>۷.۲ پردازش ورودی‌ها به‌صورت دسته‌ای</h4>
+<p>به‌جای فراخوانی جداگانهٔ مدل برای هر مورد، فهرستی از متن‌ها یا تصاویر را ارسال کنید. دسته‌بندی می‌تواند گذردهی را بهتر کند، هرچند اندازهٔ بهینهٔ دسته به حافظهٔ موجود بستگی دارد.</p>
 <pre><code class="language-python">texts = ["This is useful.", "This is confusing.", "I enjoyed the lesson."]
 results = classifier(texts, batch_size=8)
 print(results)
 </code></pre>
-<h4>7.3 Use reduced precision when supported</h4>
-<p>On compatible GPUs, FP16 or BF16 can reduce memory use and may improve inference speed. Support depends on the GPU and model. Do not assume every device supports BF16.</p>
-<p>For a PyTorch model loaded directly (not through <code>pipeline()</code>), inference can use autocast:</p>
+<h4>۷.۳ استفاده از دقت کاهش‌یافته در صورت پشتیبانی</h4>
+<p>روی GPUهای سازگار، FP16 یا BF16 می‌تواند مصرف حافظه را کاهش دهد و ممکن است سرعت استنتاج را بهتر کند. پشتیبانی به GPU و مدل بستگی دارد. فرض نکنید هر دستگاهی از BF16 پشتیبانی می‌کند.</p>
+<p>برای مدل PyTorch که مستقیم بارگذاری شده است (نه از طریق <code>pipeline()</code>)، استنتاج می‌تواند از autocast استفاده کند:</p>
 <pre><code class="language-python">import torch
 
 with torch.inference_mode():
@@ -1106,9 +802,9 @@ with torch.inference_mode():
     ):
         logits = model(**inputs).logits
 </code></pre>
-<p>This example assumes <code>model</code> and <code>inputs</code> are already loaded and placed on the CUDA device. For BF16, use <code>dtype=torch.bfloat16</code> only on supported hardware.</p>
-<h4>7.4 8-bit model loading (optional)</h4>
-<p><code>bitsandbytes</code> can load supported models in 8-bit to reduce memory use. This is an optional technique: it requires a compatible environment and is not necessary for the small examples in this lesson.</p>
+<p>این مثال فرض می‌کند <code>model</code> و <code>inputs</code> از قبل بارگذاری و روی دستگاه CUDA قرار گرفته‌اند. برای BF16، فقط روی سخت‌افزار پشتیبانی‌شده از <code>dtype=torch.bfloat16</code> استفاده کنید.</p>
+<h4>۷.۴ بارگذاری مدل به‌صورت 8-بیتی (اختیاری)</h4>
+<p>کتابخانهٔ <code>bitsandbytes</code> می‌تواند مدل‌های پشتیبانی‌شده را 8-بیتی بارگذاری کند تا مصرف حافظه کمتر شود. این تکنیک اختیاری است: به محیط سازگار نیاز دارد و برای مثال‌های کوچک این درس ضروری نیست.</p>
 <pre><code class="language-bash">pip install -U bitsandbytes
 </code></pre>
 <pre><code class="language-python">from transformers import (
@@ -1126,48 +822,50 @@ model_8bit = AutoModelForSequenceClassification.from_pretrained(
     device_map="auto",
 )
 </code></pre>
-<p><strong>Notes:</strong>
-- This example loads an existing classification checkpoint; it does not train or fine-tune it.
-- Quantization support depends on the operating system, hardware, and installed <code>bitsandbytes</code> version.
-- <code>device_map="auto"</code> lets Transformers place model components on available devices.
-- For small models, quantization may not provide a noticeable speed benefit.</p>
-<hr/>
-<h3>8. Useful notes</h3>
+<p><strong>نکات:</strong></p>
 <ul>
-<li><strong>Choose the right task:</strong> use <code>text-classification</code>, <code>image-classification</code>, or a zero-shot pipeline according to the problem.</li>
-<li><strong>Choose a suitable checkpoint:</strong> check the model card for supported languages, labels, input format, limitations, and intended use.</li>
-<li><strong>Single-label vs. multi-label:</strong> ordinary mutually exclusive classification uses softmax; multi-label classification uses sigmoid independently for each class.</li>
-<li><strong>Batch inference:</strong> pass a list of texts or images when processing multiple inputs.</li>
-<li><strong>GPU inference:</strong> when available, set <code>device=0</code> in <code>pipeline()</code> to use the first CUDA GPU. For CPU inference, omit the argument.</li>
-<li><strong>Scores:</strong> model scores are not necessarily calibrated probabilities and should be interpreted in the context of the selected model.</li>
-<li><strong>Image inputs:</strong> convert images to RGB when appropriate; use the image processor or pipeline rather than manually guessing normalization values.</li>
-<li><strong>Reproducibility:</strong> record the model checkpoint and the installed package versions used in an experiment.</li>
+<li>این مثال یک Checkpoint طبقه‌بندی موجود را بارگذاری می‌کند؛ آن را آموزش نمی‌دهد یا ریزتنظیم نمی‌کند.</li>
+<li>پشتیبانی کوانتیزاسیون به سیستم‌عامل، سخت‌افزار و نسخهٔ نصب‌شدهٔ <code>bitsandbytes</code> بستگی دارد.</li>
+<li><code>device_map="auto"</code> به Transformers اجازه می‌دهد اجزای مدل را روی دستگاه‌های موجود قرار دهد.</li>
+<li>برای مدل‌های کوچک، کوانتیزاسیون ممکن است سرعت محسوسی ایجاد نکند.</li>
 </ul>
 <hr/>
-<h3>9. Suggested exercises</h3>
-<ol>
-<li>Test the sentiment classifier with five positive, negative, and ambiguous sentences.</li>
-<li>Change the candidate labels in zero-shot text classification and compare the ranking.</li>
-<li>Run image classification on images of different objects and inspect the top-3 predictions.</li>
-<li>Compare different text prompts in CLIP zero-shot image classification.</li>
-<li>Compare the output of <code>pipeline()</code> with the prediction obtained using <code>AutoTokenizer</code> and <code>AutoModelForSequenceClassification</code>.</li>
-</ol>
-<h3>References</h3>
+<h3>۸. نکات مفید</h3>
 <ul>
-<li><a href="https://huggingface.co/docs/transformers">Hugging Face Transformers documentation</a></li>
-<li><a href="https://huggingface.co/docs/transformers/tasks/sequence_classification">Text classification models and task guide</a></li>
-<li><a href="https://huggingface.co/docs/transformers/tasks/image_classification">Image classification task guide</a></li>
-<li><a href="https://huggingface.co/docs/transformers/main_classes/pipelines">Pipeline documentation</a></li>
+<li><strong>انتخاب وظیفهٔ درست:</strong> بسته به مسئله از <code>text-classification</code>، <code>image-classification</code> یا پایپ‌لاین صفر-shot استفاده کنید.</li>
+<li><strong>انتخاب Checkpoint مناسب:</strong> کارت مدل را برای زبان‌های پشتیبانی‌شده، برچسب‌ها، قالبی ورودی، محدودیت‌ها و کاربرد موردنظر بررسی کنید.</li>
+<li><strong>تک‌برچسبی در برابر چندبرچسبی:</strong> طبقه‌بندی معمول با کلاس‌های انحصاری از softmax استفاده می‌کند؛ طبقه‌بندی چندبرچسبی برای هر کلاس به‌طور مستقل از sigmoid استفاده می‌کند.</li>
+<li><strong>استنتاج دسته‌ای:</strong> هنگام پردازش چند ورودی، فهرستی از متن‌ها یا تصاویر را ارسال کنید.</li>
+<li><strong>استنتاج GPU:</strong> در صورت در دسترس بودن، در <code>pipeline()</code> مقدار <code>device=0</code> را برای اولین GPU با CUDA تنظیم کنید. برای CPU این آرگومان را حذف کنید.</li>
+<li><strong>امتیازها:</strong> امتیازهای مدل لزوماً احتمال‌های کالیبره‌شده نیستند و باید در بافت مدل انتخاب‌شده تفسیر شوند.</li>
+<li><strong>ورودی تصویر:</strong> تصویرها را در صورت نیاز به RGB تبدیل کنید؛ از پردازش‌گر تصویر یا پایپ‌لاین استفاده کنید، نه از حدس‌زدن دستی مقادیر نرمال‌سازی.</li>
+<li><strong>تکرارپذیری:</strong> Checkpoint مدل و نسخه‌های بسته‌های نصب‌شده در آزمایش را ثبت کنید.</li>
+</ul>
+<hr/>
+<h3>۹. تمرین‌های پیشنهادی</h3>
+<ol>
+<li>طبقه‌بند تحلیل احساسات را با پنج جملهٔ مثبت، منفی و مبهم آزمایش کنید.</li>
+<li>برچسب‌های نامزد را در طبقه‌بندی متن صفر-shot تغییر دهید و ترتیب امتیازها را مقایسه کنید.</li>
+<li>طبقه‌بندی تصویر را روی تصاویر اشیای مختلف اجرا کنید و سه پیش‌بینی برتر را بررسی کنید.</li>
+<li>اعلان‌های متنی مختلف را در طبقه‌بندی تصویر صفر-shot با CLIP مقایسه کنید.</li>
+<li>خروجی <code>pipeline()</code> را با پیش‌بینی به‌دست‌آمده از <code>AutoTokenizer</code> و <code>AutoModelForSequenceClassification</code> مقایسه کنید.</li>
+</ol>
+<h3>منابع</h3>
+<ul>
+<li><a href="https://huggingface.co/docs/transformers">مستندات Hugging Face Transformers</a></li>
+<li><a href="https://huggingface.co/docs/transformers/tasks/sequence_classification">راهنمای مدل‌ها و وظیفهٔ طبقه‌بندی متن</a></li>
+<li><a href="https://huggingface.co/docs/transformers/tasks/image_classification">راهنمای وظیفهٔ طبقه‌بندی تصویر</a></li>
+<li><a href="https://huggingface.co/docs/transformers/main_classes/pipelines">مستندات پایپ‌لاین</a></li>
 </ul></div>
 </section></div>
 <div class="panel" id="p11" role="tabpanel"><section>
 <h2>تشخیص شیء</h2>
-<div class="dl-doc"><p>This lesson demonstrates object detection with pretrained Hugging Face models. It covers the high-level <code>pipeline()</code> API, the lower-level <code>Auto*</code> API, bounding-box visualization, and zero-shot object detection. <strong>Model training and fine-tuning are outside the scope of this lesson.</strong></p>
-<h3>1. Installation</h3>
-<p>Install PyTorch for your operating system and hardware using the official PyTorch instructions. Then install the required packages:</p>
+<div class="dl-doc"><p>این درس تشخیص شیء را با مدل‌های از پیش آموزش‌دیدهٔ Hugging Face نشان می‌دهد. API سطح بالای <code>pipeline()</code>، API سطح پایین‌تر <code>Auto*</code>، مصورسازی کادرهای محدودکننده و تشخیص شیء صفر-shot را پوشش می‌دهد. <strong>آموزش و ریزتنظیم مدل خارج از دامنهٔ این درس است.</strong></p>
+<h3>۱. نصب</h3>
+<p>PyTorch را متناسب با سیستم‌عامل و سخت‌افزار خود طبق دستورالعمل رسمی PyTorch نصب کنید. سپس بسته‌های موردنیاز را نصب کنید:</p>
 <pre><code class="language-bash">pip install -U transformers torch torchvision pillow matplotlib
 </code></pre>
-<p>Check the environment:</p>
+<p>محیط را بررسی کنید:</p>
 <pre><code class="language-python">import torch
 import transformers
 import PIL
@@ -1178,8 +876,8 @@ print("Pillow:", PIL.__version__)
 print("CUDA available:", torch.cuda.is_available())
 </code></pre>
 <hr/>
-<h3>2. Object detection with <code>pipeline()</code></h3>
-<p>The <code>object-detection</code> pipeline returns detected objects, confidence scores, and bounding boxes.</p>
+<h3>۲. تشخیص شیء با <code>pipeline()</code></h3>
+<p>پایپ‌لاین <code>object-detection</code> اشیای تشخیص‌داده‌شده، امتیاز اطمینان و کادرهای محدودکننده را برمی‌گرداند.</p>
 <pre><code class="language-python">import torch
 from PIL import Image
 from transformers import pipeline
@@ -1195,7 +893,7 @@ detector = pipeline(
 predictions = detector(image, threshold=0.7)
 print(predictions[:3])
 </code></pre>
-<p><strong>Example output (illustrative):</strong></p>
+<p><strong>خروجی نمونه (نمایشی):</strong></p>
 <pre><code class="language-python">[
     {
         'score': 0.998,
@@ -1209,14 +907,14 @@ print(predictions[:3])
     }
 ]
 </code></pre>
-<p>The actual objects, coordinates, and scores depend on the input image.</p>
+<p>اشیای واقعی، مختصات و امتیازها به تصویر ورودی بستگی دارند.</p>
 <ul>
-<li><code>score</code>: confidence score for the detection.</li>
-<li><code>label</code>: predicted object class.</li>
-<li><code>box</code>: bounding-box coordinates in pixels (<code>xmin</code>, <code>ymin</code>, <code>xmax</code>, <code>ymax</code>).</li>
-<li><code>threshold</code>: minimum score required to keep a detection.</li>
+<li><code>score</code>: امتیاز اطمینان تشخیص.</li>
+<li><code>label</code>: کلاس پیش‌بینی‌شدهٔ شیء.</li>
+<li><code>box</code>: مختصات کادر محدودکننده بر حسب پیکسل (<code>xmin</code>، <code>ymin</code>، <code>xmax</code>، <code>ymax</code>).</li>
+<li><code>threshold</code>: حداقل امتیاز لازم برای نگه‌داشتن یک تشخیص.</li>
 </ul>
-<h4>Visualize the detections</h4>
+<h4>مصورسازی تشخیص‌ها</h4>
 <pre><code class="language-python">from PIL import ImageDraw, ImageFont
 import matplotlib.pyplot as plt
 
@@ -1253,14 +951,14 @@ plt.imshow(visualized)
 plt.axis("off")
 plt.show()
 </code></pre>
-<p><strong>Expected output:</strong> the original image with a rectangle around each detected object and its class name and confidence score.</p>
+<p><strong>خروجی مورد انتظار:</strong> تصویر اصلی همراه با یک مستطیل دور هر شیء تشخیص‌داده‌شده و نام کلاس و امتیاز اطمینان آن.</p>
 <hr/>
-<h3>3. Object detection with Auto classes</h3>
-<p>The <code>Auto*</code> API exposes the main steps hidden by the pipeline:</p>
+<h3>۳. تشخیص شیء با کلاس‌های Auto</h3>
+<p>API کلاس‌های <code>Auto*</code> مراحل اصلی پنهان‌شده در پایپ‌لاین را آشکار می‌کند:</p>
 <ol>
-<li>Preprocess the image.</li>
-<li>Run the model.</li>
-<li>Convert model outputs into bounding boxes in the original image coordinates.</li>
+<li>پیش‌پردازش تصویر.</li>
+<li>اجرای مدل.</li>
+<li>تبدیل خروجی مدل به کادرهای محدودکننده در مختصات تصویر اصلی.</li>
 </ol>
 <pre><code class="language-python">import torch
 from transformers import (
@@ -1294,10 +992,10 @@ results = processor.post_process_object_detection(
 
 print(results.keys())
 </code></pre>
-<p><strong>Example output:</strong></p>
+<p><strong>خروجی نمونه:</strong></p>
 <pre><code class="language-text">dict_keys(['scores', 'labels', 'boxes'])
 </code></pre>
-<p>Convert the results to the same format used by the pipeline visualization function:</p>
+<p>نتایج را به همان قالبی تبدیل کنید که تابع مصورسازی پایپ‌لاین استفاده می‌کند:</p>
 <pre><code class="language-python">id2label = model.config.id2label
 
 auto_predictions = []
@@ -1325,18 +1023,18 @@ plt.imshow(visualized)
 plt.axis("off")
 plt.show()
 </code></pre>
-<p><strong>Expected output:</strong> the same type of annotated image as in Section 2.</p>
-<p>Key concepts:</p>
+<p><strong>خروجی مورد انتظار:</strong> همان نوع تصویر حاشیه‌نویسی‌شده در بخش ۲.</p>
+<p>مفاهیم کلیدی:</p>
 <ul>
-<li><code>AutoImageProcessor</code>: resizes and normalizes the image according to the selected checkpoint.</li>
-<li><code>AutoModelForObjectDetection</code>: returns raw detection outputs.</li>
-<li><code>post_process_object_detection()</code>: converts raw outputs into scores, class IDs, and bounding boxes at the requested image size.</li>
-<li><code>id2label</code>: maps class IDs to readable class names.</li>
+<li><code>AutoImageProcessor</code>: تصویر را مطابق Checkpoint انتخاب‌شده تغییر اندازه داده و نرمال‌سازی می‌کند.</li>
+<li><code>AutoModelForObjectDetection</code>: خروجی‌های خام تشخیص را برمی‌گرداند.</li>
+<li><code>post_process_object_detection()</code>: خروجی‌های خام را به امتیازها، شناسه‌های کلاس و کادرهای محدودکننده در اندازهٔ تصویر خواسته‌شده تبدیل می‌کند.</li>
+<li><code>id2label</code>: شناسه‌های کلاس را به نام‌های خوانا نگاشت می‌کند.</li>
 </ul>
 <hr/>
-<h3>4. Zero-shot object detection (open-vocabulary detection)</h3>
-<p>Traditional object detectors recognize classes defined by their training dataset. Zero-shot object detection allows us to provide candidate object names at inference time.</p>
-<p>The OWL-ViT model is one example of an open-vocabulary object detector.</p>
+<h3>۴. تشخیص شیء صفر-shot (تشخیص بازواژگان)</h3>
+<p>تشخیص‌دهنده‌های سنتی شیء فقط کلاس‌های تعریف‌شده در مجموعه‌دادهٔ آموزش خود را می‌شناسند. تشخیص شیء صفر-shot به ما اجازه می‌دهد نام اشیای نامزد را در زمان استنتاج ارائه کنیم.</p>
+<p>مدل OWL-ViT یک نمونه از تشخیص‌دهندهٔ شیء بازواژگان است.</p>
 <pre><code class="language-python">from transformers import pipeline
 
 zero_shot_detector = pipeline(
@@ -1355,7 +1053,7 @@ zero_shot_predictions = zero_shot_detector(
 
 print(zero_shot_predictions[:3])
 </code></pre>
-<p><strong>Example output (illustrative):</strong></p>
+<p><strong>خروجی نمونه (نمایشی):</strong></p>
 <pre><code class="language-python">[
     {
         'score': 0.92,
@@ -1364,7 +1062,7 @@ print(zero_shot_predictions[:3])
     }
 ]
 </code></pre>
-<p>Visualize the result using the same helper:</p>
+<p>نتیجه را با همان تابع کمکی مصورسازی کنید:</p>
 <pre><code class="language-python">visualized = draw_detections(
     image,
     zero_shot_predictions,
@@ -1376,56 +1074,58 @@ plt.imshow(visualized)
 plt.axis("off")
 plt.show()
 </code></pre>
-<p><strong>Expected output:</strong> bounding boxes for objects matching the supplied candidate labels.</p>
-<p><strong>Important notes:</strong></p>
+<p><strong>خروجی مورد انتظار:</strong> کادرهای محدودکننده برای اشیایی که با برچسب‌های نامزد داده‌شده مطابقت دارند.</p>
+<p><strong>نکات مهم:</strong></p>
 <ul>
-<li>Candidate labels are provided at inference time; no task-specific fine-tuning is required for this demonstration.</li>
-<li>The model can only detect objects that it recognizes from the supplied text descriptions.</li>
-<li>Try different candidate labels and compare the results.</li>
-<li>A low threshold can produce more detections, including false positives.</li>
+<li>برچسب‌های نامزد در زمان استنتاج داده می‌شوند؛ برای این نمایش به ریزتنظیم مخصوص وظیفه نیاز نیست.</li>
+<li>مدل فقط می‌تواند اشیایی را تشخیص دهد که از توصیف‌های متنی داده‌شده می‌شناسد.</li>
+<li>برچسب‌های نامزد متفاوتی را امتحان کنید و نتایج را مقایسه کنید.</li>
+<li>آستانهٔ پایین می‌تواند تشخیص‌های بیشتری از جمله مثبت‌های کاذب ایجاد کند.</li>
 </ul>
 <hr/>
-<h3>5. Useful notes</h3>
+<h3>۵. نکات مفید</h3>
 <ul>
-<li><strong>Detection vs. classification:</strong> classification assigns a label to an entire image; object detection predicts labels and locations for individual objects.</li>
-<li><strong>Bounding-box format:</strong> the pipeline returns <code>xmin</code>, <code>ymin</code>, <code>xmax</code>, and <code>ymax</code>. The Auto post-processing output uses boxes in <code>(x_min, y_min, x_max, y_max)</code> format.</li>
-<li><strong>Coordinate order:</strong> <code>target_sizes</code> expects <code>(height, width)</code>, not <code>(width, height)</code>.</li>
-<li><strong>Confidence threshold:</strong> increasing the threshold usually reduces the number of detections; decreasing it may introduce more false positives.</li>
-<li><strong>NMS:</strong> DETR uses set-based predictions and does not require the usual Non-Maximum Suppression (NMS) post-processing. Other detector architectures may use different post-processing; follow the selected model's documentation rather than applying NMS automatically.</li>
-<li><strong>Image processor backend:</strong> in Transformers v5, the image processor uses a backend-based API. The default is generally the torchvision backend when available; it can be selected explicitly with <code>backend="torchvision"</code> or <code>backend="pil"</code> where supported.</li>
-<li><strong>GPU inference:</strong> use <code>device=0</code> for the first CUDA GPU. Omit the argument or use <code>device=-1</code> for CPU execution.</li>
-<li><strong>Model selection:</strong> always check the model card for supported classes, limitations, and intended use.</li>
+<li><strong>تشخیص در برابر طبقه‌بندی:</strong> طبقه‌بندی به کل تصویر یک برچسب می‌دهد؛ تشخیص شیء برچسب و مکان هر شیء را به‌طور جداگانه پیش‌بینی می‌کند.</li>
+<li><strong>قالب کادر محدودکننده:</strong> پایپ‌لاین <code>xmin</code>، <code>ymin</code>، <code>xmax</code> و <code>ymax</code> را برمی‌گرداند. خروجی پس‌پردازش Auto از قالب <code>(x_min, y_min, x_max, y_max)</code> استفاده می‌کند.</li>
+<li><strong>ترتیب مختصات:</strong> <code>target_sizes</code> انتظار <code>(height, width)</code> دارد، نه <code>(width, height)</code>.</li>
+<li><strong>آستانهٔ اطمینان:</strong> افزایش آستانه معمولاً تعداد تشخیص‌ها را کم می‌کند؛ کاهش آن ممکن است مثبت‌های کاذب بیشتری ایجاد کند.</li>
+<li><strong>NMS:</strong> DETR از پیش‌بینی‌های مجموعه‌ای استفاده می‌کند و به پس‌پردازش معمول سرکوب غیربیشینه (NMS) نیاز ندارد. سایر معماری‌های تشخیص‌دهنده ممکن است پس‌پردازش متفاوتی داشته باشند؛ طبق مستندات مدل انتخاب‌شده عمل کنید نه اینکه خودکار NMS اعمال کنید.</li>
+<li><strong>بک‌اند پردازش‌گر تصویر:</strong> در Transformers v5 پردازش‌گر تصویر از API مبتنی بر بک‌اند استفاده می‌کند. پیش‌فرض معمولاً بک‌اند torchvision است در صورت در دسترس بودن؛ در صورت پشتیبانی می‌توان با <code>backend="torchvision"</code> یا <code>backend="pil"</code> آن را صریح انتخاب کرد.</li>
+<li><strong>استنتاج GPU:</strong> برای اولین GPU با CUDA از <code>device=0</code> استفاده کنید. برای اجرای CPU این آرگومان را حذف کنید یا از <code>device=-1</code> استفاده کنید.</li>
+<li><strong>انتخاب مدل:</strong> همیشه کارت مدل را برای کلاس‌های پشتیبانی‌شده، محدودیت‌ها و کاربرد موردنظر بررسی کنید.</li>
 </ul>
 <hr/>
-<h3>6. Suggested exercises</h3>
+<h3>۶. تمرین‌های پیشنهادی</h3>
 <ol>
-<li>Run DETR on two different images and compare the detected objects.</li>
-<li>Change the confidence threshold (for example, 0.3, 0.5, and 0.8). Observe how the number of detections changes.</li>
-<li>Compare the output of <code>pipeline()</code> with the output obtained using <code>AutoImageProcessor</code> and <code>AutoModelForObjectDetection</code>.</li>
-<li>Use OWL-ViT with different candidate labels and compare the detections.</li>
-<li>Discuss why a detector may miss a small, occluded, or unfamiliar object.</li>
+<li>DETR را روی دو تصویر متفاوت اجرا کنید و اشیای تشخیص‌داده‌شده را مقایسه کنید.</li>
+<li>آستانهٔ اطمینان را تغییر دهید (مثلاً ۰٫۳، ۰٫۵ و ۰٫۸) و تغییر تعداد تشخیص‌ها را ببینید.</li>
+<li>خروجی <code>pipeline()</code> را با خروجی به‌دست‌آمده از <code>AutoImageProcessor</code> و <code>AutoModelForObjectDetection</code> مقایسه کنید.</li>
+<li>از OWL-ViT با برچسب‌های نامزد مختلف استفاده کنید و تشخیص‌ها را مقایسه کنید.</li>
+<li>بحث کنید چرا یک تشخیص‌دهنده ممکن است شیء کوچک، پنهان‌شده یا ناآشنا را از دست بدهد.</li>
 </ol>
-<h3>References</h3>
+<h3>منابع</h3>
 <ul>
-<li><a href="https://huggingface.co/docs/transformers">Hugging Face Transformers documentation</a></li>
-<li><a href="https://huggingface.co/docs/transformers/main_classes/pipelines#transformers.ObjectDetectionPipeline">Object detection pipeline</a></li>
-<li><a href="https://huggingface.co/docs/transformers/model_doc/detr">DETR model documentation</a></li>
-<li><a href="https://huggingface.co/docs/transformers/tasks/zero_shot_object_detection">Zero-shot object detection guide</a></li>
-<li><a href="https://github.com/huggingface/transformers/blob/main/MIGRATION_GUIDE_V5.md">Transformers v5 migration guide</a></li>
+<li><a href="https://huggingface.co/docs/transformers">مستندات Hugging Face Transformers</a></li>
+<li><a href="https://huggingface.co/docs/transformers/main_classes/pipelines#transformers.ObjectDetectionPipeline">پایپ‌لاین تشخیص شیء</a></li>
+<li><a href="https://huggingface.co/docs/transformers/model_doc/detr">مستندات مدل DETR</a></li>
+<li><a href="https://huggingface.co/docs/transformers/tasks/zero_shot_object_detection">راهنمای تشخیص شیء صفر-shot</a></li>
+<li><a href="https://github.com/huggingface/transformers/blob/main/MIGRATION_GUIDE_V5.md">راهنمای مهاجرت به Transformers v5</a></li>
 </ul></div>
 </section></div>
 <div class="panel" id="p12" role="tabpanel"><section>
-<h2>Fine-tuning</h2>
-<div class="dl-doc"><p>This lesson demonstrates how to adapt pretrained Transformers models to classification datasets using the Hugging Face <code>Trainer</code> API.</p>
-<p>We will fine-tune:
-- <strong>DistilBERT</strong> for text classification using AG News (4 classes).
-- <strong>ViT</strong> for image classification using Beans (3 classes).</p>
-<p>The examples use the PyTorch backend and the current Transformers v5 API.</p>
-<h3>1. Installation and environment</h3>
-<p>Install PyTorch for your operating system and hardware using the official PyTorch instructions. Then install the Hugging Face libraries:</p>
+<h2>ریزتنظیم مدل‌ها</h2>
+<div class="dl-doc"><p>این درس نشان می‌دهد چگونه مدل‌های از پیش آموزش‌دیدهٔ Transformers را با API کلاس <code>Trainer</code> در Hugging Face برای مجموعه‌داده‌های طبقه‌بندی تطبیق دهیم.</p>
+<p>دو مدل را ریزتنظیم می‌کنیم:</p>
+<ul>
+<li><strong>DistilBERT</strong> برای طبقه‌بندی متن روی مجموعه‌دادهٔ AG News (۴ کلاس).</li>
+<li><strong>ViT</strong> برای طبقه‌بندی تصویر روی مجموعه‌دادهٔ Beans (۳ کلاس).</li>
+</ul>
+<p>مثال‌ها از بک‌اند PyTorch و API فعلی Transformers v5 استفاده می‌کنند.</p>
+<h3>۱. نصب و محیط</h3>
+<p>PyTorch را متناسب با سیستم‌عامل و سخت‌افزار خود طبق دستورالعمل رسمی PyTorch نصب کنید. سپس کتابخانه‌های Hugging Face را نصب کنید:</p>
 <pre><code class="language-bash">pip install -U transformers datasets accelerate evaluate scikit-learn pillow torchvision
 </code></pre>
-<p>Check the environment:</p>
+<p>محیط را بررسی کنید:</p>
 <pre><code class="language-python">import torch
 import transformers
 import datasets
@@ -1436,19 +1136,19 @@ print("PyTorch:", torch.__version__)
 print("CUDA available:", torch.cuda.is_available())
 </code></pre>
 <blockquote>
-<p><strong>Version note:</strong> This lesson targets the Transformers v5 API (v5.25.1, 3 December 2026). In v5, use <code>eval_strategy</code> in <code>TrainingArguments</code> and <code>processing_class</code> in <code>Trainer</code>. Older examples may use <code>evaluation_strategy</code> and <code>tokenizer</code>.</p>
+<p><strong>نکتهٔ نسخه:</strong> این درس بر API نسخهٔ v5 کتابخانهٔ Transformers متمرکز است (v5.25.1، ۳ دسامبر ۲۰۲۶). در نسخهٔ v5، در <code>TrainingArguments</code> از <code>eval_strategy</code> و در <code>Trainer</code> از <code>processing_class</code> استفاده کنید. مثال‌های قدیمی‌تر ممکن است از <code>evaluation_strategy</code> و <code>tokenizer</code> استفاده کنند.</p>
 </blockquote>
 <hr/>
-<h3>2. Fine-tuning a text classifier</h3>
-<p>We use the <strong>AG News</strong> dataset, which contains news articles from four categories: World, Sports, Business, and Sci/Tech.</p>
-<h4>2.1 Load and prepare the dataset</h4>
+<h3>۲. ریزتنظیم طبقه‌بند متن</h3>
+<p>از مجموعه‌دادهٔ <strong>AG News</strong> استفاده می‌کنیم که مقاله‌های خبری را در چهار دستهٔ World، Sports، Business و Sci/Tech دارد.</p>
+<h4>۲.۱ بارگذاری و آماده‌سازی مجموعه‌داده</h4>
 <pre><code class="language-python">from datasets import load_dataset
 
 dataset = load_dataset("ag_news")
 print(dataset)
 print(dataset["train"].features)
 </code></pre>
-<p><strong>Expected dataset structure (simplified):</strong></p>
+<p><strong>ساختار مورد انتظار مجموعه‌داده (ساده‌شده):</strong></p>
 <pre><code class="language-text">DatasetDict({
     train: Dataset(...),
     test: Dataset(...)
@@ -1456,7 +1156,7 @@ print(dataset["train"].features)
 
 {'text': Value('string'), 'label': ClassLabel(...)}
 </code></pre>
-<p>Create a validation split from the training data. Keep the original test split separate for the final evaluation.</p>
+<p>از دادهٔ آموزش یک تقسیم اعتبارسنجی بسازید. تقسیم آزمون اصلی را برای ارزیابی نهایی جدا نگه دارید.</p>
 <pre><code class="language-python">split = dataset["train"].train_test_split(test_size=0.1, seed=42)
 
 train_data = split["train"]
@@ -1469,10 +1169,10 @@ label2id = {name: i for i, name in id2label.items()}
 
 print(label_names)
 </code></pre>
-<p><strong>Expected output:</strong></p>
+<p><strong>خروجی مورد انتظار:</strong></p>
 <pre><code class="language-text">['World', 'Sports', 'Business', 'Sci/Tech']
 </code></pre>
-<h4>2.2 Tokenization</h4>
+<h4>۲.۲ توکن‌سازی</h4>
 <pre><code class="language-python">from transformers import AutoTokenizer
 
 checkpoint = "distilbert/distilbert-base-uncased"
@@ -1490,11 +1190,11 @@ val_data = val_data.map(tokenize, batched=True, remove_columns=["text"])
 test_data = test_data.map(tokenize, batched=True, remove_columns=["text"])
 </code></pre>
 <ul>
-<li>The tokenizer converts text into <code>input_ids</code> and <code>attention_mask</code>.</li>
-<li><code>truncation=True</code> limits long inputs.</li>
-<li><code>DataCollatorWithPadding</code> will dynamically pad each batch.</li>
+<li>توکنایزر متن را به <code>input_ids</code> و <code>attention_mask</code> تبدیل می‌کند.</li>
+<li><code>truncation=True</code> ورودی‌های طولانی را محدود می‌کند.</li>
+<li><code>DataCollatorWithPadding</code> هر دسته را به‌صورت پویا پر (Pad) می‌کند.</li>
 </ul>
-<h4>2.3 Load the pretrained model</h4>
+<h4>۲.۳ بارگذاری مدل از پیش آموزش‌دیده</h4>
 <pre><code class="language-python">from transformers import AutoModelForSequenceClassification
 
 model = AutoModelForSequenceClassification.from_pretrained(
@@ -1504,8 +1204,8 @@ model = AutoModelForSequenceClassification.from_pretrained(
     label2id=label2id,
 )
 </code></pre>
-<p>A warning that the classification head has newly initialized weights is expected: DistilBERT's pretrained language model is being adapted to a new four-class task.</p>
-<h4>2.4 Metrics and data collator</h4>
+<p>هشدار دربارهٔ وزن‌های تازه‌مقداردهی‌شدهٔ سر طبقه‌بندی طبیعی است: مدل زبانی از پیش آموزش‌دیدهٔ DistilBERT برای وظیفهٔ جدید چهارکلاسه تطبیق داده می‌شود.</p>
+<h4>۲.۴ متریک‌ها و جمع‌کنندهٔ داده (Data Collator)</h4>
 <pre><code class="language-python">import numpy as np
 from sklearn.metrics import accuracy_score, f1_score
 from transformers import DataCollatorWithPadding
@@ -1522,10 +1222,10 @@ def compute_metrics(eval_pred):
     }
 </code></pre>
 <ul>
-<li><strong>Accuracy:</strong> fraction of correctly classified examples.</li>
-<li><strong>Macro F1:</strong> computes F1 for each class and averages them equally.</li>
+<li><strong>دقت (Accuracy):</strong> کسر نمونه‌های درست طبقه‌بندی‌شده.</li>
+<li><strong>Macro F1:</strong> F1 هر کلاس را محاسبه و سپس به‌طور مساوی میانگین می‌گیرد؛ برای مجموعه‌داده‌های نامتوازن مفید است.</li>
 </ul>
-<h4>2.5 Configure and run training</h4>
+<h4>۲.۵ پیکربندی و اجرای آموزش</h4>
 <pre><code class="language-python">import torch
 from transformers import TrainingArguments, Trainer
 
@@ -1563,23 +1263,23 @@ trainer = Trainer(
 
 trainer.train()
 </code></pre>
-<p><strong>Example training output (illustrative):</strong></p>
+<p><strong>خروجی نمونهٔ آموزش (نمایشی):</strong></p>
 <pre><code class="language-text">Epoch    Training Loss    Validation Loss    Accuracy    F1 Macro
 1.0      ...              ...                ...         ...
 2.0      ...              ...                ...         ...
 </code></pre>
-<p>Evaluate on the validation split during model development, then use the untouched test split for the final result:</p>
+<p>در زمان توسعهٔ مدل روی بخش اعتبارسنجی ارزیابی کنید و برای نتیجهٔ نهایی از تقسیم آزمون دست‌نخورده استفاده کنید:</p>
 <pre><code class="language-python">print(trainer.evaluate(test_data))
 </code></pre>
-<p><strong>Example output (illustrative):</strong></p>
+<p><strong>خروجی نمونه (نمایشی):</strong></p>
 <pre><code class="language-python">{
     'eval_loss': 0.20,
     'eval_accuracy': 0.94,
     'eval_f1_macro': 0.94
 }
 </code></pre>
-<p>Actual metrics depend on training duration, hardware, random seed, and library versions.</p>
-<h4>2.6 Use and save the fine-tuned model</h4>
+<p>متریک‌های واقعی به مدت آموزش، سخت‌افزار، Seed تصادفی و نسخه‌های کتابخانه‌ها بستگی دارند.</p>
+<h4>۲.۶ استفاده و ذخیرهٔ مدل ریزتنظیم‌شده</h4>
 <pre><code class="language-python">from transformers import pipeline
 
 text_classifier = pipeline(
@@ -1590,14 +1290,14 @@ text_classifier = pipeline(
 
 print(text_classifier("The government announced a new economic policy."))
 </code></pre>
-<p><strong>Example output (illustrative):</strong></p>
+<p><strong>خروجی نمونه (نمایشی):</strong></p>
 <pre><code class="language-python">[{'label': 'World', 'score': 0.98}]
 </code></pre>
-<p>Save the model and tokenizer:</p>
+<p>مدل و توکنایزر را ذخیره کنید:</p>
 <pre><code class="language-python">trainer.save_model("agnews-distilbert-final")
 tokenizer.save_pretrained("agnews-distilbert-final")
 </code></pre>
-<p>Reload later:</p>
+<p>بعداً بارگذاری کنید:</p>
 <pre><code class="language-python">text_classifier = pipeline(
     "text-classification",
     model="agnews-distilbert-final",
@@ -1606,23 +1306,23 @@ tokenizer.save_pretrained("agnews-distilbert-final")
 print(text_classifier("A new team won the national championship."))
 </code></pre>
 <hr/>
-<h3>3. Fine-tuning an image classifier</h3>
-<p>We use the <strong>Beans</strong> dataset, a small image dataset containing three categories of bean leaf conditions.</p>
-<h4>3.1 Load the dataset and inspect labels</h4>
+<h3>۳. ریزتنظیم طبقه‌بند تصویر</h3>
+<p>از مجموعه‌دادهٔ <strong>Beans</strong> استفاده می‌کنیم؛ یک مجموعه‌دادهٔ کوچک تصویری شامل سه دسته از وضعیت برگ لوبیا.</p>
+<h4>۳.۱ بارگذاری مجموعه‌داده و بررسی برچسب‌ها</h4>
 <pre><code class="language-python">from datasets import load_dataset
 
 beans = load_dataset("beans")
 print(beans)
 print(beans["train"].features)
 </code></pre>
-<p><strong>Expected structure (simplified):</strong></p>
+<p><strong>ساختار مورد انتظار (ساده‌شده):</strong></p>
 <pre><code class="language-text">DatasetDict({
     train: Dataset(...),
     validation: Dataset(...),
     test: Dataset(...)
 })
 </code></pre>
-<p>Get the class names and create label mappings:</p>
+<p>نام کلاس‌ها را بگیرید و نگاشت برچسب‌ها را بسازید:</p>
 <pre><code class="language-python">label_names = beans["train"].features["labels"].names
 
 id2label = {i: name for i, name in enumerate(label_names)}
@@ -1630,7 +1330,7 @@ label2id = {name: i for i, name in enumerate(label_names)}
 
 print(label_names)
 </code></pre>
-<h4>3.2 Load the image processor and preprocess images</h4>
+<h4>۳.۲ بارگذاری پردازش‌گر تصویر و پیش‌پردازش تصاویر</h4>
 <pre><code class="language-python">from transformers import AutoImageProcessor
 
 checkpoint = "google/vit-base-patch16-224"
@@ -1647,8 +1347,8 @@ train_data = beans["train"].with_transform(transform)
 val_data = beans["validation"].with_transform(transform)
 test_data = beans["test"].with_transform(transform)
 </code></pre>
-<p>The image processor handles resizing, rescaling, and normalization according to the pretrained model's requirements.</p>
-<h4>3.3 Load the pretrained ViT model</h4>
+<p>پردازش‌گر تصویر تغییر اندازه، مقیاس‌بندی و نرمال‌سازی را متناسب با نیاز مدل از پیش آموزش‌دیده انجام می‌دهد.</p>
+<h4>۳.۳ بارگذاری مدل ViT از پیش آموزش‌دیده</h4>
 <pre><code class="language-python">from transformers import AutoModelForImageClassification
 
 model = AutoModelForImageClassification.from_pretrained(
@@ -1659,8 +1359,8 @@ model = AutoModelForImageClassification.from_pretrained(
     ignore_mismatched_sizes=True,
 )
 </code></pre>
-<p><code>ignore_mismatched_sizes=True</code> allows the ImageNet classification head to be replaced with a new head for the three Beans classes. The new classification head is initialized for the target task.</p>
-<h4>3.4 Define the collator and metrics</h4>
+<p><code>ignore_mismatched_sizes=True</code> اجازه می‌دهد سر طبقه‌بندی ImageNet با سر جدیدی برای سه کلاس Beans جایگزین شود. سر طبقه‌بندی جدید برای وظیفهٔ هدف مقداردهی اولیه می‌شود.</p>
+<h4>۳.۴ تعریف جمع‌کننده و متریک‌ها</h4>
 <pre><code class="language-python">import torch
 import numpy as np
 from sklearn.metrics import accuracy_score
@@ -1675,8 +1375,8 @@ def compute_metrics(eval_pred):
     predictions = np.argmax(logits, axis=-1)
     return {"accuracy": accuracy_score(labels, predictions)}
 </code></pre>
-<p>The custom collator stacks image tensors into a batch and collects their labels.</p>
-<h4>3.5 Configure and run training</h4>
+<p>جمع‌کنندهٔ سفارشی تنسورهای تصویر را در یک دسته روی هم می‌چیند و برچسب‌هایشان را جمع می‌کند.</p>
+<h4>۳.۵ پیکربندی و اجرای آموزش</h4>
 <pre><code class="language-python">from transformers import TrainingArguments, Trainer
 
 use_cuda = torch.cuda.is_available()
@@ -1713,18 +1413,18 @@ trainer = Trainer(
 
 trainer.train()
 </code></pre>
-<p><strong>Important:</strong> <code>remove_unused_columns=False</code> is needed here because the image column must remain available to the dataset transform so that it can create <code>pixel_values</code>.</p>
-<p>Evaluate on the held-out test split:</p>
+<p><strong>مهم:</strong> <code>remove_unused_columns=False</code> اینجا لازم است، چون ستون تصویر باید برای تبدیل مجموعه‌داده در دسترس بماند تا بتواند <code>pixel_values</code> بسازد.</p>
+<p>روی تقسیم آزمون کنارگذاشته‌شده ارزیابی کنید:</p>
 <pre><code class="language-python">print(trainer.evaluate(test_data))
 </code></pre>
-<p><strong>Example output (illustrative):</strong></p>
+<p><strong>خروجی نمونه (نمایشی):</strong></p>
 <pre><code class="language-python">{
     'eval_loss': 0.35,
     'eval_accuracy': 0.90
 }
 </code></pre>
-<p>Actual results depend on the run and hardware.</p>
-<h4>3.6 Inference with the fine-tuned image model</h4>
+<p>نتایج واقعی به اجرا و سخت‌افزار بستگی دارند.</p>
+<h4>۳.۶ استنتاج با مدل تصویری ریزتنظیم‌شده</h4>
 <pre><code class="language-python">from transformers import pipeline
 from PIL import Image
 
@@ -1738,18 +1438,18 @@ image_classifier = pipeline(
 
 print(image_classifier(image, top_k=3))
 </code></pre>
-<p><strong>Example output (illustrative):</strong></p>
+<p><strong>خروجی نمونه (نمایشی):</strong></p>
 <pre><code class="language-python">[
     {'label': 'healthy', 'score': 0.95},
     {'label': 'angular_leaf_spot', 'score': 0.03},
     {'label': 'bean_rust', 'score': 0.02}
 ]
 </code></pre>
-<p>Save the model and image processor:</p>
+<p>مدل و پردازش‌گر تصویر را ذخیره کنید:</p>
 <pre><code class="language-python">trainer.save_model("beans-vit-final")
 image_processor.save_pretrained("beans-vit-final")
 </code></pre>
-<p>Reload:</p>
+<p>بارگذاری مجدد:</p>
 <pre><code class="language-python">image_classifier = pipeline(
     "image-classification",
     model="beans-vit-final",
@@ -1758,9 +1458,9 @@ image_processor.save_pretrained("beans-vit-final")
 print(image_classifier(image, top_k=3))
 </code></pre>
 <hr/>
-<h3>4. Speed and memory tips for fine-tuning</h3>
-<h4>4.1 Mixed precision: FP16 and BF16</h4>
-<p>Mixed precision can reduce GPU memory use and improve training speed when supported.</p>
+<h3>۴. نکات سرعت و حافظه برای ریزتنظیم</h3>
+<h4>۴.۱ دقت ترکیبی: FP16 و BF16</h4>
+<p>دقت ترکیبی می‌تواند در صورت پشتیبانی، مصرف حافظهٔ GPU را کاهش دهد و سرعت آموزش را بهتر کند.</p>
 <pre><code class="language-python">use_cuda = torch.cuda.is_available()
 use_bf16 = use_cuda and torch.cuda.is_bf16_supported()
 
@@ -1770,65 +1470,65 @@ training_args = TrainingArguments(
     bf16=use_bf16,
 )
 </code></pre>
-<p>Use one precision mode at a time. BF16 is generally preferable when the hardware supports it; otherwise FP16 may be used on a compatible GPU.</p>
-<h4>4.2 Gradient accumulation</h4>
-<p>If the desired batch does not fit in GPU memory, accumulate gradients over multiple smaller batches.</p>
+<p>در هر زمان فقط از یک حالت دقت استفاده کنید. BF16 معمولاً وقتی سخت‌افزار پشتیبانی می‌کند ترجیح داده می‌شود؛ در غیر این صورت می‌توان روی GPU سازگار از FP16 استفاده کرد.</p>
+<h4>۴.۲ انباشت گرادیان</h4>
+<p>اگر اندازهٔ دستهٔ موردنظر در حافظهٔ GPU جا نمی‌شود، گرادیان‌ها را روی چند دستهٔ کوچک‌تر انباشت کنید.</p>
 <pre><code class="language-python">TrainingArguments(
     output_dir="outputs",
     per_device_train_batch_size=4,
     gradient_accumulation_steps=4,
 )
 </code></pre>
-<p>The effective batch size is:</p>
-<p><code>4 × 4 = 16</code> examples per device (for one device).</p>
-<p>Gradient accumulation reduces the memory needed for each micro-batch, but it does not make each individual forward/backward pass smaller than its micro-batch.</p>
-<h4>4.3 Gradient checkpointing</h4>
-<p>Gradient checkpointing saves memory by recomputing some activations during the backward pass. It can make training slower.</p>
+<p>اندازهٔ دستهٔ مؤثر برابر است با:</p>
+<p><code>4 × 4 = 16</code> نمونه در هر دستگاه (برای یک دستگاه).</p>
+<p>انباشت گرادیان حافظهٔ لازم برای هر ریزمجموعه (Micro-Batch) را کم می‌کند، اما هر گذر رو به جلو/عقب را کوچک‌تر از ریزمجموعه‌اش نمی‌کند.</p>
+<h4>۴.۳ پست‌بازرسی گرادیان (Gradient Checkpointing)</h4>
+<p>پست‌بازرسی گرادیان با محاسبهٔ مجدد برخی فعال‌سازی‌ها در گذر عقب، حافظه را ذخیره می‌کند. می‌تواند آموزش را کندتر کند.</p>
 <pre><code class="language-python">TrainingArguments(
     output_dir="outputs",
     gradient_checkpointing=True,
 )
 </code></pre>
-<p>Use it when memory is a limiting factor.</p>
-<h4>4.4 LoRA and PEFT (optional)</h4>
-<p>Full fine-tuning updates all trainable model parameters. <strong>LoRA</strong> instead trains a smaller set of adapter parameters, reducing the number of trainable parameters and often lowering memory requirements.</p>
-<p>Install PEFT:</p>
+<p>وقتی حافظه عامل محدودکننده است از آن استفاده کنید.</p>
+<h4>۴.۴ LoRA و PEFT (اختیاری)</h4>
+<p>ریزتنظیم کامل همهٔ پارامترهای قابل‌آموزش مدل را به‌روز می‌کند. <strong>LoRA</strong> به‌جای آن مجموعهٔ کوچک‌تری از پارامترهای آداپتور را آموزش می‌دهد؛ این کار تعداد پارامترهای قابل‌آموزش را کم می‌کند و اغلب نیاز حافظه را نیز کاهش می‌دهد.</p>
+<p>PEFT را نصب کنید:</p>
 <pre><code class="language-bash">pip install -U peft
 </code></pre>
-<p>A LoRA configuration is architecture-dependent: the <code>target_modules</code> must match the layer names in the selected model. For a first classification lesson, full fine-tuning with <code>Trainer</code> is simpler; introduce LoRA as an extension after students understand the basic workflow.</p>
+<p>پیکربندی LoRA به معماری بستگی دارد: <code>target_modules</code> باید با نام لایه‌ها در مدل انتخاب‌شده مطابقت داشته باشد. برای اولین درس طبقه‌بندی، ریزتنظیم کامل با <code>Trainer</code> ساده‌تر است؛ LoRA را به‌عنوان توسعه‌ای پس از درک جریان کار پایه معرفی کنید.</p>
 <hr/>
-<h3>5. Important fine-tuning concepts</h3>
+<h3>۵. مفاهیم مهم ریزتنظیم</h3>
 <ul>
-<li><strong>Learning rate:</strong> controls the size of parameter updates. Fine-tuning commonly uses a smaller learning rate than training a model from scratch.</li>
-<li><strong>Epoch:</strong> one complete pass through the training dataset.</li>
-<li><strong>Batch size:</strong> number of examples processed before an optimizer update (with gradient accumulation, several micro-batches contribute to one update).</li>
-<li><strong>Validation set:</strong> used during development to compare checkpoints and tune hyperparameters.</li>
-<li><strong>Test set:</strong> kept separate and used for final evaluation; do not repeatedly tune against it.</li>
-<li><strong>Overfitting:</strong> training performance improves while validation performance stops improving or gets worse.</li>
-<li><strong>Checkpointing:</strong> saves model states during training so the best or latest checkpoint can be recovered.</li>
-<li><strong><code>load_best_model_at_end=True</code>:</strong> reloads the best checkpoint according to <code>metric_for_best_model</code>; evaluation and save strategies must be compatible.</li>
-<li><strong>Label mappings:</strong> <code>id2label</code> and <code>label2id</code> make model outputs interpretable.</li>
-<li><strong>New classification head:</strong> when adapting a base checkpoint to a different number of classes, the task-specific classification head is usually newly initialized and must be learned during fine-tuning.</li>
+<li><strong>نرخ یادگیری:</strong> اندازهٔ به‌روزرسانی پارامترها را کنترل می‌کند. در ریزتنظیم معمولاً از نرخ یادگیری کوچک‌تری نسبت به آموزش از صفر استفاده می‌شود.</li>
+<li><strong>Epoch:</strong> یک گذر کامل روی مجموعه‌دادهٔ آموزش.</li>
+<li><strong>اندازهٔ دسته:</strong> تعداد نمونه‌هایی که پیش از یک به‌روزرسانی بهینه‌ساز پردازش می‌شوند (با انباشت گرادیان، چند ریزمجموعه در یک به‌روزرسانی مشارکت می‌کنند).</li>
+<li><strong>مجموعهٔ اعتبارسنجی:</strong> در زمان توسعه برای مقایسهٔ Checkpointها و تنظیم ابرپارامترها استفاده می‌شود.</li>
+<li><strong>مجموعهٔ آزمون:</strong> جدا نگه داشته می‌شود و برای ارزیابی نهایی به کار می‌رود؛ آن را مکرراً برای تنظیم مدل استفاده نکنید.</li>
+<li><strong>بیش‌برازش (Overfitting):</strong> عملکرد آموزش بهتر می‌شود اما عملکرد اعتبارسنجی متوقف می‌شود یا بدتر می‌شود.</li>
+<li><strong>ذخیرهٔ Checkpoint:</strong> وضعیت مدل را در حین آموزش ذخیره می‌کند تا بهترین یا آخرین Checkpoint قابل بازیابی باشد.</li>
+<li><strong><code>load_best_model_at_end=True</code>:</strong> بهترین Checkpoint را بر اساس <code>metric_for_best_model</code> دوباره بارگذاری می‌کند؛ استراتژی‌های ارزیابی و ذخیره باید سازگار باشند.</li>
+<li><strong>نگاشت برچسب‌ها:</strong> <code>id2label</code> و <code>label2id</code> خروجی مدل را قابل‌تفسیر می‌کنند.</li>
+<li><strong>سر طبقه‌بندی جدید:</strong> هنگام تطبیق یک Checkpoint پایه با تعداد کلاس متفاوت، سر طبقه‌بندی مخصوص وظیفه معمولاً تازه مقداردهی می‌شود و باید در حین ریزتنظیم آموزش ببیند.</li>
 </ul>
 <hr/>
-<h3>6. Suggested exercises</h3>
+<h3>۶. تمرین‌های پیشنهادی</h3>
 <ol>
-<li>Fine-tune DistilBERT on AG News with two different learning rates and compare validation macro F1.</li>
-<li>Change the maximum text length from 128 to 256 and compare training time and performance.</li>
-<li>Train ViT on Beans with two batch sizes and compare memory use and accuracy.</li>
-<li>Compare FP16 and BF16 when the GPU supports both.</li>
-<li>Try gradient accumulation and verify that the effective batch size changes as expected.</li>
-<li>Plot training and validation loss to identify possible overfitting.</li>
-<li>Compare full fine-tuning with a PEFT/LoRA approach as an optional advanced exercise.</li>
+<li>DistilBERT را روی AG News با دو نرخ یادگیری متفاوت ریزتنظیم کنید و Macro F1 اعتبارسنجی را مقایسه کنید.</li>
+<li>حداکثر طول متن را از ۱۲۸ به ۲۵۶ تغییر دهید و زمان آموزش و عملکرد را مقایسه کنید.</li>
+<li>ViT را روی Beans با دو اندازهٔ دسته آموزش دهید و مصرف حافظه و دقت را مقایسه کنید.</li>
+<li>وقتی GPU از هر دو پشتیبانی می‌کند، FP16 و BF16 را مقایسه کنید.</li>
+<li>انباشت گرادیان را امتحان کنید و بررسی کنید اندازهٔ دستهٔ مؤثر مطابق انتظار تغییر می‌کند.</li>
+<li>تلفات آموزش و اعتبارسنجی را رسم کنید تا بیش‌برازش احتمالی را تشخیص دهید.</li>
+<li>ریزتنظیم کامل را با رویکرد PEFT/LoRA به‌عنوان یک تمرین پیشرفتهٔ اختیاری مقایسه کنید.</li>
 </ol>
-<h3>References</h3>
+<h3>منابع</h3>
 <ul>
-<li><a href="https://huggingface.co/docs/transformers/training">Transformers fine-tuning guide</a></li>
-<li><a href="https://huggingface.co/docs/transformers/main_classes/trainer">Trainer API documentation</a></li>
-<li><a href="https://huggingface.co/docs/transformers/tasks/sequence_classification">Text classification task guide</a></li>
-<li><a href="https://huggingface.co/docs/transformers/tasks/image_classification">Image classification task guide</a></li>
-<li><a href="https://huggingface.co/docs/peft/index">PEFT documentation</a></li>
-<li><a href="https://github.com/huggingface/transformers/releases">Transformers releases</a></li>
+<li><a href="https://huggingface.co/docs/transformers/training">راهنمای ریزتنظیم Transformers</a></li>
+<li><a href="https://huggingface.co/docs/transformers/main_classes/trainer">مستندات API Trainer</a></li>
+<li><a href="https://huggingface.co/docs/transformers/tasks/sequence_classification">راهنمای وظیفهٔ طبقه‌بندی متن</a></li>
+<li><a href="https://huggingface.co/docs/transformers/tasks/image_classification">راهنمای وظیفهٔ طبقه‌بندی تصویر</a></li>
+<li><a href="https://huggingface.co/docs/peft/index">مستندات PEFT</a></li>
+<li><a href="https://github.com/huggingface/transformers/releases">نسخه‌های Transformers</a></li>
 </ul></div>
 </section></div>
 </div>

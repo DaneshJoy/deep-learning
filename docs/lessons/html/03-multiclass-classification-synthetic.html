@@ -8,13 +8,17 @@
 <div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="03-multiclass-classification-synthetic.ipynb"></code-link></p></div>
 <div class="tabs" role="tablist" aria-label="بخش‌های درس">
 <button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
-<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Data Preparation</button>
-<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Model Design</button>
-<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3- Training</button>
-<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">4- Evaluation</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">۱- آماده‌سازی داده</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">۲- طراحی مدل</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">۳- آموزش مدل</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">۴- ارزیابی</button>
 </div>
 <div class="panel active" id="p1" role="tabpanel"><section>
 <h2>معرفی و نگاه کلی</h2>
+<p>این جلسه طبقه‌بندی چنددسته‌ای (multiclass) را با سه کلاس مصنوعی A، B و C تمرین می‌کند. تفاوت اصلی با طبقه‌بندی دودویی در لایهٔ خروجی و تابع هزینه است: به‌جای یک نورون <code>sigmoid</code>، سه نورون با <code>softmax</code> داریم که توزیع احتمال روی سه کلاس تولید می‌کنند.</p>
+<div class="callout">
+<p><strong>مدل و الگوریتم:</strong> شبکهٔ MLP سه لایهٔ پنهان با <code>ReLU</code> و لایهٔ خروجی <code>softmax</code> دارد. <code>softmax</code> هر بردار امتیاز را به احتمالاتی تبدیل می‌کند که مجموعشان ۱ است. چون برچسب‌ها عدد صحیح ۰، ۱ و ۲ هستند، تابع هزینهٔ <code>sparse_categorical_crossentropy</code> به‌جای one-hot کردن برچسب‌ها استفاده می‌شود. در فریم‌ورک‌های دیگر ممکن است به این ترتیب نیاز باشد برچسب‌ها را one-hot کنیم، اما Keras این حالت را مستقیم پشتیبانی می‌کند.</p>
+</div>
 <pre><code>import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
@@ -27,8 +31,10 @@ from sklearn.metrics import classification_report, confusion_matrix, ConfusionMa
 from keras import layers, Sequential</code></pre>
 </section></div>
 <div class="panel" id="p2" role="tabpanel"><section>
-<h2>1- Data Preparation</h2>
-<h4>Create a Dataset</h4>
+<h2>۱- آماده‌سازی داده</h2>
+<p>با <code>make_blobs</code> سه خوشه در صفحهٔ دوبعدی می‌سازیم. داده به سه بخش آموزش، اعتبارسنجی و آزمون تقسیم می‌شود و سپس مقیاس‌بندی فقط روی آموزش برازش می‌شود. این مرحله برای جلوگیری از نشت اطلاعات و نیز همگرایی سریع‌تر بهینه‌ساز ضروری است.</p>
+<h4>ساخت مجموعه‌داده</h4>
+<p>هر نمونه دو ویژگی دارد و برچسب آن شمارهٔ خوشه است. چون مراکز خوشه‌ها از هم فاصله دارند، انتظار داریم یک شبکهٔ کوچک با دقت بالا مسئله را حل کند؛ اما همین ساختار ساده برای مرور مفاهیم چنددسته‌ای و ارزیابی کافی است.</p>
 <pre><code>N_CLASSES = 3
 CLASS_NAMES = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;]</code></pre>
 <pre><code>X_raw, y_raw = make_blobs(
@@ -58,12 +64,14 @@ plt.ylabel(&quot;Feature 2&quot;)
 plt.legend(fontsize=8, facecolor=&quot;#1a1d27&quot;, labelcolor=&quot;#e0e0e0&quot;)
 plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/03-multiclass-classification-synthetic/cell-09-out-01.png" alt="نمودار خروجی سلول 9" loading="lazy"><figcaption>نمودار خروجی سلول 9</figcaption></figure>
-<h4>Prepare data for training</h4>
+<h4>تقسیم داده برای آموزش</h4>
+<p>ابتدا ۳۰٪ داده برای مجموعهٔ موقت جدا می‌شود و سپس این بخش به‌طور مساوی بین اعتبارسنجی و آزمون تقسیم می‌شود؛ در نتیجه تقسیم نهایی ۷۰٪ آموزش، ۱۵٪ اعتبارسنجی و ۱۵٪ آزمون است. مجموعهٔ اعتبارسنجی برای انتخاب مدل و پایش آموزش و آزمون فقط برای برآورد نهایی استفاده می‌شود.</p>
 <pre><code>X_train, X_temp, y_train, y_temp = train_test_split(X_raw, y_raw, test_size=0.3)
 X_val, X_test, y_val, y_test = train_test_split(X_temp, y_temp, test_size=0.5)
 print(f&quot;\n• Train={len(X_train)}  Val={len(X_val)}  Test={len(X_test)}&quot;)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>• Train=4200  Val=900  Test=900</pre></div>
-<h4>Data scaling (normalization)</h4>
+<h4>مقیاس‌بندی داده</h4>
+<p>نکتهٔ کلیدی این بخش استفاده از <code>fit_transform</code> فقط روی <code>X_train</code> و سپس <code>transform</code> روی اعتبارسنجی و آزمون است. اگر مقیاس‌ساز را روی کل داده برازش کنیم، اطلاعات میانگین و واریانس دادهٔ آزمون به‌طور پنهانی وارد آموزش می‌شود و ارزیابی خوش‌بینانه خواهد بود؛ به این خطا نشت داده (data leakage) می‌گویند.</p>
 <pre><code>#  Important tip: Only fit the scaler on the train set (not val or test)
 scaler_x = StandardScaler()
 
@@ -72,7 +80,9 @@ X_val_s = scaler_x.transform(X_val)
 X_test_s = scaler_x.transform(X_test)</code></pre>
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
-<h2>2- Model Design</h2>
+<h2>۲- طراحی مدل</h2>
+<p>مدل یک MLP با لایه‌های ۳۲، ۱۶ و ۸ نورونی و فعال‌ساز <code>ReLU</code> است و لایهٔ آخر سه نورون با <code>softmax</code> دارد. هر نورون خروجی به یک کلاس اختصاص دارد و مقدار آن احتمال همان کلاس است. تعداد پارامترها با <code>model.summary()</code> قابل بررسی است.</p>
+<p>برای مسائل چنددسته‌ای، خروجی <code>softmax</code> باید با تابع هزینهٔ categorical سازگار باشد. اگر برچسب‌ها عدد صحیح باشند از <code>sparse_categorical_crossentropy</code> و اگر one-hot باشند از <code>categorical_crossentropy</code> استفاده می‌شود. استفادهٔ نادرست از <code>binary_crossentropy</code> در این حالت معمولاً یادگیری را ضعیف می‌کند.</p>
 <pre><code>model = Sequential([
     layers.Input(shape=(2,)),
     layers.Dense(32, activation=&#x27;relu&#x27;),
@@ -99,7 +109,8 @@ model.summary()</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
 </section></div>
 <div class="panel" id="p4" role="tabpanel"><section>
-<h2>3- Training</h2>
+<h2>۳- آموزش مدل</h2>
+<p><code>compile</code> با بهینه‌ساز <code>Adam</code>، تابع هزینهٔ <code>sparse_categorical_crossentropy</code> و معیار دقت انجام می‌شود. آموزش ۵۰ دوره با <code>batch_size=64</code> و پایش <code>val_loss</code> و <code>val_accuracy</code> روی مجموعهٔ اعتبارسنجی است. خروجی <code>history</code> برای رسم منحنی‌های یادگیری و تشخیص بیش‌برازش نگه داشته می‌شود.</p>
 <pre><code>model.compile(optimizer=&quot;adam&quot;, loss=&quot;sparse_categorical_crossentropy&quot;,
               metrics=[&quot;accuracy&quot;])</code></pre>
 <pre><code>history = model.fit(X_train_s, y_train,
@@ -216,8 +227,10 @@ Epoch 50/50
 66/66 ━━━━━━━━━━━━━━━━━━━━ 0s 4ms/step - accuracy: 0.9886 - loss: 0.0309 - val_accuracy: 0.9933 - val_loss: 0.0235</pre></div>
 </section></div>
 <div class="panel" id="p5" role="tabpanel"><section>
-<h2>4- Evaluation</h2>
-<h4>Numerical Metrics</h4>
+<h2>۴- ارزیابی</h2>
+<p>ارزیابی روی مجموعهٔ آزمون با <code>evaluate</code> و سپس <code>predict</code> انجام می‌شود. خروجی پیش‌بینی برای هر نمونه یک بردار سه‌تایی احتمال است؛ کلاس نهایی با <code>argmax(y_prob, axis=1)</code> یعنی بیشترین احتمال انتخاب می‌شود. گزارش طبقه‌بندی و ماتریس درهم‌ریختگی نشان می‌دهند مدل بین کدام کلاس‌ها اشتباه بیشتری دارد.</p>
+<h4>معیارهای عددی</h4>
+<p>دقت (accuracy) نسبت پیش‌بینی‌های درست است، اما در داده‌های نامتوازن کافی نیست. precision، recall و F1-score برای هر کلاس جداگانه محاسبه می‌شوند و ماتریس درهم‌ریختگی جدول شمارش خطاها به‌ازای هر جفت کلاس واقعی/پیش‌بینی‌شده است؛ عناصر قطر اصلی پیش‌بینی‌های درست هستند.</p>
 <pre><code>val_loss, val_accuracy = model.evaluate(X_test_s, y_test)
 print(f&#x27;Loss (validation): {val_loss:.4f}&#x27;)
 print(f&#x27;Accuracy (validation): {val_accuracy*100:.2f} %&#x27;)</code></pre>
@@ -246,7 +259,8 @@ print(c_report)</code></pre>
     accuracy                           0.98       900
    macro avg       0.99      0.98      0.98       900
 weighted avg       0.98      0.98      0.98       900</pre></div>
-<h4>Visualizations</h4>
+<h4>مصورسازی نتیجه</h4>
+<p>نمودار مرز تصمیم و نقاط رنگی، نواحی تصمیم هر کلاس را در صفحه نشان می‌دهد. در مرزهای بین کلاس‌ها، شبکه احتمال‌های میانی تولید می‌کند؛ نرمی یا پیچیدگی این مرزها نمایانگر ظرفیت مدل و میزان برازش آن به داده است.</p>
 <pre><code># ─── نمودارها ─────────────────────────────────────────────
 COLORS = [&quot;#EF5350&quot;, &quot;#42A5F5&quot;, &quot;#66BB6A&quot;]  # قرمز / آبی / سبز
 CMAP_LIGHT = ListedColormap([&quot;#FFCDD2&quot;, &quot;#BBDEFB&quot;, &quot;#C8E6C9&quot;])

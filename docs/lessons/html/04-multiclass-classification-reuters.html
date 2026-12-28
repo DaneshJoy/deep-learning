@@ -8,14 +8,18 @@
 <div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="04-multiclass-classification-reuters.ipynb"></code-link></p></div>
 <div class="tabs" role="tablist" aria-label="بخش‌های درس">
 <button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
-<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Data Preparation</button>
-<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Model Design</button>
-<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3- Training</button>
-<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">4- Evaluation</button>
-<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">5- Deploy</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">۱- آماده‌سازی داده</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">۲- طراحی مدل</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">۳- آموزش مدل</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">۴- ارزیابی</button>
+<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">۵- استفاده از مدل</button>
 </div>
 <div class="panel active" id="p1" role="tabpanel"><section>
 <h2>معرفی و نگاه کلی</h2>
+<p>در این جلسه یک مسئلهٔ چنددسته‌ای واقعی‌تر را روی مجموعهٔ خبری Reuters حل می‌کنیم: هر خبر باید به یکی از ۴۶ موضوع خبری نسبت داده شود. ورودی‌ها مثل جلسهٔ قبل multi-hot و خروجی یک بردار ۴۶تایی <code>softmax</code> است.</p>
+<div class="callout">
+<p><strong>مدل و معیارها:</strong> MLP دو لایهٔ پنهان ۳۲ نورونی با <code>ReLU</code> و خروجی <code>softmax</code> دارد. علاوه بر دقت معمولی (Top-1)، معیار <code>TopKCategoricalAccuracy(k=3)</code> هم می‌سنجد که کلاس درست تا چه حد در سه احتمال اول مدل قرار می‌گیرد؛ این معیار برای مسائلی با دسته‌های زیاد و نزدیک بسیار مفید است. در این نوت‌بوک تابع هزینه <code>binary_crossentropy</code> همراه با برچسب‌های one-hot و خروجی softmax استفاده شده است؛ برای مسائل تک‌برچسبی چنددسته‌ای معمولاً <code>categorical_crossentropy</code> انتخاب استانداردتری است، چون softmax احتمال‌ها را رقابتی می‌کند.</p>
+</div>
 <pre><code>import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -24,7 +28,8 @@ from keras.utils import to_categorical
 from keras.metrics import TopKCategoricalAccuracy</code></pre>
 </section></div>
 <div class="panel" id="p2" role="tabpanel"><section>
-<h2>1- Data Preparation</h2>
+<h2>۱- آماده‌سازی داده</h2>
+<p><code>reuters.load_data(num_words=10000)</code> خبرهای آموزشی و آزمون را به دنباله‌های عددی تبدیل می‌کند. برچسب‌ها از ۰ تا ۴۵ هستند؛ برای استفاده از خروجی softmax، آن‌ها را با <code>to_categorical</code> به بردارهای one-hot با طول ۴۶ تبدیل می‌کنیم.</p>
 <pre><code>NUM_WORDS = 10_000</code></pre>
 <pre><code>(train_data, train_labels), (test_data, test_labels) = datasets.reuters.load_data(num_words=NUM_WORDS)</code></pre>
 <pre><code>print(train_data.shape)
@@ -42,7 +47,8 @@ plt.figure(figsize=(4, 2))
 plt.hist(lengths, bins=&#x27;auto&#x27;)
 plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/04-multiclass-classification-reuters/cell-07-out-01.png" alt="نمودار خروجی سلول 7" loading="lazy"><figcaption>نمودار خروجی سلول 7</figcaption></figure>
-<h4>Pre-processing</h4>
+<h4>پیش‌پردازش</h4>
+<p>مانند جلسهٔ IMDB، هر خبر به بردار multi-hot با طول ۱۰٬۰۰۰ تبدیل می‌شود. مزیت این تبدیل سادگی است؛ اما ترتیب کلمات، طول خبر و معانی نزدیک کلمات را در نظر نمی‌گیرد. برای متن‌های کوتاه خبری، TF-IDF معمولاً گویاتر از multi-hot است، زیرا وزن کلمات نادرتر را بیشتر در نظر می‌گیرد.</p>
 <pre><code>def multi_hot_encode(sequences, num_words):
     results = np.zeros((len(sequences), num_words))
     for i, sequence in enumerate(sequences):
@@ -71,7 +77,8 @@ print(y_train[0])</code></pre>
 3
 [0. 0. 0. 1. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.
  0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.]</pre></div>
-<h4>Prepare Validation Set</h4>
+<h4>ساخت مجموعهٔ اعتبارسنجی</h4>
+<p>دادهٔ آموزش به بخش آموزش و اعتبارسنجی تقسیم می‌شود تا بتوانیم روند یادگیری و بیش‌برازش را پایش کنیم. مجموعهٔ آزمون همچنان فقط برای ارزیابی نهایی کنار گذاشته می‌شود.</p>
 <pre><code>x_val = x_train[:1000]
 y_val = y_train[:1000]
 
@@ -79,7 +86,8 @@ partial_x_train = x_train[1000:]
 partial_y_train = y_train[1000:]</code></pre>
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
-<h2>2- Model Design</h2>
+<h2>۲- طراحی مدل</h2>
+<p>شبکه یک MLP با دو لایهٔ پنهان ۳۲ نورونی و خروجی <code>Dense(46, activation='softmax')</code> است. چون تعداد کلاس‌ها زیاد است، <code>softmax</code> باید بردار ۴۶تایی امتیاز را به توزیعی روی ۴۶ موضوع تبدیل کند که مجموعشان ۱ است. تعداد پارامترها با <code>summary</code> بررسی می‌شود و می‌توان ظرفیت را با تعداد نورون‌های پنهان تنظیم کرد.</p>
 <pre><code>model = Sequential([
     layers.Input(shape=x_train[0].shape),
     layers.Dense(32, activation=&#x27;relu&#x27;),
@@ -103,7 +111,9 @@ model.summary()</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
 </section></div>
 <div class="panel" id="p4" role="tabpanel"><section>
-<h2>3- Training</h2>
+<h2>۳- آموزش مدل</h2>
+<p>مدل با <code>Adam</code> و برچسب‌های one-hot آموزش می‌بیند. <code>TopKCategoricalAccuracy(k=3)</code> در <code>compile</code> ثبت شده تا در هر دوره هم دقت Top-1 و هم Top-3 گزارش شود. استفاده از <code>batch_size=512</code> و ۲۰ دوره، مشابه جلسهٔ قبل است.</p>
+<p>Top-3 نشان می‌دهد مدل چقدر مطمئن است دستهٔ درست در میان سه گزینهٔ اولش قرار دارد. اختلاف زیاد Top-1 و Top-3 معمولاً نشان می‌دهد مدل موضوع اصلی خبر را می‌فهمد اما بین موضوعات نزدیک (مثل ورزش‌های مختلف یا سیاست و اقتصاد) مردد است.</p>
 <pre><code>top_3_accuracy = TopKCategoricalAccuracy(k=3, name=&#x27;top_3_accuracy&#x27;)
 model.compile(optimizer=&#x27;adam&#x27;, loss=&#x27;binary_crossentropy&#x27;,
               metrics=[&#x27;accuracy&#x27;, top_3_accuracy])</code></pre>
@@ -172,7 +182,8 @@ Epoch 20/20
 16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.8239 - loss: 0.0261 - top_3_accuracy: 0.9073 - val_accuracy: 0.7550 - val_loss: 0.0373 - val_top_3_accuracy: 0.8520</pre></div>
 </section></div>
 <div class="panel" id="p5" role="tabpanel"><section>
-<h2>4- Evaluation</h2>
+<h2>۴- ارزیابی</h2>
+<p>روی دادهٔ آزمون، هر سه مقدار <code>test_loss</code>، <code>test_acc</code> و <code>test_top3_acc</code> گزارش می‌شوند. نمودارهای خطا، دقت و دقت Top-3 روند آموزش و اعتبارسنجی را نشان می‌دهند. مقایسهٔ منحنی‌های آموزش و اعتبارسنجی همچنان مهم‌ترین ابزار تشخیص بیش‌برازش است.</p>
 <pre><code>test_loss, test_acc, test_top3_acc = model.evaluate(x_test, y_test, verbose=0)
 print(f&#x27;Test Loss: {test_loss:0.3f}&#x27;)
 print(f&#x27;Test Accuracy: {test_acc*100:0.2f} %&#x27;)
@@ -192,7 +203,8 @@ plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/04-multiclass-classification-reuters/cell-24-out-04.png" alt="نمودار خروجی سلول 24" loading="lazy"><figcaption>نمودار خروجی سلول 24</figcaption></figure>
 </section></div>
 <div class="panel" id="p6" role="tabpanel"><section>
-<h2>5- Deploy</h2>
+<h2>۵- استفاده از مدل آموزش‌دیده</h2>
+<p>خروجی <code>predict</code> برای هر خبر یک بردار ۴۶تایی احتمال است که مجموع آن‌ها ۱ می‌شود. کلاس پیش‌بینی‌شده با <code>argmax()</code> به دست می‌آید. برای مقایسه با برچسب واقعی یکی-داغ، <code>y_test[i].argmax()</code> شمارهٔ کلاس واقعی را می‌دهد. معیار Top-3 با مرتب‌کردن احتمال‌ها و نگه‌داشتن سه کلاس اول محاسبه می‌شود.</p>
 <pre><code>preds = model.predict(x_test)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>71/71 ━━━━━━━━━━━━━━━━━━━━ 1s 9ms/step</pre></div>
 <pre><code>preds[0]</code></pre>

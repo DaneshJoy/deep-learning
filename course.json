@@ -174,12 +174,12 @@
     {
       "id": "11-timeseries-regression",
       "title": {
-        "fa": "رگرسیون سری زمانی با داده‌های اقلیم Jena",
-        "en": "Time Series Regression on the Jena Climate Dataset"
+        "fa": "مدل‌های RNN برای پیش‌بینی سری زمانی Jena",
+        "en": "RNN Models for Jena Time-Series Forecasting"
       },
       "summary": {
-        "fa": "پنجره‌بندی سری زمانی، مقایسهٔ MLP، Conv1D و GRU برای پیش‌بینی دما و ارزیابی با MAE روی دادهٔ آزمون.",
-        "en": "Time-series windowing, comparing MLP, Conv1D and GRU models for temperature forecasting and evaluating MAE on the test split."
+        "fa": "پنجره‌بندی سری زمانی، مقایسهٔ مدل‌های پایه، MLP، Conv1D و GRU برای پیش‌بینی دما، بررسی ساختار GRU/LSTM و ارزیابی با MAE روی دادهٔ آزمون.",
+        "en": "Time-series windowing, comparing baseline, MLP, Conv1D and GRU models for temperature forecasting, inspecting GRU/LSTM internals and evaluating MAE on the test split."
       },
       "file": "lessons/11-timeseries-regression.md",
       "format": "html",

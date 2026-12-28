@@ -13,6 +13,10 @@
 </div>
 <div class="panel active" id="p1" role="tabpanel"><section>
 <h2>توکن‌سازی و واژگان</h2>
+<p>مدل‌های یادگیری عمیق با عدد کار می‌کنند، بنابراین نخستین گام در پردازش متن تبدیل رشته‌های متنی به دنباله‌ای از اعداد است. لایهٔ <code>TextVectorization</code> در Keras 3 یک لایهٔ پیش‌پردازش است که این کار را در سه مرحله انجام می‌دهد: <strong>یکسان‌سازی (Standardization)</strong> مثل کوچک‌کردن حروف و حذف نشانه‌گذاری، <strong>توکن‌سازی (Tokenization)</strong> با جداکردن واژه‌ها، و <strong>نمایه‌سازی (Indexing)</strong> با نگاشت هر واژه به شماره‌ای از واژگان. پیش‌فرض‌های Keras برای متن انگلیسی <code>standardize='lower_and_strip_punctuation'</code>، <code>split='whitespace'</code> و <code>output_mode='int'</code> هستند.</p>
+<div class="callout">
+<p><strong>واژگان و نمادهای ویژه:</strong> متد <code>adapt(train_sentences)</code> متن‌های آموزش را می‌بیند و واژگان را می‌سازد. در واژگان خروجی همیشه دو جایگاه اول رزرو شده‌اند: شمارهٔ ۰ برای <strong>Padding</strong> (پرکردن جاهای خالی جمله‌های کوتاه‌تر) و شمارهٔ ۱ برای <strong>[UNK]</strong> (واژه‌ای که در زمان آموزش دیده نشده است). بقیهٔ واژه‌ها بر اساس فراوانی در متن آموزش مرتب می‌شوند (و در فراوانی برابر بر اساس الفبا، به‌صورت نزولی). برای جلوگیری از نشت اطلاعات، <code>adapt</code> را فقط روی دادهٔ آموزش انجام دهید و همان بردارساز را روی اعتبارسنجی، آزمون و استقرار استفاده کنید.</p>
+</div>
 <pre><code>from keras.layers import TextVectorization</code></pre>
 <pre><code># Corpus
 train_sentences = [
@@ -22,6 +26,7 @@ train_sentences = [
     &quot;I love deep learning&quot;,
     &quot;Data science is interesting&quot;
 ]</code></pre>
+<p>در این سلول یک بردارساز با تنظیمات پیش‌فرض ساخته و روی پنج جملهٔ کوتاه آموزش (<code>adapt</code>) می‌شود. این پنج جمله پیکرهٔ آموزشی کوچک ما هستند و واژگان از آن‌ها استخراج می‌شود. متن‌ها انگلیسی‌اند اما روش کار برای فارسی هم همین است؛ فقط باید تنظیمات standardization و split مناسب زبان (مثلاً نیم‌فاصله و نشانه‌گذاری فارسی) را در نظر گرفت.</p>
 <pre><code>text_vectorizer = TextVectorization()
 text_vectorizer.adapt(train_sentences)</code></pre>
 <pre><code>vocab = text_vectorizer.get_vocabulary()
@@ -41,6 +46,7 @@ uses: 10
 science: 11
 powerful: 12
 interesting: 13</pre></div>
+<p>خروجی <code>get_vocabulary()</code> واژگان ۱۴تایی این پیکره را نشان می‌دهد: <code>&quot;&quot;</code> برای padding، <code>[UNK]</code> برای واژهٔ ناشناخته، و سپس واژه‌ها به ترتیب فراوانی. مثلاً <code>learning</code> چهار بار در جمله‌ها آمده و شمارهٔ ۲ گرفته، در حالی که <code>machine</code>، <code>love</code>، <code>is</code>، <code>i</code>، <code>deep</code> و <code>data</code> هر کدام دو بار آمده‌اند و شماره‌های بعدی را گرفته‌اند.</p>
 <pre><code>encoded_train = text_vectorizer(train_sentences)
 print(encoded_train)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>tf.Tensor(
@@ -49,11 +55,13 @@ print(encoded_train)</code></pre>
  [ 3  2 10  8  0]
  [ 6  4  7  2  0]
  [ 8 11  5 13  0]], shape=(5, 5), dtype=int64)</pre></div>
+<p>وقتی بردارساز را روی جمله‌های آموزش صدا می‌زنیم، خروجی یک تنسور <code>(5, 5)</code> از جنس <code>int64</code> است: هر سطر یک جمله و هر عدد شمارهٔ واژه در واژگان است. چون همهٔ جمله‌ها پنج واژه دارند، فعلاً padding لازم نشده است. اگر طول جمله‌ها متفاوت باشد، Keras جمله‌های کوتاه‌تر را با صفر پر می‌کند تا در یک بچ هم‌اندازه شوند؛ <code>output_sequence_length</code> را می‌توان برای طول ثابت تنظیم کرد.</p>
 <pre><code>test_sentences = [
     &quot;I love artificial intelligence&quot;,
     &quot;Deep learning uses neural networks&quot;,
     &quot;Python is amazing&quot;
 ]</code></pre>
+<p>در آزمایش با جمله‌های جدید، واژه‌هایی که در پیکرهٔ آموزش نبوده‌اند به <code>[UNK]</code> (شمارهٔ ۱) تبدیل می‌شوند؛ مثلاً <code>artificial</code> و <code>intelligence</code> در جملهٔ اول و <code>neural</code> و <code>networks</code> در جملهٔ دوم ناشناخته‌اند. خروجی دوم شکل <code>(3, 5)</code> دارد: جملهٔ دوم پنج واژه دارد و بچ بر اساس بلندترین جملهٔ همین بچ به طول ۵ پر می‌شود؛ جملهٔ اول و سوم با صفر (padding) پر شده‌اند. این نشان می‌دهد <strong>واژگان در زمان <code>adapt</code> قفل می‌شود</strong> و جمله‌های جدید فقط از همان واژگان استفاده می‌کنند.</p>
 <pre><code>encoded_test = text_vectorizer(test_sentences)
 print(encoded_test)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>tf.Tensor(
@@ -63,6 +71,11 @@ print(encoded_test)</code></pre>
 </section></div>
 <div class="panel" id="p2" role="tabpanel"><section>
 <h2>خروجی multi_hot و TF-IDF</h2>
+<p>حالت پیش‌فرض خروجی (<code>int</code>) دنباله‌ای از شماره‌ها می‌دهد که طول آن به جمله بستگی دارد و برای لایه‌های <code>Embedding</code> و مدل‌های بازگشتی/کانولوشنی متناسب است. اما برای مدل‌های ساده‌تر مثل MLP یا رگرسیون لجستیک، به برداری با طول ثابت نیاز داریم. <code>TextVectorization</code> با پارامتر <code>output_mode</code> دو حالت برداری رایج دارد: <code>multi_hot</code> و <code>tf_idf</code>. هر دو برای هر جمله برداری هم‌اندازه با تعداد واژگان غیرخالی (اینجا ۱۳ = ۱۴ منهای جایگاه padding) تولید می‌کنند.</p>
+<div class="callout">
+<p><strong>multi_hot در برابر TF-IDF:</strong> در حالت <code>multi_hot</code>، هر مؤلفه فقط ۰ یا ۱ است و نشان می‌دهد آن واژه در جمله حاضر است یا نه؛ تعداد تکرار واژه‌ها در این حالت نادیده گرفته می‌شود (Bag-of-Words دودویی). در حالت <code>tf_idf</code>، هر واژه وزن TF-IDF می‌گیرد: واژه‌های نادر در پیکره وزن بیشتر و واژه‌های پرتکرار وزن کمتر دارند. فرمول IDF در Keras برابر <code>log(1 + N / (1 + df))</code> است که <code>N</code> تعداد سندها و <code>df</code> تعداد سندهای حاوی واژه است. مثلاً واژهٔ <code>learning</code> که در ۴ سند از ۵ سند آمده وزن <code>0.693</code> و واژه‌های تک‌سندی مثل <code>powerful</code> وزن <code>1.253</code> می‌گیرند. مقدار صفر یعنی آن واژه در جمله نیست.</p>
+</div>
+<p>در قطعهٔ اول، بردارساز با <code>output_mode='multi_hot'</code> ساخته و دوباره روی همان جمله‌های آموزش <code>adapt</code> می‌شود. خروجی یک تنسور <code>(5, 13)</code> است: دهانه‌های ۱ در جایگاه واژه‌های موجود در هر جمله قرار گرفته‌اند. چون ترتیب واژه‌ها در این نمایش حفظ نمی‌شود و فقط حضور آن‌ها مهم است، این روش برای تحلیل احساسات ساده یا طبقه‌بندی متن‌های کوتاه سریع و مؤثر است، اما اطلاعات ترتیب و عبارت‌های چندکلمه‌ای را از دست می‌دهد.</p>
 <pre><code>text_vectorizer2 = TextVectorization(output_mode=&#x27;multi_hot&#x27;)
 text_vectorizer2.adapt(train_sentences)
 encoded_train2 = text_vectorizer2(train_sentences)
@@ -73,6 +86,7 @@ print(encoded_train2)</code></pre>
  [0 1 1 0 0 0 0 1 0 1 0 0 0]
  [0 1 0 1 0 1 1 0 0 0 0 0 0]
  [0 0 0 0 1 0 0 1 0 0 1 0 1]], shape=(5, 13), dtype=int64)</pre></div>
+<p>در قطعهٔ دوم خروجی <code>tf_idf</code> وزن‌دار است؛ مقادیر اعشاری <code>float32</code> هستند و به‌جای ۰ و ۱ وزن هر واژه در موقعیت آن قرار می‌گیرد. چون واژه‌ها در این جمله‌های کوتاه تکرار نشده‌اند، وزن‌های مشاهده‌شده همان IDF هستند. این نمایش برای مدل‌های خطی و MLP مفید است چون واژه‌های عمومی مثل حروف اضافه وزن کمتری نسبت به واژه‌های معنادار و کم‌تکرار می‌گیرند.</p>
 <pre><code>text_vectorizer3 = TextVectorization(output_mode=&#x27;tf_idf&#x27;)
 text_vectorizer3.adapt(train_sentences)
 encoded_train3 = text_vectorizer3(train_sentences)
@@ -96,6 +110,11 @@ print(encoded_train3)</code></pre>
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
 <h2>بی‌گرام‌ها (ngrams=2)</h2>
+<p>تا اینجا هر توکن یک واژه بود و ترتیب واژه‌ها در حالت‌های برداری از بین می‌رفت. با تنظیم <code>ngrams=2</code>، علاوه بر تک‌واژه‌ها (Unigram)، جفت‌واژه‌های مجاور (Bigram) هم به واژگان اضافه می‌شوند. بنابراین عبارت‌هایی مثل <code>machine learning</code> یا <code>deep learning</code> به‌عنوان یک توکن مستقل شناخته می‌شوند و مدل می‌تواند الگوهای ترتیبی و ترکیب‌های معنایی را ببیند. در حالت <code>int</code>، هر جمله ابتدا تک‌واژه‌هایش و سپس بی‌گرام‌هایش را تولید می‌کند؛ به همین دلیل طول بردار خروجی از ۵ به ۹ رسیده است (۵ تک‌واژه + ۴ جفت مجاور).</p>
+<div class="callout">
+<p><strong>چرا n-gram؟</strong> در جمله‌هایی مثل «فیلم خوب نبود» و «فیلم خوب بود»، کلمات تنها («خوب» و «نبود») ممکن است گمراه‌کننده باشند، اما بی‌گرام «خوب نبود» معنا را بهتر منتقل می‌کند. در مقابل، تعداد واژگان با افزایش <code>n</code> به‌سرعت بزرگ می‌شود و بیشتر عبارت‌ها فقط یک بار دیده می‌شوند (پراکندگی بالا). به همین دلیل در عمل معمولاً <code>ngrams=2</code> (و گاهی ۳) کافی است و برای وابستگی‌های طولانی‌تر باید از مدل‌های دنباله‌ای مثل RNN/Transformer استفاده کرد. پارامتر <code>ngrams</code> می‌تواند یک عدد صحیح یا یک تاپل مثل <code>(1, 2)</code> برای تعیین دقیق بازهٔ nها باشد.</p>
+</div>
+<p>در خروجی واژگان این بخش، هم تک‌واژه‌ها و هم بی‌گرام‌ها دیده می‌شوند؛ مثلاً <code>machine learning</code> و <code>deep learning</code> که در بیش از یک جمله تکرار شده‌اند شماره‌های کوچک‌تری گرفته‌اند. وقتی بردارساز روی جملهٔ «I love machine learning» اجرا می‌شود، دنبالهٔ ۹تایی آن شامل تک‌واژه‌ها (<code>i</code>، <code>love</code>، <code>machine</code>، <code>learning</code>) و سپس بی‌گرام‌های <code>i love</code>، <code>love machine</code> و <code>machine learning</code> است و دو جایگاه آخر با صفر پر شده‌اند.</p>
 <pre><code>text_vectorizer4 = TextVectorization(ngrams=2)
 text_vectorizer4.adapt(train_sentences)
 vocab = text_vectorizer4.get_vocabulary()

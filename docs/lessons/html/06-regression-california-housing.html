@@ -8,20 +8,27 @@
 <div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="06-regression-california-housing.ipynb"></code-link></p></div>
 <div class="tabs" role="tablist" aria-label="بخش‌های درس">
 <button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
-<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Data Preparation</button>
-<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Model Design</button>
-<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3- Training and Evaluation</button>
-<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">4- Deploy</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">۱- آماده‌سازی داده</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">۲- طراحی مدل</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">۳- آموزش و ارزیابی</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">۴- استفاده از مدل</button>
 </div>
 <div class="panel active" id="p1" role="tabpanel"><section>
 <h2>معرفی و نگاه کلی</h2>
+<p>در این جلسه اولین پروژهٔ رگرسیون واقعی خود را انجام می‌دهیم: پیش‌بینی قیمت مسکن در کالیفرنیا از روی ویژگی‌های منطقه. برخلاف جلسهٔ قبل که تابع را خودمان می‌ساختیم، اینجا داده واقعی و ویژگی‌های متنوع دارد. یک MLP ساده می‌سازیم و با اعتبارسنجی متقابل ۴-تایی پایداری خطا را می‌سنجیم.</p>
+<div class="callout">
+<p><strong>مدل:</strong> شبکه‌ای با دو لایهٔ پنهان ۶۴ نورونی و <code>ReLU</code> و خروجی خطی <code>Dense(1)</code> برای پیش‌بینی قیمت. <strong>الگوریتم ارزیابی:</strong> به‌جای یک تقسیم ثابت آموزش/اعتبارسنجی، از K-Fold با <code>k=4</code> استفاده می‌کنیم؛ در هر دور یک چهارم داده اعتبارسنجی و بقیه آموزش است و در پایان خطاهای چهار فولد میانگین گرفته می‌شوند. این کار برآورد پایدارتری از عملکرد مدل می‌دهد و برای مجموعه‌داده‌های کوچک مناسب است.</p>
+<p><strong>مقیاس‌بندی هدف:</strong> قیمت‌ها بر ۱۰۰٬۰۰۰ تقسیم می‌شوند تا در محدودهٔ کوچک‌تری باشند. در گزارش نهایی مقدار خطا دوباره در ۱۰۰٬۰۰۰ ضرب می‌شود تا به دلار تفسیر شود.</p>
+</div>
 <pre><code>import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from keras import datasets, Sequential, layers</code></pre>
 </section></div>
 <div class="panel" id="p2" role="tabpanel"><section>
-<h2>1- Data Preparation</h2>
+<h2>۱- آماده‌سازی داده</h2>
+<p>مجموعه‌دادهٔ کوچک California Housing از Keras بارگذاری می‌شود. ۸ ویژگی عددی مانند درآمد متوسط، سن خانه، تعداد اتاق و موقعیت جغرافیایی را داریم و هدف قیمت متوسط خانه است. برای جلوگیری از نشت اطلاعات، میانگین و انحراف معیار ویژگی‌ها فقط از دادهٔ آموزش محاسبه و اعتبارسنجی/آزمون با همان مقیاس تبدیل می‌شوند.</p>
+<p><code>y_train = train_targets / 100_000</code> نیز مقیاس هدف را کوچک می‌کند. مزیت این کار یکسان‌شدن مقیاس ورودی و خروجی و پایدارتر شدن به‌روزرسانی وزن‌هاست. در محاسبات ارزیابی، ضرب دوباره در ۱۰۰٬۰۰۰ خطای دلاری را می‌دهد.</p>
 <pre><code>(train_data, train_targets), (test_data, test_targets) = datasets.california_housing.load_data(
     version=&#x27;small&#x27;
 )</code></pre>
@@ -34,7 +41,7 @@ print(test_data.shape)</code></pre>
         2.9300e+03,  1.2350e+03,  4.5213e+00], dtype=float32)</pre></div>
 <pre><code>train_targets[0]</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>np.float32(228400.0)</pre></div>
-<h4>Pre-processing</h4>
+<h4>پیش‌پردازش</h4>
 <pre><code>mean = train_data.mean(axis=0)
 std = train_data.std(axis=0)
 
@@ -49,7 +56,9 @@ print(f&#x27;Scaled Target Range: {y_train.min():.2f} to {y_train.max():.2f}&#x2
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Scaled Target Range: 0.60 to 5.00</pre></div>
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
-<h2>2- Model Design</h2>
+<h2>۲- طراحی مدل</h2>
+<p>مدل از دو لایهٔ <code>Dense(64, relu)</code> و یک خروجی خطی <code>Dense(1)</code> ساخته می‌شود. خروجی خطی است چون قیمت می‌تواند هر عدد مثبتی باشد و نباید به بازهٔ محدود sigmoid مقید شود. مدل با <code>adam</code>، تابع هزینهٔ <code>mean_squared_error</code> و معیار <code>mean_absolute_error</code> کامپایل می‌شود.</p>
+<p>تابع <code>get_model()</code> هر بار یک مدل تازهٔ کمپایل‌شده برمی‌گرداند. این نکته در اعتبارسنجی متقابل حیاتی است؛ در هر فولد باید مدل از صفر آموزش ببیند و وزن‌های فولد قبلی به فولد بعدی منتقل نشود.</p>
 <pre><code>def get_model():
     model = Sequential([
         layers.Input(shape=x_train[0].shape),
@@ -82,8 +91,10 @@ model.summary()</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
 </section></div>
 <div class="panel" id="p4" role="tabpanel"><section>
-<h2>3- Training and Evaluation</h2>
-<h4>Train for Cross-Validation with Numerical Evaluation</h4>
+<h2>۳- آموزش و ارزیابی</h2>
+<p>در این بخش ابتدا با K-Fold و ارزیابی عددی، سپس با ارزیابی بصری، و در نهایت با آموزش روی کل داده، مدل را بررسی می‌کنیم. معیار اصلی <code>mean_absolute_error</code> است که مستقیماً به‌صورت میانگین اختلاف قیمت قابل تفسیر است.</p>
+<h4>اعتبارسنجی ۴-تایی با ارزیابی عددی</h4>
+<p>دادهٔ آموزش به چهار بخش تقسیم می‌شود. در هر فولد، یک بخش به‌عنوان اعتبارسنجی کنار می‌رود، مدل جدید روی سه بخش دیگر برای ۳۰ دوره آموزش می‌بیند و خطای مطلق آن روی بخش اعتبارسنجی ثبت می‌شود. میانگین چهار خطا و اختلاف بین آن‌ها نشان می‌دهد عملکرد مدل چقدر پایدار است. مقادیر گزارش‌شده در ضرب ۱۰۰٬۰۰۰ به دلار تبدیل می‌شوند.</p>
 <pre><code>k = 4
 num_val_samples = len(x_train) // k
 all_scores = []
@@ -130,7 +141,8 @@ Fold # 4 Finished.</pre></div>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>[0.304, 0.328, 0.25, 0.319]</pre></div>
 <pre><code>round(np.mean(all_scores), 4) * 100_000</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>np.float64(30030.0)</pre></div>
-<h4>Train for Cross-Validation with Visual Evaluation</h4>
+<h4>اعتبارسنجی ۴-تایی با ارزیابی بصری</h4>
+<p>در این نسخه، هر فولد ۱۵۰ دوره آموزش می‌بیند و منحنی <code>val_mean_absolute_error</code> آن ذخیره می‌شود. رسم منحنی هر فولد کنار هم نشان می‌دهد آیا روند یادگیری تکرارپذیر است و از کدام دوره خطا شروع به افزایش می‌کند. ذخیرهٔ تاریخچهٔ هر فولد برای مقایسه و میانگین‌گیری لازم است.</p>
 <pre><code>k = 4
 num_val_samples = len(x_train) // k
 all_mae_histories = []
@@ -169,7 +181,8 @@ Processing fold #4...</pre></div>
 <div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795186409.225203   14904 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_126538__.9
 I0000 00:00:1795186409.818212   14906 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_126538__.9</pre></div>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Fold #4 Finished.</pre></div>
-<h4>Two methods to get the average plot</h4>
+<h4>دو روش برای رسم نمودار میانگین</h4>
+<p>دو روش برای میانگین‌گرفتن منحنی‌ها استفاده می‌شود: میانگین‌گیری در هر دوره (<code>np.mean(all_mae_histories, axis=0)</code>) که منحنی میانگین را می‌سازد، و میانگین‌گیری از میانگین هر فولد که یک عدد کلی می‌دهد. روش اول شکل منحنی را نشان می‌دهد و روش دوم مقایسهٔ سریع‌تر است. برای نمودار نهایی معمولاً دوره‌های اولیه حذف می‌شوند تا مقیاس نمودار خوانا بماند.</p>
 <pre><code>np.mean(all_mae_histories, axis=0).mean()</code></pre>
 <div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>np.float64(0.3153576862066984)</pre></div>
 <pre><code>np.mean([np.mean([x[i] for x in all_mae_histories]) for i in range(150)])</code></pre>
@@ -182,7 +195,8 @@ plt.grid()
 plt.legend()
 plt.show()</code></pre>
 <figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/06-regression-california-housing/cell-23-out-01.png" alt="نمودار خروجی سلول 23" loading="lazy"><figcaption>نمودار خروجی سلول 23</figcaption></figure>
-<h4>Train on all train set and evaluate on test set</h4>
+<h4>آموزش روی کل دادهٔ آموزش و ارزیابی روی آزمون</h4>
+<p>پس از انتخاب معماری و تعداد دوره‌ها با اعتبارسنجی متقابل، مدل نهایی را روی همهٔ دادهٔ آموزش (بدون کنارگذاشتن فولد) آموزش می‌دهیم و یک بار روی دادهٔ آزمون ارزیابی می‌کنیم. این ارزیابی تخمین نهایی عملکرد روی دادهٔ دیده‌نشده است. توجه کنید که دادهٔ آزمون هرگز نباید برای انتخاب مدل یا توقف آموزش استفاده شود.</p>
 <pre><code>model = get_model()
 model.fit(x_train, y_train,
           epochs=100, batch_size=16, verbose=0)</code></pre>
@@ -193,7 +207,8 @@ model.fit(x_train, y_train,
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Test MAE: $32849.98</pre></div>
 </section></div>
 <div class="panel" id="p5" role="tabpanel"><section>
-<h2>4- Deploy</h2>
+<h2>۴- استفاده از مدل آموزش‌دیده</h2>
+<p>در مرحلهٔ استنتاج، مدل برای هر منطقه قیمت نرمال‌شده را پیش‌بینی می‌کند. برای بازگرداندن به واحد دلار، خروجی را در ۱۰۰٬۰۰۰ ضرب می‌کنیم. توجه کنید که <code>predict</code> خروجی دوبعدی با شکل <code>(n, 1)</code> می‌دهد و <code>squeeze()</code> آن را به برداری یک‌بعدی تبدیل می‌کند تا مقایسه با <code>y_test</code> آسان باشد.</p>
 <pre><code>y_pred = model.predict(x_test)</code></pre>
 <div class="dl-output"><div class="dl-output-label">خروجی</div><pre>4/4 ━━━━━━━━━━━━━━━━━━━━ 0s 70ms/step</pre></div>
 <pre><code>y_pred[:4].squeeze()*100_000</code></pre>
