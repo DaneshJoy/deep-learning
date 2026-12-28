@@ -39,18 +39,18 @@
 <div class="panel" id="p2" role="tabpanel"><section>
 <h2>۱ · نصب و واردکردن کتابخانه‌ها</h2>
 <p>کتابخانه‌های اصلی اکوسیستم Hugging Face نقش‌های مشخصی دارند: <code>transformers</code> معماری‌ها و وزن‌های مدل را فراهم می‌کند، <code>datasets</code> دسترسی به هزاران مجموعه‌دادهٔ عمومی را ساده می‌کند، <code>evaluate</code> متریک‌های استاندارد مثل دقت و F1 را در اختیار می‌گذارد، و <code>accelerate</code> آموزش مستقل از سخت‌افزار (CPU، GPU یا TPU) را ممکن می‌سازد. اگر محیط مجازی جدایی برای Hugging Face ساخته‌اید (طبق درس آماده‌سازی محیط)، این بسته‌ها را در همان محیط نصب کنید.</p>
-<pre><code># Install the core HuggingFace libraries (run once)
-# transformers  – model architectures + weights
-# datasets      – easy access to thousands of public datasets
-# evaluate      – standardised metrics (accuracy, F1, …)
-# accelerate    – hardware-agnostic training (CPU / GPU / TPU)
+<pre><code># نصب کتابخانه‌های اصلی HuggingFace (یک‌بار اجرا شود)
+# transformers  – معماری‌ها و وزن‌های مدل
+# datasets      – دسترسی آسان به هزاران مجموعه‌دادهٔ عمومی
+# evaluate      – متریک‌های استاندارد (دقت، F1، …)
+# accelerate    – آموزش مستقل از سخت‌افزار (CPU / GPU / TPU)
 !pip install -q transformers datasets evaluate accelerate</code></pre>
 <p>در سلول بعد، کتابخانه‌ها وارد می‌شوند و نسخهٔ PyTorch و در دسترس بودن GPU بررسی می‌شود. کلاس‌های <code>AutoTokenizer</code> و <code>AutoModel*</code> به‌جای انتخاب دستی معماری، توکنایزر و مدل متناسب با هر Checkpoint را به‌صورت خودکار پیدا می‌کنند. کتابخانهٔ <code>datasets</code> هم امکان بارگذاری مجموعه‌داده‌های Hub را با یک خط کد فراهم می‌کند.</p>
 <pre><code>import torch
 from transformers import (
-    pipeline,                      # high-level inference API
-    AutoTokenizer,                 # tokeniser that matches any checkpoint
-    AutoModelForSequenceClassification,   # auto-selects architecture for the task
+    pipeline,                      # API سطح‌بالای استنتاج
+    AutoTokenizer,                 # توکنایزری که با هر Checkpoint سازگار است
+    AutoModelForSequenceClassification,   # معماری مناسب وظیفه را خودکار انتخاب می‌کند
     AutoModelForImageClassification,
     TrainingArguments,
     Trainer,
@@ -61,8 +61,8 @@ import evaluate
 print(f&quot;PyTorch  : {torch.__version__}&quot;)
 print(f&quot;CUDA available: {torch.cuda.is_available()}&quot;)
 
-# HuggingFace Hub lets you browse, search and download models
-# https://huggingface.co/models  ← explore thousands of free checkpoints</code></pre>
+# Hub هاگینگ‌فیس امکان مرور، جست‌وجو و دانلود مدل‌ها را می‌دهد
+# https://huggingface.co/models  ← کاوش هزاران Checkpoint رایگان</code></pre>
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
 <h2>۲ · API پایپ‌لاین — استنتاج فوری</h2>
@@ -74,8 +74,8 @@ print(f&quot;CUDA available: {torch.cuda.is_available()}&quot;)
 <li>خروجی را به شکل خوانا و قابل‌استفاده برمی‌گرداند.</li>
 </ol>
 <div class="callout"><p><strong>نکته:</strong> پایپ‌لاین برای استنتاج و استفاده از مدل آماده عالی است؛ برای آموزش یا ریزتنظیم باید سراغ کلاس‌های <code>AutoModel*</code> و <code>Trainer</code> برویم. پایپ‌لاین پیش‌پردازش مخصوص هر Checkpoint (مثل توکن‌سازی متن یا تغییر اندازه و نرمال‌سازی تصویر) را خودکار انجام می‌دهد.</p></div>
-<pre><code># ── 2a. Sentiment Analysis ──────────────────────────────────────────────────
-# Default checkpoint for &quot;text-classification&quot;: distilbert-base-uncased-finetuned-sst-2-english
+<pre><code># ── 2a. تحلیل احساسات ───────────────────────────────────────────────────────
+# Checkpoint پیش‌فرض برای &quot;text-classification&quot;: distilbert-base-uncased-finetuned-sst-2-english
 sentiment = pipeline(&quot;text-classification&quot;)
 
 texts = [
@@ -91,9 +91,9 @@ for text, res in zip(texts, results):
     score = res[&quot;score&quot;]
     print(f&quot;[{label:&gt;8s}  {score:.2%}]  {text}&quot;)</code></pre>
 <p>در مثال دوم از <strong>طبقه‌بندی صفر-shot</strong> استفاده می‌شود: نیازی به ریزتنظیم نیست و فقط برچسب‌های نامزد را در زمان اجرا می‌دهیم. مدل <code>facebook/bart-large-mnli</code> روی استنتاج زبان طبیعی آموزش دیده و امتیاز هر برچسب نامزد را نسبت به متن محاسبه می‌کند.</p>
-<pre><code># ── 2b. Zero-Shot Classification ───────────────────────────────────────────
-# No fine-tuning needed — just provide candidate labels at runtime.
-# Model: facebook/bart-large-mnli (trained on Natural Language Inference)
+<pre><code># ── 2b. طبقه‌بندی صفر-shot ─────────────────────────────────────────────────
+# نیازی به ریزتنظیم نیست — فقط برچسب‌های نامزد را در زمان اجرا بدهید.
+# مدل: facebook/bart-large-mnli (آموزش‌دیده روی استنتاج زبان طبیعی)
 zsc = pipeline(&quot;zero-shot-classification&quot;, model=&quot;facebook/bart-large-mnli&quot;)
 
 headline = &quot;NASA astronauts complete six-hour spacewalk to repair solar panel&quot;
@@ -107,21 +107,21 @@ for label, score in zip(result[&quot;labels&quot;], result[&quot;scores&quot;]):
     bar = &quot;█&quot; * int(score * 30)
     print(f&quot;  {label:&lt;20s} {score:.2%}  {bar}&quot;)</code></pre>
 <p>مثال سوم نشان می‌دهد همین API برای وظایف مختلف یکسان است؛ کافی است رشتهٔ وظیفه را عوض کنید. خلاصه‌سازی، ترجمه و پرکردن جای خالی (<code>fill-mask</code>) نمونه‌هایی از وظایف رایج‌اند که هر کدام پایپ‌لاین و Checkpoint پیش‌فرض خود را دارند.</p>
-<pre><code># ── 2c. Other popular pipeline tasks ───────────────────────────────────────
-# Just swap the task string — same API for everything.
+<pre><code># ── 2c. سایر وظایف رایج پایپ‌لاین ─────────────────────────────────────────
+# کافی است رشتهٔ وظیفه را عوض کنید — API برای همه یکسان است.
 
 tasks = [
     (&quot;summarization&quot;,         &quot;This is a text summarisation pipeline. You give it a long document &quot;
                               &quot;and it returns a shorter version preserving the key information.&quot;),
     (&quot;translation_en_to_fr&quot;,  &quot;HuggingFace makes it easy to translate between languages.&quot;),
-    (&quot;fill-mask&quot;,             &quot;The capital of France is [MASK].&quot;),  # BERT-style masked LM
+    (&quot;fill-mask&quot;,             &quot;The capital of France is [MASK].&quot;),  # مدل زبانی ماسک‌شده به سبک BERT
 ]
 
 for task, text in tasks:
     print(f&quot;▶ Task: {task}&quot;)
     pipe = pipeline(task)
     out  = pipe(text, max_length=50) if task == &quot;summarization&quot; else pipe(text)
-    # `out` may be a list of dicts depending on the task
+    # `out` بسته به وظیفه ممکن است فهرستی از دیکشنری‌ها باشد
     print(&quot;  →&quot;, out)
     print()</code></pre>
 </section></div>
@@ -135,7 +135,7 @@ for task, text in tasks:
 <li><strong>توکن‌های ویژه:</strong> نمادهایی مثل <code>[CLS]</code>، <code>[SEP]</code>، <code>&lt;s&gt;</code> و <code>&lt;/s&gt;</code> که مدل با آن‌ها آموزش دیده است.</li>
 <li><strong>ماسک توجه (Attention Mask):</strong> به مدل می‌گوید کدام موقعیت‌ها توکن واقعی‌اند و کدام‌ها فقط جای‌پر (Padding) هستند.</li>
 </ul>
-<pre><code>CHECKPOINT = &quot;distilbert-base-uncased&quot;  # small, fast, great for demos
+<pre><code>CHECKPOINT = &quot;distilbert-base-uncased&quot;  # کوچک، سریع و عالی برای نمایش
 
 tokenizer = AutoTokenizer.from_pretrained(CHECKPOINT)
 print(f&quot;Vocabulary size : {tokenizer.vocab_size:,}&quot;)
@@ -144,33 +144,33 @@ print(f&quot;Special tokens  : {tokenizer.all_special_tokens}&quot;)</code></pre
 <div class="callout"><p><strong>پارامترهای مهم:</strong> <code>padding</code> جمله‌های کوتاه‌تر را هم‌اندازهٔ بلندترین جمله در بچ می‌کند، <code>truncation</code> جمله‌های بلندتر از <code>max_length</code> را می‌بُرد، و <code>return_tensors</code> نوع خروجی را تعیین می‌کند (<code>pt</code> برای PyTorch، <code>tf</code> برای TensorFlow، <code>np</code> برای NumPy).</p></div>
 <pre><code>sentence = &quot;HuggingFace Transformers make NLP surprisingly simple!&quot;
 
-# --- Step-by-step tokenisation ---
-tokens   = tokenizer.tokenize(sentence)          # string tokens (subwords)
+# --- توکن‌سازی گام‌به‌گام ---
+tokens   = tokenizer.tokenize(sentence)          # توکن‌های متنی (زیرواژه‌ها)
 ids      = tokenizer.convert_tokens_to_ids(tokens)
 print(&quot;Tokens :&quot;, tokens)
 print(&quot;IDs    :&quot;, ids)
 
-# --- Production usage: call the tokeniser directly ---
-# Returns a BatchEncoding (dict-like) with input_ids, attention_mask, etc.
+# --- استفادهٔ عملی: فراخوانی مستقیم توکنایزر ---
+# یک BatchEncoding (شبیه دیکشنری) با input_ids، attention_mask و ... برمی‌گرداند.
 encoded = tokenizer(
     sentence,
-    padding=True,          # pad to longest sequence in the batch
-    truncation=True,       # truncate if longer than model&#x27;s max length
+    padding=True,          # پرکردن تا طولانی‌ترین دنبالهٔ بچ
+    truncation=True,       # برش در صورت بلندتر بودن از حداکثر طول مدل
     max_length=128,
-    return_tensors=&quot;pt&quot;,   # &quot;pt&quot;=PyTorch, &quot;tf&quot;=TensorFlow, &quot;np&quot;=NumPy
+    return_tensors=&quot;pt&quot;,   # &quot;pt&quot;=PyTorch، &quot;tf&quot;=TensorFlow، &quot;np&quot;=NumPy
 )
 
 print(&quot;
 Encoded keys   :&quot;, list(encoded.keys()))
-print(&quot;input_ids shape:&quot;, encoded[&quot;input_ids&quot;].shape)   # (batch, seq_len)
+print(&quot;input_ids shape:&quot;, encoded[&quot;input_ids&quot;].shape)   # (اندازهٔ بچ، طول دنباله)
 print(&quot;input_ids      :&quot;, encoded[&quot;input_ids&quot;])
 print(&quot;attention_mask :&quot;, encoded[&quot;attention_mask&quot;])</code></pre>
 <p>در نهایت، <code>decode</code> شناسه‌ها را دوباره به متن قابل‌خواندن تبدیل می‌کند. در توکن‌سازی دسته‌ای می‌بینید که هر سه جمله به طول بلندترین جمله (وارد شده در همان بچ) پر شده‌اند و مقادیر <code>attention_mask</code> برای موقعیت‌های Padding صفر است تا مدل آن‌ها را نادیده بگیرد.</p>
-<pre><code># --- Decoding: convert IDs back to text ---
+<pre><code># --- رمزگشایی: تبدیل شناسه‌ها به متن ---
 decoded = tokenizer.decode(encoded[&quot;input_ids&quot;][0], skip_special_tokens=True)
 print(&quot;Decoded:&quot;, decoded)
 
-# --- Batch tokenisation (padding in action) ---
+# --- توکن‌سازی دسته‌ای (پدینگ در عمل) ---
 batch = [
     &quot;Short sentence.&quot;,
     &quot;This is a slightly longer sentence that will need more tokens.&quot;,
@@ -179,7 +179,7 @@ batch = [
 batch_enc = tokenizer(batch, padding=True, truncation=True, return_tensors=&quot;pt&quot;)
 print(&quot;
 Batch input_ids shape:&quot;, batch_enc[&quot;input_ids&quot;].shape)
-# All rows padded to the same length; attention_mask = 0 on padding positions
+# همهٔ ردیف‌ها به یک طول پر شده‌اند؛ attention_mask در موقعیت‌های پدینگ صفر است
 print(batch_enc[&quot;attention_mask&quot;])</code></pre>
 </section></div>
 <div class="panel" id="p5" role="tabpanel"><section>
@@ -196,38 +196,38 @@ print(batch_enc[&quot;attention_mask&quot;])</code></pre>
 <tr><td><code>AutoModelForSeq2SeqLM</code></td><td>ترجمه و خلاصه‌سازی</td></tr>
 </tbody>
 </table></div>
-<pre><code># We&#x27;ll use a checkpoint that&#x27;s already fine-tuned on SST-2 sentiment
+<pre><code># از Checkpointی استفاده می‌کنیم که از قبل روی تحلیل احساسات SST-2 ریزتنظیم شده است
 CHECKPOINT = &quot;distilbert-base-uncased-finetuned-sst-2-english&quot;
 
 tokenizer = AutoTokenizer.from_pretrained(CHECKPOINT)
 model     = AutoModelForSequenceClassification.from_pretrained(CHECKPOINT)
 
-# Print a high-level summary of the architecture
+# چاپ خلاصه‌ای سطح‌بالا از معماری
 print(model)
 print(f&quot;
 Number of parameters: {sum(p.numel() for p in model.parameters()):,}&quot;)
 print(f&quot;Label mapping       : {model.config.id2label}&quot;)</code></pre>
 <p>چون این Checkpoint از قبل روی تحلیل احساسات SST-2 ریزتنظیم شده، سر طبقه‌بندی آن آمادهٔ پیش‌بینی مثبت یا منفی است. خروجی <code>model.config.id2label</code> نگاشت شناسهٔ کلاس‌ها به برچسب‌های خوانا را نشان می‌دهد.</p>
-<pre><code># ── Manual forward pass ─────────────────────────────────────────────────────
+<pre><code># ── اجرای دستی Forward Pass ─────────────────────────────────────────────────
 sentence = &quot;This tutorial is incredibly helpful and well-structured.&quot;
 
 inputs = tokenizer(sentence, return_tensors=&quot;pt&quot;)
 
-with torch.no_grad():          # no gradient computation needed for inference
-    outputs = model(**inputs)  # **inputs unpacks input_ids + attention_mask
+with torch.no_grad():          # برای استنتاج نیازی به محاسبهٔ گرادیان نیست
+    outputs = model(**inputs)  # **inputs مقدارهای input_ids و attention_mask را باز می‌کند
 
-# outputs.logits shape: (batch_size, num_labels)
+# شکل outputs.logits: (اندازهٔ بچ، تعداد برچسب‌ها)
 logits = outputs.logits
 print(&quot;Raw logits :&quot;, logits)
 
-# Convert logits → probabilities with softmax
+# تبدیل لاجیت‌ها → احتمال با softmax
 probs = torch.softmax(logits, dim=-1)
 pred_id = torch.argmax(probs, dim=-1).item()
 
 print(f&quot;Predicted class : {model.config.id2label[pred_id]}&quot;)
 print(f&quot;Confidence      : {probs[0][pred_id]:.2%}&quot;)</code></pre>
 <p>در اجرای دستی، خروجی مدل یک شیء شامل <code>logits</code> است: امتیازهای خام کلاس‌ها. برای تبدیل لاجیت‌ها به احتمال، از <code>softmax</code> در بُعد کلاس‌ها استفاده می‌کنیم و کلاس با بیشترین احتمال با <code>argmax</code> انتخاب می‌شود. استفاده از <code>torch.no_grad()</code> حافظه و محاسبات غیرلازم برای گرادیان را در زمان استنتاج حذف می‌کند.</p>
-<pre><code># ── Batch inference with a DataLoader ──────────────────────────────────────
+<pre><code># ── استنتاج دسته‌ای با DataLoader ─────────────────────────────────────────
 sentences = [
     &quot;The acting was superb and the plot kept me on the edge of my seat.&quot;,
     &quot;Boring, predictable, a complete waste of two hours.&quot;,
@@ -266,26 +266,26 @@ for pid, prob, text in zip(pred_ids, probs, sentences):
                                 Trainer.evaluate()
 </code></pre>
 <p>از مجموعه‌دادهٔ نقد فیلم <strong>IMDb</strong> با ۵۰ هزار نقد و برچسب دودویی احساسات (مثبت/منفی) استفاده می‌کنیم. برای سرعت بیشتر در نمایش کلاسی، تنها بخش کوچکی از داده (۵۰۰ نمونه برای آموزش و ۲۰۰ نمونه برای آزمون) انتخاب می‌شود.</p>
-<pre><code># Load dataset from the HuggingFace Hub — no manual downloading needed
+<pre><code># بارگذاری مجموعه‌داده از Hub هاگینگ‌فیس — بدون دانلود دستی
 dataset = load_dataset(&quot;imdb&quot;)
 print(dataset)
 print(&quot;
 Example:&quot;)
 print(dataset[&quot;train&quot;][0])</code></pre>
 <p>در این سلول تابع توکن‌سازی روی کل مجموعه‌داده به‌صورت دسته‌ای اعمال می‌شود. <code>padding="max_length"</code> همهٔ دنباله‌ها را به طول ثابت ۲۵۶ می‌رساند تا آموزش ساده و سریع باشد؛ حداکثر طول اصلی DistilBERT برابر ۵۱۲ است.</p>
-<pre><code>CHECKPOINT = &quot;distilbert-base-uncased&quot;   # base model (no task head yet)
+<pre><code>CHECKPOINT = &quot;distilbert-base-uncased&quot;   # مدل پایه (هنوز سر وظیفه ندارد)
 tokenizer  = AutoTokenizer.from_pretrained(CHECKPOINT)
 
 def tokenize_fn(examples):
-    &quot;&quot;&quot;Applied to the whole dataset in parallel batches.&quot;&quot;&quot;
+    &quot;&quot;&quot;روی کل مجموعه‌داده به‌صورت دسته‌ای و موازی اعمال می‌شود.&quot;&quot;&quot;
     return tokenizer(
         examples[&quot;text&quot;],
         padding=&quot;max_length&quot;,
         truncation=True,
-        max_length=256,   # keep shorter for speed; original max is 512
+        max_length=256,   # برای سرعت کوتاه‌تر نگه داشته شده؛ حداکثر اصلی ۵۱۲ است
     )
 
-# Use a small subset for a quick demo — remove [:500] to train on full data
+# استفاده از زیرمجموعهٔ کوچک برای نمایش سریع — برای آموزش روی کل داده [:500] را حذف کنید
 small_train = dataset[&quot;train&quot;].shuffle(seed=42).select(range(500))
 small_test  = dataset[&quot;test&quot;].shuffle(seed=42).select(range(200))
 
@@ -296,7 +296,7 @@ print(tokenized_train)
 print(&quot;
 Features:&quot;, tokenized_train.features)</code></pre>
 <p>مدل پایه بارگذاری و یک سر طبقه‌بندی دوکلاسه به آن افزوده می‌شود. <code>num_labels=2</code> اندازهٔ سر جدید را تعیین می‌کند و <code>id2label</code> و <code>label2id</code> نگاشت بین شناسه‌ها و نام کلاس‌ها را مشخص می‌کنند. سپس <code>TrainingArguments</code> تمام ابرپارامترها و تنظیمات سخت‌افزاری را نگه می‌دارد: تعداد Epochها، اندازهٔ بچ، نرخ یادگیری، محل ذخیرهٔ Checkpointها و گزارش‌گیری.</p>
-<pre><code># Load the base model and attach a 2-class classification head
+<pre><code># بارگذاری مدل پایه و افزودن سر طبقه‌بندی دوکلاسه
 model = AutoModelForSequenceClassification.from_pretrained(
     CHECKPOINT,
     num_labels=2,
@@ -304,24 +304,24 @@ model = AutoModelForSequenceClassification.from_pretrained(
     label2id={&quot;NEGATIVE&quot;: 0, &quot;POSITIVE&quot;: 1},
 )
 
-# ── Training hyperparameters ────────────────────────────────────────────────
-# TrainingArguments holds every hyperparameter + hardware config.
+# ── ابرپارامترهای آموزش ────────────────────────────────────────────────────
+# TrainingArguments همهٔ ابرپارامترها و تنظیمات سخت‌افزاری را نگه می‌دارد.
 training_args = TrainingArguments(
-    output_dir=&quot;./results&quot;,          # where checkpoints are saved
-    num_train_epochs=2,              # full passes over the training data
+    output_dir=&quot;./results&quot;,          # محل ذخیرهٔ Checkpointها
+    num_train_epochs=2,              # تعداد گذر کامل روی دادهٔ آموزش
     per_device_train_batch_size=16,
     per_device_eval_batch_size=32,
-    learning_rate=2e-5,              # typical for transformer fine-tuning
-    weight_decay=0.01,               # L2 regularisation
-    eval_strategy=&quot;epoch&quot;,           # evaluate once per epoch
+    learning_rate=2e-5,              # مقدار معمول برای ریزتنظیم ترنسفورمر
+    weight_decay=0.01,               # منظم‌سازی L2
+    eval_strategy=&quot;epoch&quot;,           # ارزیابی یک‌بار در هر Epoch
     save_strategy=&quot;epoch&quot;,
-    load_best_model_at_end=True,     # restore best checkpoint after training
+    load_best_model_at_end=True,     # بازیابی بهترین Checkpoint پس از آموزش
     logging_dir=&quot;./logs&quot;,
     logging_steps=20,
-    report_to=&quot;none&quot;,                # disable W&amp;B / MLflow for this demo
+    report_to=&quot;none&quot;,                # غیرفعال‌کردن W&amp;B / MLflow برای این نمایش
 )
 
-# ── Metric function ─────────────────────────────────────────────────────────
+# ── تابع متریک ─────────────────────────────────────────────────────────────
 accuracy_metric = evaluate.load(&quot;accuracy&quot;)
 
 def compute_metrics(eval_pred):
@@ -330,7 +330,7 @@ def compute_metrics(eval_pred):
     return accuracy_metric.compute(predictions=preds, references=labels)</code></pre>
 <p>کلاس <code>Trainer</code> مدل، آرگومان‌های آموزش، مجموعه‌داده‌های آموزش و ارزیابی، توکنایزر و تابع محاسبهٔ متریک را به هم متصل می‌کند و <code>trainer.train()</code> حلقهٔ آموزش را اجرا می‌کند.</p>
 <div class="callout"><p><strong>نکتهٔ نسخه:</strong> در Transformers v5 به‌جای پارامتر <code>tokenizer</code> از <code>processing_class</code> استفاده می‌شود (در تب «ریزتنظیم مدل‌ها» در همین درس نمونهٔ به‌روز را می‌بینید). کد این سلول از نسخهٔ قدیمی‌تر استفاده می‌کند اما مفهوم آن یکی است.</p></div>
-<pre><code># ── Trainer — ties everything together ─────────────────────────────────────
+<pre><code># ── Trainer — همه‌چیز را به هم متصل می‌کند ─────────────────────────────────
 trainer = Trainer(
     model=model,
     args=training_args,
@@ -340,14 +340,14 @@ trainer = Trainer(
     compute_metrics=compute_metrics,
 )
 
-# 🚀 Train!  (&lt; 2 min on GPU, a few min on CPU with the small subset)
+# 🚀 شروع آموزش!  (کمتر از ۲ دقیقه روی GPU، چند دقیقه روی CPU با زیرمجموعهٔ کوچک)
 trainer.train()</code></pre>
 <p>پس از آموزش، مدل روی تقسیم آزمون کنارگذاشته‌شده ارزیابی می‌شود. سپس مدل و توکنایزر با <code>save_model</code> و <code>save_pretrained</code> در پوشه‌ای محلی ذخیره می‌شوند تا بعداً بدون نیاز به آموزش دوباره بارگذاری شوند.</p>
-<pre><code># ── Evaluate on the held-out test split ────────────────────────────────────
+<pre><code># ── ارزیابی روی تقسیم آزمون کنارگذاشته‌شده ─────────────────────────────────
 metrics = trainer.evaluate()
 print(f&quot;Test accuracy: {metrics[&#x27;eval_accuracy&#x27;]:.2%}&quot;)
 
-# ── Save the model for later use ───────────────────────────────────────────
+# ── ذخیرهٔ مدل برای استفادهٔ بعدی ──────────────────────────────────────────
 trainer.save_model(&quot;./my_sentiment_model&quot;)
 tokenizer.save_pretrained(&quot;./my_sentiment_model&quot;)
 print(&quot;
@@ -356,7 +356,7 @@ print(&quot;Load it later with:&quot;)
 print(&quot;  AutoTokenizer.from_pretrained(&#x27;./my_sentiment_model&#x27;)&quot;)
 print(&quot;  AutoModelForSequenceClassification.from_pretrained(&#x27;./my_sentiment_model&#x27;)&quot;)</code></pre>
 <p>در پایان، پایپ‌لاین متن با مسیر مدل محلی ساخته می‌شود و می‌تواند روی جمله‌های جدید پیش‌بینی احساسات انجام دهد.</p>
-<pre><code># ── Quick inference with the fine-tuned model ──────────────────────────────
+<pre><code># ── استنتاج سریع با مدل ریزتنظیم‌شده ───────────────────────────────────────
 ft_pipeline = pipeline(
     &quot;text-classification&quot;,
     model=&quot;./my_sentiment_model&quot;,
@@ -384,13 +384,13 @@ from io import BytesIO
 from transformers import AutoFeatureExtractor, AutoModelForImageClassification
 import torch
 
-# ── Load image from the web ─────────────────────────────────────────────────
+# ── بارگذاری تصویر از وب ────────────────────────────────────────────────────
 url = &quot;https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Cute_dog.jpg/1280px-Cute_dog.jpg&quot;
 response = requests.get(url, timeout=10)
 image = Image.open(BytesIO(response.content)).convert(&quot;RGB&quot;)
-image   # Jupyter will display the image inline</code></pre>
+image   # ژوپیتر تصویر را به‌صورت درون‌خطی نمایش می‌دهد</code></pre>
 <p>در گزینهٔ اول، پایپ‌لاین طبقه‌بندی تصویر با نام کلاس و امتیاز اطمینان را برمی‌گرداند و <code>top_k=5</code> پنج پیش‌بینی برتر را نمایش می‌دهد.</p>
-<pre><code># ── Option A: pipeline (one-liner) ─────────────────────────────────────────
+<pre><code># ── گزینهٔ A: پایپ‌لاین (یک‌خطی) ────────────────────────────────────────────
 img_classifier = pipeline(
     &quot;image-classification&quot;,
     model=&quot;google/vit-base-patch16-224&quot;,
@@ -403,21 +403,21 @@ for p in predictions:
     bar = &quot;█&quot; * int(p[&quot;score&quot;] * 40)
     print(f&quot;  {p[&#x27;label&#x27;]:&lt;30s} {p[&#x27;score&#x27;]:.2%}  {bar}&quot;)</code></pre>
 <p>در گزینهٔ دوم، مراحل به‌صورت دستی انجام می‌شود: استخراج ویژگی، اجرای مدل و انتخاب پنج کلاس برتر از لاجیت‌ها. در نسخه‌های جدیدتر Transformers کلاس <code>AutoImageProcessor</code> جایگزین رایج <code>AutoFeatureExtractor</code> برای پردازش تصویر است، اما منطق کار یکی است.</p>
-<pre><code># ── Option B: manual forward pass (more control) ───────────────────────────
+<pre><code># ── گزینهٔ B: اجرای دستی Forward Pass (کنترل بیشتر) ────────────────────────
 CHECKPOINT = &quot;google/vit-base-patch16-224&quot;
 
 feature_extractor = AutoFeatureExtractor.from_pretrained(CHECKPOINT)
 vit_model         = AutoModelForImageClassification.from_pretrained(CHECKPOINT)
 
-# feature_extractor resizes to 224×224 and normalises pixel values
+# feature_extractor تصویر را به ۲۲۴×۲۲۴ تغییر اندازه و مقادیر پیکسل را نرمال‌سازی می‌کند
 inputs = feature_extractor(images=image, return_tensors=&quot;pt&quot;)
 print(&quot;Pixel values shape:&quot;, inputs[&quot;pixel_values&quot;].shape)
-# Shape: (batch, channels, height, width) = (1, 3, 224, 224)
+# شکل: (بچ، کانال‌ها، ارتفاع، عرض) = (1, 3, 224, 224)
 
 with torch.no_grad():
     outputs = vit_model(**inputs)
 
-logits   = outputs.logits                     # (1, 1000)
+logits   = outputs.logits                     # (1, 1000) — یک نمونه، ۱۰۰۰ کلاس
 top5_idx = torch.topk(logits, k=5).indices[0].tolist()
 
 print(&quot;
@@ -427,14 +427,14 @@ for idx in top5_idx:
     score = torch.softmax(logits, dim=-1)[0][idx].item()
     print(f&quot;  [{idx:&gt;4d}] {label:&lt;40s} {score:.2%}&quot;)</code></pre>
 <p>این بخش نکتهٔ کلیدی ViT را خلاصه می‌کند: قطعه‌بندی تصویر، تبدیل هر قطعه به تعبیه، افزودن توکن <code>[CLS]</code> و طبقه‌بندی بازنمایی آن. خروجی، تعداد توکن‌های تصویری (۱۹۶) به‌علاوهٔ یک توکن <code>[CLS]</code> را نشان می‌دهد.</p>
-<pre><code># ── Key ViT concepts ───────────────────────────────────────────────────────
+<pre><code># ── مفاهیم کلیدی ViT ────────────────────────────────────────────────────────
 #
-#  Patch size 16 means the 224×224 image is split into (224/16)² = 196 patches.
-#  Each patch is linearly projected to an embedding, treated like a &quot;word token&quot;.
-#  The transformer encoder then processes all 196 patch embeddings + 1 [CLS] token.
-#  The [CLS] representation is passed to the classification head.
+#  اندازهٔ قطعهٔ 16 یعنی تصویر ۲۲۴×۲۲۴ به (224/16)² = 196 قطعه تقسیم می‌شود.
+#  هر قطعه به‌صورت خطی به یک تعبیه تبدیل می‌شود و مانند یک &quot;توکن واژه&quot; رفتار می‌کند.
+#  کدگذار Transformer سپس همهٔ ۱۹۶ تعبیهٔ قطعه + ۱ توکن [CLS] را پردازش می‌کند.
+#  بازنمایی [CLS] به سر طبقه‌بندی فرستاده می‌شود.
 #
-#  This is directly analogous to BERT on text — same architecture, different modality!
+#  این دقیقاً مانند BERT روی متن است — همان معماری، ورودی متفاوت!
 
 print(&quot;Image tokens (patches):&quot;, (224 // 16) ** 2, &quot;+ 1 [CLS] =&quot;, (224 // 16) ** 2 + 1)</code></pre>
 </section></div>
