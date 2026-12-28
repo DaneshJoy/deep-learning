@@ -32,7 +32,7 @@ Base Path: `/courses/deep-learning/` — مرکز: `jd-sharif`
 
 ## کد و نوت‌بوک
 
-- فایل‌های `.py` و `.ipynb` و `requirements.txt` فقط در `docs/public/code/`؛ نام فایل `<lesson-id>.py` یا `<lesson-id>.ipynb` (ASCII، kebab-case).
+- فایل‌های `.py` و `.ipynb` و فایل‌های نیازمندی‌ها (`requirements*.txt`) فقط در `docs/public/code/`؛ نام فایل `<lesson-id>.py` یا `<lesson-id>.ipynb` (ASCII، kebab-case). محیط اصلی در `requirements.txt` و محیط جداگانهٔ Hugging Face/Transformers در `requirements-hf.txt` تعریف می‌شود.
 - در جلسه‌های HTML: `<code-link file="<file>"></code-link>`؛ در Markdown: `<CodeLink file="<file>" />`؛ URL دستی GitHub در محتوا نوشته نمی‌شود.
 - `course.json.repo` تنها محل آدرس پایهٔ GitHub است؛ `npm run check:code` پیش از Build همهٔ ارجاع‌ها را بررسی می‌کند.
 - کدها و راهنما: `docs/code/README.md` → صفحهٔ `/courses/deep-learning/code/README.html`، کارت «کدهای دوره و محیط اجرا» با `kind: "guide"` در `course.json` و آیتم «کدهای دوره» در Sidebar.

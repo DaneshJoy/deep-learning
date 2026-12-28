@@ -1,0 +1,13 @@
+# وابستگی‌های محیط Hugging Face و Transformers (جلسهٔ ۱۵)
+# این محیط از محیط اصلی Keras/Backendها جداست.
+torch>=2.4
+torchvision>=0.19
+transformers>=4.46
+datasets>=2.20
+evaluate>=0.4
+accelerate>=1.0
+scikit-learn>=1.4
+pillow>=10.0
+requests>=2.31
+jupyter>=1.0
+ipykernel>=6.0

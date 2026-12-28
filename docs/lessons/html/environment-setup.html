@@ -2,8 +2,8 @@
 <header class="hero">
 <div class="eyebrow">آماده‌سازی · محیط اجرای دورهٔ یادگیری عمیق</div>
 <h1>آماده‌سازی محیط محلی با پشتیبانی GPU</h1>
-<p>پیش از شروع جلسه‌ها، محیط اجرای محلی را با پشتیبانی GPU آماده می‌کنیم: نصب WSL روی ویندوز، نصب uv و ساخت محیط مجازی، نصب Keras و Backendهای آن و در نهایت اجرای Jupyter و TensorBoard. همهٔ دستورها از سند فارسی آماده‌سازی محیط گرفته شده‌اند. <br>راهنمای کامل فایل‌های کد و وابستگی‌ها: <a href="/courses/deep-learning/code/README.html">کدهای دوره</a>.</p>
-<div class="chips"><span class="chip">WSL</span><span class="chip">uv</span><span class="chip">CUDA</span><span class="chip">Keras 3</span><span class="chip">TensorFlow / PyTorch / JAX</span></div>
+<p>پیش از شروع جلسه‌ها، محیط اجرای محلی را با پشتیبانی GPU آماده می‌کنیم: نصب WSL روی ویندوز، نصب uv و ساخت محیط مجازی، نصب Keras و Backendهای آن، ساخت محیط جداگانهٔ Hugging Face و Transformers و در نهایت اجرای Jupyter و TensorBoard. همهٔ دستورها از سند فارسی آماده‌سازی محیط گرفته شده‌اند. <br>راهنمای کامل فایل‌های کد و وابستگی‌ها: <a href="/courses/deep-learning/code/README.html">کدهای دوره</a>.</p>
+<div class="chips"><span class="chip">WSL</span><span class="chip">uv</span><span class="chip">CUDA</span><span class="chip">Keras 3</span><span class="chip">TensorFlow / PyTorch / JAX</span><span class="chip">Hugging Face / Transformers</span></div>
 </header>
 <div class="tabs" role="tablist" aria-label="بخش‌های درس">
 <button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">۱- نصب WSL در ویندوز</button>
@@ -11,8 +11,9 @@
 <button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">۳- ساخت محیط مجازی با UV</button>
 <button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">۴- نصب Keras</button>
 <button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">۵- نصب Backend(s)</button>
-<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">۶- نصب و اجرای Jupyter</button>
-<button type="button" class="tab" role="tab" aria-controls="p7" aria-selected="false">نصب Tensorboard</button>
+<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">۶- محیط مجازی Hugging Face و Transformers</button>
+<button type="button" class="tab" role="tab" aria-controls="p7" aria-selected="false">۷- نصب و اجرای Jupyter</button>
+<button type="button" class="tab" role="tab" aria-controls="p8" aria-selected="false">۸- نصب TensorBoard</button>
 </div>
 <div class="panel active" id="p1" role="tabpanel"><section>
 <h2>۱- نصب WSL در ویندوز</h2>
@@ -44,11 +45,15 @@
 </section></div>
 <div class="panel" id="p3" role="tabpanel"><section>
 <h2>۳- ساخت محیط مجازی با UV</h2>
-<p>یک دایرکتوری بسازید و داخل آن محیط مجازی (venv) ایجاد کنید:</p>
-<pre><code class="language-bash">mkdir &lt;نام_پروژه&gt;
-cd &lt;نام_پروژه&gt;
+<p>وارد پوشهٔ کد شوید و محیط مجازی اصلی دوره (Keras و Backendها) را بسازید:</p>
+<pre><code class="language-bash">cd docs/public/code
 uv venv
+uv pip install -r requirements.txt
 </code></pre>
+<p>فایل <a href="/courses/deep-learning/code/requirements.txt" download><code>requirements.txt</code></a> وابستگی‌های محیط اصلی را برای جلسه‌های ۱ تا ۱۴ تعریف می‌کند.</p>
+<blockquote>
+<p>این محیط برای جلسه‌های Keras و Backendهاست. جلسهٔ ۱۵ (Hugging Face و Transformers) محیط مجازی جداگانه‌ای دارد که در بخش «محیط مجازی Hugging Face و Transformers» ساخته می‌شود.</p>
+</blockquote>
 <hr/>
 </section></div>
 <div class="panel" id="p4" role="tabpanel"><section>
@@ -97,8 +102,33 @@ sudo apt install cuda-toolkit-12-6
 <hr/>
 </section></div>
 <div class="panel" id="p6" role="tabpanel"><section>
-<h2>۶- نصب و اجرای Jupyter</h2>
-<pre><code class="language-bash">uv pip install jupyter
+<h2>۶- محیط مجازی Hugging Face و Transformers</h2>
+<p>جلسهٔ ۱۵ (Hugging Face Transformers) از PyTorch و کتابخانه‌های <code>transformers</code>، <code>datasets</code>، <code>evaluate</code> و <code>accelerate</code> استفاده می‌کند و به TensorFlow/Keras یا Backendهای آن نیاز ندارد. برای جلوگیری از تداخل نسخه‌ها، این جلسه را در یک محیط uv جداگانه با فایل <code>requirements-hf.txt</code> اجرا کنید.</p>
+<p>از داخل پوشهٔ کد، محیط مجازی جداگانه بسازید و وابستگی‌های آن را نصب کنید:</p>
+<pre><code class="language-bash">cd docs/public/code
+uv venv .venv-hf
+uv pip install --python .venv-hf/bin/python -r requirements-hf.txt
+</code></pre>
+<p>فایل <a href="/courses/deep-learning/code/requirements-hf.txt" download><code>requirements-hf.txt</code></a> شامل <code>torch</code>، <code>torchvision</code>، <code>transformers</code>، <code>datasets</code>، <code>evaluate</code>، <code>accelerate</code>، <code>scikit-learn</code>، <code>pillow</code>، <code>requests</code>، <code>jupyter</code> و <code>ipykernel</code> است.</p>
+<p>اگر به چرخهٔ CUDA مشخصی از PyTorch نیاز دارید، پیش از نصب فایل بالا <code>torch</code> و <code>torchvision</code> را از Index رسمی PyTorch نصب کنید:</p>
+<pre><code class="language-bash">uv pip install --python .venv-hf/bin/python torch torchvision --index-url https://download.pytorch.org/whl/cu129
+</code></pre>
+<p>هستهٔ Jupyter مربوط به این محیط را جداگانه ثبت کنید:</p>
+<pre><code class="language-bash">.venv-hf/bin/python -m ipykernel install --user --name DL-HF --display-name "DL-HF"
+</code></pre>
+<p>برای بررسی نصب:</p>
+<pre><code class="language-bash">.venv-hf/bin/python -c "import torch, transformers, datasets; print(torch.__version__, torch.cuda.is_available(), transformers.__version__)"
+</code></pre>
+<blockquote>
+<p>در Jupyter برای جلسه‌های ۱ تا ۱۴ هستهٔ <code>DL</code> و برای جلسهٔ ۱۵ هستهٔ <code>DL-HF</code> را انتخاب کنید.</p>
+</blockquote>
+<hr/>
+</section></div>
+<div class="panel" id="p7" role="tabpanel"><section>
+<h2>۷- نصب و اجرای Jupyter</h2>
+<p>Jupyter را در محیط اصلی نصب و هستهٔ آن را ثبت کنید:</p>
+<pre><code class="language-bash">uv pip install jupyter ipykernel
+uv run python -m ipykernel install --user --name DL --display-name "DL"
 </code></pre>
 <pre><code class="language-bash">uv run jupyter-lab --no-browser
 </code></pre>
@@ -106,10 +136,11 @@ sudo apt install cuda-toolkit-12-6
 <p><strong>نکته:</strong></p>
 <p>در محیط WSL از گزینه <code>--no-browser</code> استفاده کنید و نوت‌بوک را با Ctrl+Click روی لینک نمایش‌داده‌شده یا با کپی‌پیست آن در مرورگر باز کنید.</p>
 <p>در CMD یا PowerShell ویندوز، این گزینه لازم نیست و مرورگر به‌صورت خودکار باز می‌شود.</p>
+<p>برای جلسه‌های ۱ تا ۱۴ هستهٔ <code>DL</code> و برای جلسهٔ ۱۵ هستهٔ <code>DL-HF</code> را از منوی Kernel → Change Kernel انتخاب کنید.</p>
 </blockquote>
 </section></div>
-<div class="panel" id="p7" role="tabpanel"><section>
-<h2>نصب Tensorboard</h2>
+<div class="panel" id="p8" role="tabpanel"><section>
+<h2>۸- نصب TensorBoard</h2>
 <pre><code class="language-bash">uv pip install tensorboard
 </code></pre>
 <p>اجرای TensorBoard در یک ترمینال جدا بر روی مسیر تعریف شده در کد:</p>
