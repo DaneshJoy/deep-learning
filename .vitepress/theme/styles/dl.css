@@ -34,6 +34,8 @@
   border-radius: 0.75rem;
   background: var(--soft);
   color: var(--text);
+  direction: ltr;
+  text-align: left;
   overflow-x: auto;
 }
 
