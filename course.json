@@ -7,15 +7,255 @@
     "en": "Deep Learning"
   },
   "summary": {
-    "fa": "خلاصه دوره — تکمیل شود",
-    "en": "Course summary — to be completed"
+    "fa": "دورهٔ عملی یادگیری عمیق با Keras و TensorFlow؛ از طبقه‌بندی و رگرسیون با شبکه‌های متراکم تا CNN، انتقال یادگیری، سری‌های زمانی، متن، اتوانکودر و Transformers، همراه با نوت‌بوک‌های اجرایی دارای خروجی و درس آماده‌سازی محیط GPU.",
+    "en": "A hands-on deep learning course with Keras and TensorFlow; from classification and regression with dense networks to CNNs, transfer learning, time series, text, autoencoders and Transformers, with executed notebooks and a GPU environment setup lesson."
   },
   "centers": [
     "jd-sharif"
   ],
   "status": "published",
   "defaultLocale": "fa",
-  "lessons": [],
+  "lessons": [
+    {
+      "id": "environment-setup",
+      "kind": "setup",
+      "title": {
+        "fa": "آماده‌سازی محیط محلی با پشتیبانی GPU",
+        "en": "Local Environment Setup with GPU Support"
+      },
+      "summary": {
+        "fa": "نصب WSL، uv، محیط مجازی، Keras 3، CUDA و Backendهای TensorFlow، PyTorch و JAX به‌همراه Jupyter و TensorBoard.",
+        "en": "Installing WSL, uv, a virtual environment, Keras 3, CUDA and the TensorFlow, PyTorch and JAX backends plus Jupyter and TensorBoard."
+      },
+      "file": "lessons/environment-setup.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "01-binary-classification-synthetic",
+      "title": {
+        "fa": "طبقه‌بندی دودویی با دادهٔ مصنوعی",
+        "en": "Binary Classification with Synthetic Data"
+      },
+      "summary": {
+        "fa": "ساخت دادهٔ دوکلاسه با make_blobs، نرمال‌سازی، شبکهٔ متراکم با خروجی sigmoid و ارزیابی با دقت، ماتریس درهم‌ریختگی و مرز تصمیم.",
+        "en": "Two-class make_blobs data, scaling, a dense network with a sigmoid output, evaluated with accuracy, confusion matrix and decision boundary."
+      },
+      "file": "lessons/01-binary-classification-synthetic.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "02-binary-classification-imdb",
+      "title": {
+        "fa": "طبقه‌بندی احساسات IMDB با MLP",
+        "en": "IMDB Sentiment Classification with an MLP"
+      },
+      "summary": {
+        "fa": "بردارهای multi-hot از متن IMDB، شبکهٔ متراکم sigmoid برای احساسات مثبت/منفی، ارزیابی و پیش‌بینی روی نظرات تازه.",
+        "en": "Multi-hot text vectors from IMDB reviews, a dense sigmoid network for positive/negative sentiment, evaluation and prediction on new reviews."
+      },
+      "file": "lessons/02-binary-classification-imdb.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "03-multiclass-classification-synthetic",
+      "title": {
+        "fa": "طبقه‌بندی چنددسته‌ای با دادهٔ مصنوعی",
+        "en": "Multiclass Classification with Synthetic Data"
+      },
+      "summary": {
+        "fa": "سه خوشهٔ مصنوعی، لایهٔ softmax، تابع هزینهٔ sparse categorical و مقیاس‌سازی درست با fit فقط روی دادهٔ آموزش.",
+        "en": "Three synthetic clusters, a softmax layer, sparse categorical cross-entropy and correct scaling fit on the training split only."
+      },
+      "file": "lessons/03-multiclass-classification-synthetic.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "04-multiclass-classification-reuters",
+      "title": {
+        "fa": "طبقه‌بندی ۴۶ دستهٔ Reuters با MLP",
+        "en": "Reuters 46-Class Classification with an MLP"
+      },
+      "summary": {
+        "fa": "دادهٔ خبری Reuters، کدگذاری one-hot، لایهٔ softmax با ۴۶ خروجی و ارزیابی با دقت و دقت Top-3.",
+        "en": "The Reuters news corpus, one-hot labels, a 46-way softmax layer and evaluation with accuracy plus Top-3 accuracy."
+      },
+      "file": "lessons/04-multiclass-classification-reuters.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "05-regression-synthetic",
+      "title": {
+        "fa": "رگرسیون با دادهٔ مصنوعی در Keras",
+        "en": "Regression with Synthetic Data in Keras"
+      },
+      "summary": {
+        "fa": "رگرسیون یک تابع غیرخطی با شبکهٔ Dense و tanh، معیارهای MSE و MAE، ضریب تعیین R² و بررسی برون‌یابی.",
+        "en": "Regressing a nonlinear function with a tanh Dense network, MSE/MAE metrics, R² and an extrapolation check."
+      },
+      "file": "lessons/05-regression-synthetic.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "06-regression-california-housing",
+      "title": {
+        "fa": "رگرسیون قیمت مسکن کالیفرنیا",
+        "en": "California Housing Regression"
+      },
+      "summary": {
+        "fa": "نسخهٔ کوچک دادهٔ مسکن کالیفرنیا، اعتبارسنجی متقابل ۴-تایی، مقایسهٔ MAE و آموزش نهایی روی همهٔ دادهٔ آموزش.",
+        "en": "Small California housing data, 4-fold cross-validation, MAE comparison and a final model trained on the full training split."
+      },
+      "file": "lessons/06-regression-california-housing.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "07-regression-california-callbacks",
+      "title": {
+        "fa": "کالیفرنیا: Callbackها و ادامهٔ آموزش",
+        "en": "California Housing: Callbacks and Resuming Training"
+      },
+      "summary": {
+        "fa": "دادهٔ بزرگ‌تر، ModelCheckpoint، EarlyStopping، ReduceLROnPlateau و CSVLogger؛ بارگذاری مدل ذخیره‌شده و ادامهٔ آموزش از دفترچهٔ لاگ.",
+        "en": "The larger dataset with ModelCheckpoint, EarlyStopping, ReduceLROnPlateau and CSVLogger; loading a saved model and resuming training from the CSV log."
+      },
+      "file": "lessons/07-regression-california-callbacks.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "08-regression-california-functional",
+      "title": {
+        "fa": "کالیفرنیا: API تابعی و چندورودی/چندخروجی",
+        "en": "California Housing: Functional API and Multi-Input/Multi-Output Models"
+      },
+      "summary": {
+        "fa": "ساخت مدل با Functional API، ورودی‌های جداگانه، لایهٔ Concatenate و مدل دوخروجی با دو تابع هزینه.",
+        "en": "Building models with the Functional API, separate inputs, a Concatenate layer and a two-output model with two losses."
+      },
+      "file": "lessons/08-regression-california-functional.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "09-mlp-cnn-regularization",
+      "title": {
+        "fa": "MLP و CNN روی Fashion-MNIST با منظم‌سازی",
+        "en": "MLP and CNN on Fashion-MNIST with Regularization"
+      },
+      "summary": {
+        "fa": "مقایسهٔ MLP و CNN روی Fashion-MNIST همراه با Dropout، L1/L2 و Batch Normalization و نمودارهای آموزش.",
+        "en": "Comparing MLP and CNN on Fashion-MNIST with Dropout, L1/L2 and Batch Normalization plus training curves."
+      },
+      "file": "lessons/09-mlp-cnn-regularization.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "10-transfer-learning-men-women",
+      "title": {
+        "fa": "انتقال یادگیری: طبقه‌بندی زن و مرد با MobileNetV3",
+        "en": "Transfer Learning: Man–Woman Classification with MobileNetV3"
+      },
+      "summary": {
+        "fa": "استخراج ویژگی با MobileNetV3 از تصاویر محلی، سر طبقه‌بند، افزایش داده، انجماد و سپس Fine-tuning لایه‌های آخر.",
+        "en": "Feature extraction with MobileNetV3 from local images, a classifier head, data augmentation, freezing and fine-tuning the last layers."
+      },
+      "file": "lessons/10-transfer-learning-men-women.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "11-timeseries-regression",
+      "title": {
+        "fa": "رگرسیون سری زمانی با داده‌های اقلیم Jena",
+        "en": "Time Series Regression on the Jena Climate Dataset"
+      },
+      "summary": {
+        "fa": "پنجره‌بندی سری زمانی، مقایسهٔ MLP، Conv1D و GRU برای پیش‌بینی دما و ارزیابی با MAE روی دادهٔ آزمون.",
+        "en": "Time-series windowing, comparing MLP, Conv1D and GRU models for temperature forecasting and evaluating MAE on the test split."
+      },
+      "file": "lessons/11-timeseries-regression.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "12-text-preprocessing",
+      "title": {
+        "fa": "پیش‌پردازش متن با TextVectorization",
+        "en": "Text Preprocessing with TextVectorization"
+      },
+      "summary": {
+        "fa": "ساخت واژگان، توکن‌سازی، خروجی‌های multi_hot و tf_idf و ساخت n-gram با لایهٔ TextVectorization در Keras.",
+        "en": "Vocabulary building, tokenization, multi_hot and tf_idf outputs, and n-gram creation with Keras TextVectorization."
+      },
+      "file": "lessons/12-text-preprocessing.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "13-imdb-sentiment-analysis",
+      "title": {
+        "fa": "تحلیل احساسات IMDB: دو مدل TF-IDF و GloVe+GRU",
+        "en": "IMDB Sentiment Analysis: TF-IDF and GloVe+GRU Models"
+      },
+      "summary": {
+        "fa": "پاک‌سازی HTML، دو رویکرد طبقه‌بندی احساسات: MLP روی TF-IDF دوکلمه‌ای و شبکهٔ Bidirectional GRU با جای‌گذاری آمادهٔ GloVe.",
+        "en": "HTML cleaning and two sentiment classifiers: an MLP over bigram TF-IDF features and a Bidirectional GRU network with pretrained GloVe embeddings."
+      },
+      "file": "lessons/13-imdb-sentiment-analysis.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "14-autoencoder-visualization",
+      "title": {
+        "fa": "اتوانکودر حذف نویز و مصورسازی UMAP",
+        "en": "Denoising Autoencoders and UMAP Visualization"
+      },
+      "summary": {
+        "fa": "ساخت اتوانکودر MLP و کانولوشنی روی MNIST، حذف نویز، استخراج نمایش‌های فشرده و مصورسازی دوبعدی با UMAP.",
+        "en": "Building MLP and convolutional autoencoders on MNIST, denoising, extracting compact representations and 2D UMAP visualization."
+      },
+      "file": "lessons/14-autoencoder-visualization.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "15-huggingface-transformers",
+      "title": {
+        "fa": "آموزش عملی Hugging Face Transformers",
+        "en": "Hands-On Hugging Face Transformers"
+      },
+      "summary": {
+        "fa": "پایپ‌لاین‌های آماده، AutoTokenizer، AutoModel، آموزش با Trainer روی IMDB و طبقه‌بندی تصویر با ViT.",
+        "en": "Ready-made pipelines, AutoTokenizer, AutoModel, fine-tuning with Trainer on IMDB and image classification with ViT."
+      },
+      "file": "lessons/15-huggingface-transformers.md",
+      "format": "html",
+      "htmlMode": "fragment"
+    },
+    {
+      "id": "course-code",
+      "kind": "guide",
+      "title": {
+        "fa": "کدهای دوره و محیط اجرا",
+        "en": "Course Code and Environment"
+      },
+      "summary": {
+        "fa": "راهنمای نصب وابستگی‌ها، اجرای نوت‌بوک‌ها با uv یا pip، یادداشت داده‌های محلی و نقشهٔ فایل‌های کد هر جلسه.",
+        "en": "Guide to installing dependencies, running notebooks with uv or pip, local dataset notes and the map of each lesson code file."
+      },
+      "file": "code/README.md",
+      "format": "markdown"
+    }
+  ],
   "tags": [
     "یادگیری عمیق",
     "شبکه‌های عصبی"

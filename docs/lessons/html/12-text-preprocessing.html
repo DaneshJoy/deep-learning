@@ -1,0 +1,141 @@
+<div class="l-lesson l-dl" data-lesson="12-text-preprocessing">
+<header class="hero">
+<div class="eyebrow">جلسهٔ ۱۲ · یادگیری عمیق با Keras</div>
+<h1>پیش‌پردازش متن با TextVectorization</h1>
+<p>قبل از مدل‌های متنی باید متن خام به اعداد قابل استفاده تبدیل شود. این جلسه لایهٔ TextVectorization را معرفی می‌کند و حالت‌های مختلف خروجی آن را روی چند جملهٔ کوتاه آزمایش می‌کند تا واژگان، بردار چندداغ، وزن‌دهی TF-IDF و n-gramها را ببینیم.</p>
+<div class="chips"><span class="chip">TextVectorization</span><span class="chip">multi_hot</span><span class="chip">TF-IDF</span><span class="chip">n-grams</span></div>
+</header>
+<div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="12-text-preprocessing.ipynb"></code-link></p></div>
+<div class="tabs" role="tablist" aria-label="بخش‌های درس">
+<button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">توکن‌سازی و واژگان</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">خروجی multi_hot و TF-IDF</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">بی‌گرام‌ها (ngrams=2)</button>
+</div>
+<div class="panel active" id="p1" role="tabpanel"><section>
+<h2>توکن‌سازی و واژگان</h2>
+<pre><code>from keras.layers import TextVectorization</code></pre>
+<pre><code># Corpus
+train_sentences = [
+    &quot;I love machine learning&quot;,
+    &quot;Deep learning is very powerful&quot;,
+    &quot;Machine learning uses data&quot;,
+    &quot;I love deep learning&quot;,
+    &quot;Data science is interesting&quot;
+]</code></pre>
+<pre><code>text_vectorizer = TextVectorization()
+text_vectorizer.adapt(train_sentences)</code></pre>
+<pre><code>vocab = text_vectorizer.get_vocabulary()
+for i, word in enumerate(vocab):
+    print(f&#x27;{word}: {i}&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>: 0
+[UNK]: 1
+learning: 2
+machine: 3
+love: 4
+is: 5
+i: 6
+deep: 7
+data: 8
+very: 9
+uses: 10
+science: 11
+powerful: 12
+interesting: 13</pre></div>
+<pre><code>encoded_train = text_vectorizer(train_sentences)
+print(encoded_train)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>tf.Tensor(
+[[ 6  4  3  2  0]
+ [ 7  2  5  9 12]
+ [ 3  2 10  8  0]
+ [ 6  4  7  2  0]
+ [ 8 11  5 13  0]], shape=(5, 5), dtype=int64)</pre></div>
+<pre><code>test_sentences = [
+    &quot;I love artificial intelligence&quot;,
+    &quot;Deep learning uses neural networks&quot;,
+    &quot;Python is amazing&quot;
+]</code></pre>
+<pre><code>encoded_test = text_vectorizer(test_sentences)
+print(encoded_test)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>tf.Tensor(
+[[ 6  4  1  1  0]
+ [ 7  2 10  1  1]
+ [ 1  5  1  0  0]], shape=(3, 5), dtype=int64)</pre></div>
+</section></div>
+<div class="panel" id="p2" role="tabpanel"><section>
+<h2>خروجی multi_hot و TF-IDF</h2>
+<pre><code>text_vectorizer2 = TextVectorization(output_mode=&#x27;multi_hot&#x27;)
+text_vectorizer2.adapt(train_sentences)
+encoded_train2 = text_vectorizer2(train_sentences)
+print(encoded_train2)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>tf.Tensor(
+[[0 1 1 1 0 1 0 0 0 0 0 0 0]
+ [0 1 0 0 1 0 1 0 1 0 0 1 0]
+ [0 1 1 0 0 0 0 1 0 1 0 0 0]
+ [0 1 0 1 0 1 1 0 0 0 0 0 0]
+ [0 0 0 0 1 0 0 1 0 0 1 0 1]], shape=(5, 13), dtype=int64)</pre></div>
+<pre><code>text_vectorizer3 = TextVectorization(output_mode=&#x27;tf_idf&#x27;)
+text_vectorizer3.adapt(train_sentences)
+encoded_train3 = text_vectorizer3(train_sentences)
+print(encoded_train3)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>tf.Tensor(
+[[0.         0.6931472  0.98082924 0.98082924 0.         0.98082924
+  0.         0.         0.         0.         0.         0.
+  0.        ]
+ [0.         0.6931472  0.         0.         0.98082924 0.
+  0.98082924 0.         1.2527629  0.         0.         1.2527629
+  0.        ]
+ [0.         0.6931472  0.98082924 0.         0.         0.
+  0.         0.98082924 0.         1.2527629  0.         0.
+  0.        ]
+ [0.         0.6931472  0.         0.98082924 0.         0.98082924
+  0.98082924 0.         0.         0.         0.         0.
+  0.        ]
+ [0.         0.         0.         0.         0.98082924 0.
+  0.         0.98082924 0.         0.         1.2527629  0.
+  1.2527629 ]], shape=(5, 13), dtype=float32)</pre></div>
+</section></div>
+<div class="panel" id="p3" role="tabpanel"><section>
+<h2>بی‌گرام‌ها (ngrams=2)</h2>
+<pre><code>text_vectorizer4 = TextVectorization(ngrams=2)
+text_vectorizer4.adapt(train_sentences)
+vocab = text_vectorizer4.get_vocabulary()
+for i, word in enumerate(vocab):
+    print(f&#x27;{word}: {i}&#x27;)
+
+encoded_train4 = text_vectorizer4(train_sentences)
+print(encoded_train4)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>: 0
+[UNK]: 1
+learning: 2
+machine learning: 3
+machine: 4
+love: 5
+is: 6
+i love: 7
+i: 8
+deep learning: 9
+deep: 10
+data: 11
+very powerful: 12
+very: 13
+uses data: 14
+uses: 15
+science is: 16
+science: 17
+powerful: 18
+love machine: 19
+love deep: 20
+learning uses: 21
+learning is: 22
+is very: 23
+is interesting: 24
+interesting: 25
+data science: 26
+tf.Tensor(
+[[ 8  5  4  2  7 19  3  0  0]
+ [10  2  6 13 18  9 22 23 12]
+ [ 4  2 15 11  3 21 14  0  0]
+ [ 8  5 10  2  7 20  9  0  0]
+ [11 17  6 25 26 16 24  0  0]], shape=(5, 9), dtype=int64)</pre></div>
+</section></div>
+</div>

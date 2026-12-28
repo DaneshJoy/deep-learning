@@ -1,0 +1,205 @@
+<div class="l-lesson l-dl" data-lesson="06-regression-california-housing">
+<header class="hero">
+<div class="eyebrow">جلسهٔ ۶ · یادگیری عمیق با Keras</div>
+<h1>رگرسیون قیمت مسکن کالیفرنیا</h1>
+<p>اولین پروژهٔ رگرسیون واقعی: ویژگی‌های مسکن کالیفرنیا را نرمال می‌کنیم، قیمت هدف را هم‌مقیاس می‌کنیم و با اعتبارسنجی متقابل ۴-تایی پایداری خطا را می‌سنجیم. در پایان مدل را روی کل دادهٔ آموزش می‌آموزیم و خطای دلاری آن را روی دادهٔ آزمون گزارش می‌کنیم.</p>
+<div class="chips"><span class="chip">California Housing</span><span class="chip">K-Fold CV</span><span class="chip">MAE</span><span class="chip">نرمال‌سازی</span></div>
+</header>
+<div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="06-regression-california-housing.ipynb"></code-link></p></div>
+<div class="tabs" role="tablist" aria-label="بخش‌های درس">
+<button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Data Preparation</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Model Design</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3- Training and Evaluation</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">4- Deploy</button>
+</div>
+<div class="panel active" id="p1" role="tabpanel"><section>
+<h2>معرفی و نگاه کلی</h2>
+<pre><code>import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from keras import datasets, Sequential, layers</code></pre>
+</section></div>
+<div class="panel" id="p2" role="tabpanel"><section>
+<h2>1- Data Preparation</h2>
+<pre><code>(train_data, train_targets), (test_data, test_targets) = datasets.california_housing.load_data(
+    version=&#x27;small&#x27;
+)</code></pre>
+<pre><code>print(train_data.shape)
+print(test_data.shape)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>(480, 8)
+(120, 8)</pre></div>
+<pre><code>train_data[0]</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>array([-1.2224e+02,  3.7730e+01,  2.1000e+01,  7.0310e+03,  1.2490e+03,
+        2.9300e+03,  1.2350e+03,  4.5213e+00], dtype=float32)</pre></div>
+<pre><code>train_targets[0]</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>np.float32(228400.0)</pre></div>
+<h4>Pre-processing</h4>
+<pre><code>mean = train_data.mean(axis=0)
+std = train_data.std(axis=0)
+
+x_train = (train_data - mean)/std
+x_test = (test_data - mean)/std</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>array([-0.1761497, -1.5940031, -2.4240775,  3.4239438,  2.5898013,
+        2.9189088,  2.8009396,  0.5019599], dtype=float32)</pre></div>
+<pre><code>y_train = train_targets / 100_000
+y_test = test_targets / 100_000
+
+print(f&#x27;Scaled Target Range: {y_train.min():.2f} to {y_train.max():.2f}&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Scaled Target Range: 0.60 to 5.00</pre></div>
+</section></div>
+<div class="panel" id="p3" role="tabpanel"><section>
+<h2>2- Model Design</h2>
+<pre><code>def get_model():
+    model = Sequential([
+        layers.Input(shape=x_train[0].shape),
+        layers.Dense(64, activation=&#x27;relu&#x27;),
+        layers.Dense(64, activation=&#x27;relu&#x27;),
+        layers.Dense(1),
+    ])
+
+    model.compile(
+        optimizer=&quot;adam&quot;,
+        loss=&quot;mean_squared_error&quot;,
+        metrics=[&quot;mean_absolute_error&quot;])
+
+    return model
+
+model = get_model()
+model.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;sequential_1&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ dense_3 (Dense)                 │ (None, 64)             │           576 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_4 (Dense)                 │ (None, 64)             │         4,160 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_5 (Dense)                 │ (None, 1)              │            65 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 4,801 (18.75 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 4,801 (18.75 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+</section></div>
+<div class="panel" id="p4" role="tabpanel"><section>
+<h2>3- Training and Evaluation</h2>
+<h4>Train for Cross-Validation with Numerical Evaluation</h4>
+<pre><code>k = 4
+num_val_samples = len(x_train) // k
+all_scores = []
+for i in range(k):
+    print(f&#x27;Processing fold #{i+1}...&#x27;)
+    fold_x_val = x_train[i * num_val_samples: (i + 1) * num_val_samples]
+    fold_y_val = y_train[i * num_val_samples: (i + 1) * num_val_samples]
+
+    fold_x_train = np.concatenate(
+        [x_train[:i * num_val_samples],
+         x_train[(i + 1) * num_val_samples:]], axis=0)
+    fold_y_train = np.concatenate(
+        [y_train[:i * num_val_samples],
+         y_train[(i + 1) * num_val_samples:]], axis=0)
+    
+    model = get_model()
+    model.fit(fold_x_train, fold_y_train,
+              epochs=30, batch_size=16, verbose=0)
+    scores = model.evaluate(fold_x_val, fold_y_val)
+    val_loss, val_mae = scores
+    all_scores.append(val_mae)
+    print(f&#x27;Fold #{i+1} Finished.&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Processing fold #1...</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795185744.488104   14907 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_19990__.9
+I0000 00:00:1795185745.039223   14904 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_19990__.9</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>4/4 ━━━━━━━━━━━━━━━━━━━━ 0s 68ms/step - loss: 0.2076 - mean_absolute_error: 0.3039
+Fold # 1 Finished.
+Processing fold #2...</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795185749.645669   14907 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_24630__.9
+I0000 00:00:1795185750.216541   14905 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_24630__.9</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>4/4 ━━━━━━━━━━━━━━━━━━━━ 0s 68ms/step - loss: 0.3074 - mean_absolute_error: 0.3281
+Fold # 2 Finished.
+Processing fold #3...</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795185754.777025   14904 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_29270__.9
+I0000 00:00:1795185755.350874   14904 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_29270__.9</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>4/4 ━━━━━━━━━━━━━━━━━━━━ 0s 76ms/step - loss: 0.1275 - mean_absolute_error: 0.2503
+Fold # 3 Finished.
+Processing fold #4...</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795185760.121867   14905 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_33910__.9
+I0000 00:00:1795185760.706842   14906 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_33910__.9</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>4/4 ━━━━━━━━━━━━━━━━━━━━ 0s 69ms/step - loss: 0.2415 - mean_absolute_error: 0.3189
+Fold # 4 Finished.</pre></div>
+<pre><code>[round(value, 3) for value in all_scores]</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>[0.304, 0.328, 0.25, 0.319]</pre></div>
+<pre><code>round(np.mean(all_scores), 4) * 100_000</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>np.float64(30030.0)</pre></div>
+<h4>Train for Cross-Validation with Visual Evaluation</h4>
+<pre><code>k = 4
+num_val_samples = len(x_train) // k
+all_mae_histories = []
+for i in range(k):
+    print(f&#x27;Processing fold #{i+1}...&#x27;)
+    fold_x_val = x_train[i * num_val_samples: (i + 1) * num_val_samples]
+    fold_y_val = y_train[i * num_val_samples: (i + 1) * num_val_samples]
+
+    fold_x_train = np.concatenate(
+        [x_train[:i * num_val_samples],
+         x_train[(i + 1) * num_val_samples:]], axis=0)
+    fold_y_train = np.concatenate(
+        [y_train[:i * num_val_samples],
+         y_train[(i + 1) * num_val_samples:]], axis=0)
+    
+    model = get_model()
+    history = model.fit(fold_x_train, fold_y_train,
+                        epochs=150, batch_size=16,
+                        validation_data=(fold_x_val, fold_y_val),
+                        verbose=0)
+    all_mae_histories.append(history.history[&#x27;val_mean_absolute_error&#x27;])
+    print(f&#x27;Fold #{i+1} Finished.&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Processing fold #1...</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795186318.158931   14906 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_55462__.9
+I0000 00:00:1795186318.770413   14906 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_55462__.9</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Fold #1 Finished.
+Processing fold #2...</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795186348.810749   14905 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_79154__.9
+I0000 00:00:1795186349.419066   14905 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_79154__.9</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Fold #2 Finished.
+Processing fold #3...</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795186378.730552   14904 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_102846__.9
+I0000 00:00:1795186379.308338   14904 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_102846__.9</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Fold #3 Finished.
+Processing fold #4...</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795186409.225203   14904 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_126538__.9
+I0000 00:00:1795186409.818212   14906 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_126538__.9</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Fold #4 Finished.</pre></div>
+<h4>Two methods to get the average plot</h4>
+<pre><code>np.mean(all_mae_histories, axis=0).mean()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>np.float64(0.3153576862066984)</pre></div>
+<pre><code>np.mean([np.mean([x[i] for x in all_mae_histories]) for i in range(150)])</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>np.float64(0.3153576862066984)</pre></div>
+<pre><code>average_mae_history = np.mean(all_mae_histories, axis=0)</code></pre>
+<pre><code>plt.figure(figsize=(5, 4))
+plt.plot(history.history[&#x27;mean_absolute_error&#x27;][7:], label=&#x27;Train&#x27;)
+plt.plot(average_mae_history[7:], label=&#x27;Cross Validation&#x27;)
+plt.grid()
+plt.legend()
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/06-regression-california-housing/cell-23-out-01.png" alt="نمودار خروجی سلول 23" loading="lazy"><figcaption>نمودار خروجی سلول 23</figcaption></figure>
+<h4>Train on all train set and evaluate on test set</h4>
+<pre><code>model = get_model()
+model.fit(x_train, y_train,
+          epochs=100, batch_size=16, verbose=0)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795187057.258334   14907 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_150169__.8</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>&lt;keras.src.callbacks.history.History at 0x77e3fbf70dd0&gt;</pre></div>
+<pre><code>test_mse, test_mae = model.evaluate(x_test, y_test, verbose=0)</code></pre>
+<pre><code>print(f&#x27;Test MAE: ${test_mae*100_000:.2f}&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Test MAE: $32849.98</pre></div>
+</section></div>
+<div class="panel" id="p5" role="tabpanel"><section>
+<h2>4- Deploy</h2>
+<pre><code>y_pred = model.predict(x_test)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>4/4 ━━━━━━━━━━━━━━━━━━━━ 0s 70ms/step</pre></div>
+<pre><code>y_pred[:4].squeeze()*100_000</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>array([194296.22 , 188957.67 , 128340.695, 230939.84 ], dtype=float32)</pre></div>
+<pre><code>y_test[:4]*100_000</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>array([218800., 218400.,  93800., 173400.], dtype=float32)</pre></div>
+
+</section></div>
+</div>

@@ -1,0 +1,395 @@
+<div class="l-lesson l-dl" data-lesson="01-binary-classification-synthetic">
+<header class="hero">
+<div class="eyebrow">جلسهٔ ۱ · یادگیری عمیق با Keras</div>
+<h1>طبقه‌بندی دودویی با دادهٔ مصنوعی</h1>
+<p>در نخستین جلسه یک مسئلهٔ طبقه‌بندی دودویی را از صفر می‌سازیم: دو خوشهٔ مصنوعی تولید می‌کنیم، ویژگی‌ها را نرمال می‌کنیم و یک شبکهٔ کاملاً متصل با تابع فعال‌سازی sigmoid را با Keras آموزش می‌دهیم. سپس دقت، ماتریس درهم‌ریختگی و مرز تصمیم را روی دادهٔ آزمون بررسی می‌کنیم و خروجی‌های واقعی سلول‌ها را می‌بینیم.</p>
+<div class="chips"><span class="chip">Keras Sequential</span><span class="chip">sigmoid</span><span class="chip">binary_crossentropy</span><span class="chip">مرز تصمیم</span></div>
+</header>
+<div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="01-binary-classification-synthetic.ipynb"></code-link></p></div>
+<div class="tabs" role="tablist" aria-label="بخش‌های درس">
+<button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Data Preparation</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Model Design</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3- Training</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">4- Evaluation</button>
+</div>
+<div class="panel active" id="p1" role="tabpanel"><section>
+<h2>معرفی و نگاه کلی</h2>
+<pre><code>import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
+from sklearn.datasets import make_blobs
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import classification_report
+from sklearn.metrics import confusion_matrix
+from keras import Sequential, layers</code></pre>
+</section></div>
+<div class="panel" id="p2" role="tabpanel"><section>
+<h2>1- Data Preparation</h2>
+<h4>Create Synthetic Dataset</h4>
+<pre><code>N_CLASSES = 2
+CLASS_NAMES = [&#x27;A&#x27;, &#x27;B&#x27;]</code></pre>
+<pre><code>X_raw, y_raw = make_blobs(
+    n_samples=10000,
+    centers=[[3, 0], [0, 4]],
+    cluster_std=[1.2, 1.2],
+    random_state=42
+)</code></pre>
+<h4>Data Inspection</h4>
+<pre><code>X_raw[0]</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>array([0.81425959, 1.75016121])</pre></div>
+<pre><code>y_raw[0]</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>np.int64(1)</pre></div>
+<pre><code>np.unique(y_raw)</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>array([0, 1])</pre></div>
+<pre><code>plt.figure(figsize=(4,3))
+COLORS = [&quot;#EF5350&quot;, &quot;#42A5F5&quot;]  # قرمز / آبی
+for c, name, col in zip(range(N_CLASSES), CLASS_NAMES, COLORS):
+    mask = y_raw == c
+    plt.scatter(X_raw[mask, 0][:1000], X_raw[mask, 1][:1000], s=20, alpha=0.65,
+                color=col, label=name, edgecolors=&quot;none&quot;)
+plt.title(&quot;Synthetic Dataset&quot;)
+plt.xlabel(&quot;Feature 1&quot;);
+plt.ylabel(&quot;Feature 2&quot;)
+plt.legend(fontsize=8, facecolor=&quot;#1a1d27&quot;, labelcolor=&quot;#e0e0e0&quot;)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/01-binary-classification-synthetic/cell-10-out-01.png" alt="نمودار خروجی سلول 10" loading="lazy"><figcaption>نمودار خروجی سلول 10</figcaption></figure>
+<h4>Pre-Processing</h4>
+<pre><code>X_train, X_test, y_train, y_test = train_test_split(X_raw, y_raw, test_size=0.2)
+print(f&#x27;Train: {X_train.shape}  Test: {X_test.shape}&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Train: (8000, 2)  Test: (2000, 2)</pre></div>
+<pre><code>scaler = StandardScaler()
+X_train_s = scaler.fit_transform(X_train)
+X_test_s = scaler.transform(X_test)</code></pre>
+<pre><code>plt.figure(figsize=(4,3))
+COLORS = [&quot;#EF5350&quot;, &quot;#42A5F5&quot;]  # قرمز / آبی
+for c, name, col in zip(range(N_CLASSES), CLASS_NAMES, COLORS):
+    mask = y_train == c
+    plt.scatter(X_train_s[mask, 0][:1000], X_train_s[mask, 1][:1000], s=20, alpha=0.65,
+                color=col, label=name, edgecolors=&quot;none&quot;)
+plt.title(&quot;Synthetic Dataset (Normalized)&quot;)
+plt.xlabel(&quot;Feature 1&quot;);
+plt.ylabel(&quot;Feature 2&quot;)
+plt.legend(fontsize=8, facecolor=&quot;#1a1d27&quot;, labelcolor=&quot;#e0e0e0&quot;)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/01-binary-classification-synthetic/cell-14-out-02.png" alt="نمودار خروجی سلول 14" loading="lazy"><figcaption>نمودار خروجی سلول 14</figcaption></figure>
+</section></div>
+<div class="panel" id="p3" role="tabpanel"><section>
+<h2>2- Model Design</h2>
+<pre><code>model = Sequential([
+    layers.Input(shape=(2,)),
+    layers.Dense(16, activation=&#x27;relu&#x27;),
+    layers.Dense(8, activation=&#x27;relu&#x27;),
+    layers.Dense(1, activation=&#x27;sigmoid&#x27;)
+])
+
+model.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;sequential_1&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ dense_3 (Dense)                 │ (None, 16)             │            48 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_4 (Dense)                 │ (None, 8)              │           136 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_5 (Dense)                 │ (None, 1)              │             9 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 193 (772.00 B)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 193 (772.00 B)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+</section></div>
+<div class="panel" id="p4" role="tabpanel"><section>
+<h2>3- Training</h2>
+<pre><code>model.compile(optimizer=&#x27;adam&#x27;, loss=&#x27;binary_crossentropy&#x27;,
+              metrics=[&#x27;accuracy&#x27;])</code></pre>
+<pre><code>history = model.fit(X_train_s, y_train,
+                    epochs=50, batch_size=32,
+                    validation_split=0.2)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Epoch 1/50</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795093485.125450     735 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_54687__.8</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>200/200 ━━━━━━━━━━━━━━━━━━━━ 2s 6ms/step - accuracy: 0.8963 - loss: 0.4077 - val_accuracy: 0.9769 - val_loss: 0.1705
+Epoch 2/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9825 - loss: 0.1035 - val_accuracy: 0.9775 - val_loss: 0.0704
+Epoch 3/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9828 - loss: 0.0598 - val_accuracy: 0.9769 - val_loss: 0.0566
+Epoch 4/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9831 - loss: 0.0518 - val_accuracy: 0.9762 - val_loss: 0.0536
+Epoch 5/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9830 - loss: 0.0495 - val_accuracy: 0.9769 - val_loss: 0.0531
+Epoch 6/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 4s 18ms/step - accuracy: 0.9834 - loss: 0.0488 - val_accuracy: 0.9762 - val_loss: 0.0533
+Epoch 7/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9831 - loss: 0.0484 - val_accuracy: 0.9769 - val_loss: 0.0531
+Epoch 8/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9833 - loss: 0.0483 - val_accuracy: 0.9769 - val_loss: 0.0528
+Epoch 9/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9830 - loss: 0.0481 - val_accuracy: 0.9781 - val_loss: 0.0532
+Epoch 10/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9831 - loss: 0.0480 - val_accuracy: 0.9775 - val_loss: 0.0536
+Epoch 11/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9831 - loss: 0.0481 - val_accuracy: 0.9775 - val_loss: 0.0536
+Epoch 12/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9841 - loss: 0.0479 - val_accuracy: 0.9769 - val_loss: 0.0531
+Epoch 13/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9837 - loss: 0.0478 - val_accuracy: 0.9781 - val_loss: 0.0534
+Epoch 14/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9841 - loss: 0.0478 - val_accuracy: 0.9775 - val_loss: 0.0532
+Epoch 15/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9841 - loss: 0.0477 - val_accuracy: 0.9762 - val_loss: 0.0531
+Epoch 16/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - accuracy: 0.9834 - loss: 0.0477 - val_accuracy: 0.9762 - val_loss: 0.0532
+Epoch 17/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9839 - loss: 0.0477 - val_accuracy: 0.9781 - val_loss: 0.0529
+Epoch 18/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9834 - loss: 0.0476 - val_accuracy: 0.9762 - val_loss: 0.0529
+Epoch 19/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9839 - loss: 0.0475 - val_accuracy: 0.9787 - val_loss: 0.0533
+Epoch 20/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9839 - loss: 0.0475 - val_accuracy: 0.9769 - val_loss: 0.0533
+Epoch 21/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9837 - loss: 0.0476 - val_accuracy: 0.9762 - val_loss: 0.0531
+Epoch 22/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9837 - loss: 0.0476 - val_accuracy: 0.9762 - val_loss: 0.0535
+Epoch 23/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9839 - loss: 0.0476 - val_accuracy: 0.9781 - val_loss: 0.0538
+Epoch 24/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9834 - loss: 0.0475 - val_accuracy: 0.9781 - val_loss: 0.0529
+Epoch 25/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9836 - loss: 0.0476 - val_accuracy: 0.9775 - val_loss: 0.0529
+Epoch 26/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9837 - loss: 0.0475 - val_accuracy: 0.9762 - val_loss: 0.0525
+Epoch 27/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9837 - loss: 0.0474 - val_accuracy: 0.9775 - val_loss: 0.0533
+Epoch 28/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9841 - loss: 0.0475 - val_accuracy: 0.9787 - val_loss: 0.0531
+Epoch 29/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9837 - loss: 0.0474 - val_accuracy: 0.9769 - val_loss: 0.0539
+Epoch 30/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9842 - loss: 0.0472 - val_accuracy: 0.9769 - val_loss: 0.0533
+Epoch 31/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9839 - loss: 0.0473 - val_accuracy: 0.9762 - val_loss: 0.0528
+Epoch 32/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9836 - loss: 0.0472 - val_accuracy: 0.9769 - val_loss: 0.0526
+Epoch 33/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9839 - loss: 0.0472 - val_accuracy: 0.9762 - val_loss: 0.0533
+Epoch 34/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9837 - loss: 0.0473 - val_accuracy: 0.9769 - val_loss: 0.0536
+Epoch 35/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9842 - loss: 0.0473 - val_accuracy: 0.9775 - val_loss: 0.0532
+Epoch 36/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9841 - loss: 0.0473 - val_accuracy: 0.9787 - val_loss: 0.0534
+Epoch 37/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9839 - loss: 0.0473 - val_accuracy: 0.9769 - val_loss: 0.0537
+Epoch 38/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9833 - loss: 0.0473 - val_accuracy: 0.9781 - val_loss: 0.0539
+Epoch 39/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9839 - loss: 0.0473 - val_accuracy: 0.9769 - val_loss: 0.0535
+Epoch 40/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9844 - loss: 0.0473 - val_accuracy: 0.9769 - val_loss: 0.0535
+Epoch 41/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9839 - loss: 0.0473 - val_accuracy: 0.9762 - val_loss: 0.0534
+Epoch 42/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9839 - loss: 0.0474 - val_accuracy: 0.9775 - val_loss: 0.0532
+Epoch 43/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9837 - loss: 0.0471 - val_accuracy: 0.9762 - val_loss: 0.0537
+Epoch 44/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9844 - loss: 0.0473 - val_accuracy: 0.9769 - val_loss: 0.0533
+Epoch 45/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9836 - loss: 0.0473 - val_accuracy: 0.9762 - val_loss: 0.0536
+Epoch 46/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9837 - loss: 0.0475 - val_accuracy: 0.9769 - val_loss: 0.0533
+Epoch 47/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9845 - loss: 0.0473 - val_accuracy: 0.9775 - val_loss: 0.0531
+Epoch 48/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - accuracy: 0.9836 - loss: 0.0472 - val_accuracy: 0.9769 - val_loss: 0.0535
+Epoch 49/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - accuracy: 0.9844 - loss: 0.0471 - val_accuracy: 0.9769 - val_loss: 0.0535
+Epoch 50/50
+200/200 ━━━━━━━━━━━━━━━━━━━━ 4s 19ms/step - accuracy: 0.9837 - loss: 0.0473 - val_accuracy: 0.9775 - val_loss: 0.0541</pre></div>
+</section></div>
+<div class="panel" id="p5" role="tabpanel"><section>
+<h2>4- Evaluation</h2>
+<h4>Evaluate on Test Set</h4>
+<pre><code>test_loss, test_acc = model.evaluate(X_test_s, y_test, verbose=0)
+print(f&#x27;Test Loss: {test_loss:.3f}, Test Accuracy: {test_acc*100:.3f}%&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Test Loss: 0.060, Test Accuracy: 97.800%</pre></div>
+<pre><code>y_pred = model.predict(X_test_s)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>63/63 ━━━━━━━━━━━━━━━━━━━━ 0s 2ms/step</pre></div>
+<pre><code>y_pred[0]</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>array([0.9983487], dtype=float32)</pre></div>
+<pre><code>y_pred_c = (y_pred &gt;= 0.5).astype(np.int32)</code></pre>
+<pre><code>y_pred[0:5]</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>array([[9.98348713e-01],
+       [6.85903724e-05],
+       [9.63980274e-04],
+       [1.49992347e-01],
+       [1.37314455e-05]], dtype=float32)</pre></div>
+<pre><code>y_pred_c[0:5]</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>array([[1],
+       [0],
+       [0],
+       [0],
+       [0]], dtype=int32)</pre></div>
+<pre><code>y_test[0:5]</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>array([1, 0, 0, 1, 0])</pre></div>
+<pre><code>crp = classification_report(y_test, y_pred_c, target_names=CLASS_NAMES)
+print(crp)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>              precision    recall  f1-score   support
+
+           A       0.98      0.98      0.98      1008
+           B       0.98      0.98      0.98       992
+
+    accuracy                           0.98      2000
+   macro avg       0.98      0.98      0.98      2000
+weighted avg       0.98      0.98      0.98      2000</pre></div>
+<pre><code>cm = confusion_matrix(y_test, y_pred_c)</code></pre>
+<pre><code>cm</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>array([[988,  20],
+       [ 24, 968]])</pre></div>
+<pre><code>fig, ax = plt.subplots(figsize=(4, 3))
+
+im = ax.imshow(cm, cmap=&quot;Blues&quot;)
+
+plt.colorbar(im, ax=ax, fraction=0.046)
+
+ax.set_xticks([0, 1])
+ax.set_yticks([0, 1])
+
+ax.set_xticklabels(CLASS_NAMES)
+ax.set_yticklabels(CLASS_NAMES)
+
+ax.set_xlabel(&quot;Predicted Label&quot;)
+ax.set_ylabel(&quot;True Label&quot;)
+ax.set_title(&quot;Confusion Matrix (Test)&quot;)
+
+for i in range(2):
+    for j in range(2):
+        ax.text(j, i, str(cm[i, j]),
+                ha=&quot;center&quot;, va=&quot;center&quot;,
+                fontsize=14, fontweight=&quot;bold&quot;,
+                color=&quot;white&quot; if cm[i, j] &gt; cm.max()/2 else &quot;black&quot;)
+
+plt.tight_layout()
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/01-binary-classification-synthetic/cell-32-out-03.png" alt="نمودار خروجی سلول 32" loading="lazy"><figcaption>نمودار خروجی سلول 32</figcaption></figure>
+<pre><code>COLORS = [&quot;#EF5350&quot;, &quot;#42A5F5&quot;]
+CMAP_LIGHT = ListedColormap([&quot;#FFCDD2&quot;, &quot;#BBDEFB&quot;])</code></pre>
+<pre><code>fig, axes = plt.subplots(1, 2, figsize=(13, 5))
+
+# Input Data
+ax = axes[0]
+
+for c, name, col in zip(range(N_CLASSES), CLASS_NAMES, COLORS):
+    mask = y_test == c
+    ax.scatter(X_test[mask, 0], X_test[mask, 1],
+               s=20, alpha=0.65, color=col,
+               label=name, edgecolors=&quot;none&quot;)
+
+ax.set_title(&quot;Input Data&quot;)
+ax.set_xlabel(&quot;Feature 1&quot;)
+ax.set_ylabel(&quot;Feature 2&quot;)
+ax.legend()
+ax.grid(alpha=0.2)
+
+
+# Decision Boundary
+ax = axes[1]
+
+pad = 1.0
+x1_min, x1_max = X_test[:, 0].min() - pad, X_test[:, 0].max() + pad
+x2_min, x2_max = X_test[:, 1].min() - pad, X_test[:, 1].max() + pad
+
+xx1, xx2 = np.meshgrid(
+    np.linspace(x1_min, x1_max, 300),
+    np.linspace(x2_min, x2_max, 300)
+)
+
+grid = np.c_[xx1.ravel(), xx2.ravel()]
+grid_s = scaler.transform(grid)
+
+Z = model.predict(grid_s, verbose=0).reshape(xx1.shape)
+Z_class = (Z &gt;= 0.5).astype(int)
+
+ax.contourf(xx1, xx2, Z_class, alpha=0.35, cmap=CMAP_LIGHT)
+ax.contour(xx1, xx2, Z, levels=[0.5],
+           colors=[&quot;#333333&quot;], linewidths=2)
+
+for c, name, col in zip(range(N_CLASSES), CLASS_NAMES, COLORS):
+    mask = y_test == c
+    ax.scatter(X_test[mask, 0], X_test[mask, 1],
+               s=25, alpha=0.8, color=col,
+               edgecolors=&quot;white&quot;, linewidths=0.4,
+               label=name)
+
+ax.set_title(f&quot;Decision Boundary (Test) — Acc={test_acc*100:.1f}%&quot;)
+ax.set_xlabel(&quot;Feature 1&quot;)
+ax.set_ylabel(&quot;Feature 2&quot;)
+ax.legend()
+ax.grid(alpha=0.2)
+
+plt.tight_layout()
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/01-binary-classification-synthetic/cell-34-out-04.png" alt="نمودار خروجی سلول 34" loading="lazy"><figcaption>نمودار خروجی سلول 34</figcaption></figure>
+<h4>Visual Evaluation on Validation Set</h4>
+<pre><code>history_df = pd.DataFrame(history.history)
+history_df.head()</code></pre>
+<div class="dl-output"><div class="dl-output-label">جدول نتیجه</div><table border="1">
+<thead>
+<tr>
+<th></th>
+<th>accuracy</th>
+<th>loss</th>
+<th>val_accuracy</th>
+<th>val_loss</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>0.896250</td>
+<td>0.407685</td>
+<td>0.976875</td>
+<td>0.170478</td>
+</tr>
+<tr>
+<th>1</th>
+<td>0.982500</td>
+<td>0.103530</td>
+<td>0.977500</td>
+<td>0.070402</td>
+</tr>
+<tr>
+<th>2</th>
+<td>0.982813</td>
+<td>0.059759</td>
+<td>0.976875</td>
+<td>0.056640</td>
+</tr>
+<tr>
+<th>3</th>
+<td>0.983125</td>
+<td>0.051808</td>
+<td>0.976250</td>
+<td>0.053597</td>
+</tr>
+<tr>
+<th>4</th>
+<td>0.982969</td>
+<td>0.049531</td>
+<td>0.976875</td>
+<td>0.053114</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code>fig, axes = plt.subplots(1, 2, figsize=(10, 3))
+history_df[[&#x27;loss&#x27;, &#x27;val_loss&#x27;]][:5].plot(ax=axes[0], grid=True, title=&#x27;Loss&#x27;)
+history_df[[&#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;]][:5].plot(ax=axes[1], grid=True, title=&#x27;Accuracy&#x27;)
+
+plt.tight_layout()
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/01-binary-classification-synthetic/cell-37-out-05.png" alt="نمودار خروجی سلول 37" loading="lazy"><figcaption>نمودار خروجی سلول 37</figcaption></figure>
+
+</section></div>
+</div>

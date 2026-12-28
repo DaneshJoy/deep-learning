@@ -1,0 +1,1191 @@
+<div class="l-lesson l-dl" data-lesson="09-mlp-cnn-regularization">
+<header class="hero">
+<div class="eyebrow">جلسهٔ ۹ · یادگیری عمیق با Keras</div>
+<h1>MLP و CNN روی Fashion-MNIST با منظم‌سازی</h1>
+<p>دو معماری را روی Fashion-MNIST مقایسه می‌کنیم: یک MLP منظم‌شده با L2 و Dropout و یک CNN با Batch Normalization و Dropout. در انتهای درس سه سند تکمیلی دربارهٔ Dropout، منظم‌سازی L1/L2 و لایه‌های Normalization پیوست شده است.</p>
+<div class="chips"><span class="chip">Fashion-MNIST</span><span class="chip">Dropout</span><span class="chip">BatchNorm</span><span class="chip">L2</span></div>
+</header>
+<div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="09-mlp-cnn-regularization.ipynb"></code-link></p></div>
+<div class="tabs" role="tablist" aria-label="بخش‌های درس">
+<button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">Data Preparation</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">Model Design</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">Training</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">Evaluation</button>
+<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">مبانی: Dropout</button>
+<button type="button" class="tab" role="tab" aria-controls="p7" aria-selected="false">مبانی: L1 و L2</button>
+<button type="button" class="tab" role="tab" aria-controls="p8" aria-selected="false">مبانی: Normalization</button>
+</div>
+<div class="panel active" id="p1" role="tabpanel"><section>
+<h2>معرفی و نگاه کلی</h2>
+<ul>
+<li>Using Regularization Methods</li>
+</ul>
+<pre><code>import os
+# Suppress TensorFlow informational and warning logs
+os.environ[&quot;TF_CPP_MIN_LOG_LEVEL&quot;] = &quot;3&quot;
+# Suppress oneDNN informational messages (optional)
+os.environ[&quot;TF_ENABLE_ONEDNN_OPTS&quot;] = &quot;0&quot;
+# Suppress Abseil logging
+os.environ[&quot;ABSL_MIN_LOG_LEVEL&quot;] = &quot;3&quot;
+# Optional: disable oneDNN optimizations
+os.environ[&quot;TF_ENABLE_ONEDNN_OPTS&quot;] = &quot;0&quot;
+import tensorflow as tf
+# Suppress Python-level TensorFlow logs
+tf.get_logger().setLevel(&quot;ERROR&quot;)
+# Abseil logging (if available)
+try:
+    import absl.logging
+    absl.logging.set_verbosity(absl.logging.ERROR)
+except ImportError:
+    pass</code></pre>
+<pre><code>import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import classification_report
+from keras import Model, layers, datasets, callbacks, regularizers, optimizers
+from keras.saving import load_model</code></pre>
+<pre><code>(train_images, train_labels), (test_images, test_labels) = datasets.fashion_mnist.load_data() </code></pre>
+<pre><code>print(train_images.shape)
+print(test_images.shape)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>(60000, 28, 28)
+(10000, 28, 28)</pre></div>
+<pre><code>class_names = {0: &#x27;T-shirt/top&#x27;,
+               1: &#x27;Trouser&#x27;,
+               2: &#x27;Pullover&#x27;,
+               3: &#x27;Dress&#x27;,
+               4: &#x27;Coat&#x27;,
+               5: &#x27;Sandal&#x27;,
+               6: &#x27;Shirt&#x27;,
+               7: &#x27;Sneaker&#x27;,
+               8: &#x27;Bag&#x27;,
+               9: &#x27;Ankle boot&#x27;}</code></pre>
+<pre><code>fig, axes = plt.subplots(1, 7, figsize=(12, 7))
+for i in range(len(axes)):
+    axes[i].imshow(train_images[i], cmap=&#x27;gray&#x27;)
+    axes[i].set_axis_off()
+    axes[i].set_title(class_names[train_labels[i]])
+
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/09-mlp-cnn-regularization/cell-06-out-01.png" alt="نمودار خروجی سلول 6" loading="lazy"><figcaption>نمودار خروجی سلول 6</figcaption></figure>
+</section></div>
+<div class="panel" id="p2" role="tabpanel"><section>
+<h2>Data Preparation</h2>
+<pre><code>X_train_ = train_images / 255.
+X_test = test_images / 255.</code></pre>
+<pre><code>X_train, X_val, y_train, y_val = train_test_split(X_train_, train_labels,
+                                                  test_size=0.2,
+                                                  stratify=train_labels)</code></pre>
+<h4>Prepare dataset for MLP</h4>
+<pre><code>X_train_mlp = X_train.reshape(-1, 784)
+X_val_mlp = X_val.reshape(-1, 784)
+X_test_mlp = X_test.reshape(-1, 784)</code></pre>
+<h4>Prepare dataset for CNN</h4>
+<pre><code>X_train_cnn = X_train.reshape(-1, 28, 28, 1)
+X_val_cnn = X_val.reshape(-1, 28, 28, 1)
+X_test_cnn = X_test.reshape(-1, 28, 28, 1)</code></pre>
+</section></div>
+<div class="panel" id="p3" role="tabpanel"><section>
+<h2>Model Design</h2>
+<h4>MLP Model (Regularized)</h4>
+<pre><code>inp = layers.Input(shape=(784,))
+x = layers.Dense(32, activation=&#x27;relu&#x27;, kernel_regularizer=regularizers.L2(1e-5))(inp)
+x = layers.Dropout(0.15)(x)
+x = layers.Dense(32, activation=&#x27;relu&#x27;, kernel_regularizer=regularizers.L2(1e-5))(x)
+x = layers.Dropout(0.15)(x)
+x = layers.Dense(16, activation=&#x27;relu&#x27;, kernel_regularizer=regularizers.L2(1e-5))(x)
+out = layers.Dense(10, activation=&#x27;softmax&#x27;)(x)
+model_mlp = Model(inputs=inp, outputs=out)
+model_mlp.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;functional&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ input_layer (InputLayer)        │ (None, 784)            │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense (Dense)                   │ (None, 32)             │        25,120 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dropout (Dropout)               │ (None, 32)             │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_1 (Dense)                 │ (None, 32)             │         1,056 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dropout_1 (Dropout)             │ (None, 32)             │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_2 (Dense)                 │ (None, 16)             │           528 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_3 (Dense)                 │ (None, 10)             │           170 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 26,874 (104.98 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 26,874 (104.98 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+<h4>CNN Model (Regularized)</h4>
+<pre><code>inp = layers.Input(shape=(28, 28, 1))
+
+x = layers.Conv2D(16, 3, padding=&#x27;same&#x27;)(inp)
+x = layers.BatchNormalization()(x)
+x = layers.Activation(&#x27;relu&#x27;)(x)
+
+x = layers.MaxPool2D()(x)
+
+x = layers.Conv2D(32, 3, padding=&#x27;same&#x27;)(x)
+x = layers.BatchNormalization()(x)
+x = layers.Activation(&#x27;relu&#x27;)(x)
+
+x = layers.MaxPool2D()(x)
+x = layers.Flatten()(x)
+x = layers.Dropout(0.3)(x)
+x = layers.Dense(13, activation=&#x27;relu&#x27;)(x)
+out = layers.Dense(10, activation=&#x27;softmax&#x27;)(x)
+model_cnn = Model(inputs=inp, outputs=out)
+model_cnn.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;functional_1&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ input_layer_2 (InputLayer)      │ (None, 28, 28, 1)      │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv2d_1 (Conv2D)               │ (None, 28, 28, 16)     │           160 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ batch_normalization_1           │ (None, 28, 28, 16)     │            64 │
+│ (BatchNormalization)            │                        │               │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ activation_1 (Activation)       │ (None, 28, 28, 16)     │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ max_pooling2d_1 (MaxPooling2D)  │ (None, 14, 14, 16)     │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv2d_2 (Conv2D)               │ (None, 14, 14, 32)     │         4,640 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ batch_normalization_2           │ (None, 14, 14, 32)     │           128 │
+│ (BatchNormalization)            │                        │               │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ activation_2 (Activation)       │ (None, 14, 14, 32)     │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ max_pooling2d_2 (MaxPooling2D)  │ (None, 7, 7, 32)       │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ flatten (Flatten)               │ (None, 1568)           │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dropout_2 (Dropout)             │ (None, 1568)           │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_4 (Dense)                 │ (None, 13)             │        20,397 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_5 (Dense)                 │ (None, 10)             │           140 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 25,529 (99.72 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 25,433 (99.35 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 96 (384.00 B)</pre></div>
+</section></div>
+<div class="panel" id="p4" role="tabpanel"><section>
+<h2>Training</h2>
+<pre><code>model_chkpnt_mlp = callbacks.ModelCheckpoint(
+    &#x27;model_mlp.keras&#x27;,
+    save_best_only=True)
+
+model_chkpnt_cnn = callbacks.ModelCheckpoint(
+    &#x27;model_cnn.keras&#x27;,
+    save_best_only=True)</code></pre>
+<h4>MLP Model</h4>
+<pre><code>model_mlp.compile(optimizer=optimizers.Adam(learning_rate=0.003),
+                  loss=&#x27;sparse_categorical_crossentropy&#x27;,
+                  metrics=[&#x27;accuracy&#x27;])</code></pre>
+<pre><code>history_mlp = model_mlp.fit(X_train_mlp, y_train,
+                            epochs=30, batch_size=128,
+                            validation_data=(X_val_mlp, y_val),
+                            callbacks=[model_chkpnt_mlp], verbose=0)</code></pre>
+<h4>CNN Model</h4>
+<pre><code>model_cnn.compile(optimizer=optimizers.Adam(learning_rate=0.002),
+                  loss=&#x27;sparse_categorical_crossentropy&#x27;,
+                  metrics=[&#x27;accuracy&#x27;])</code></pre>
+<pre><code>history_cnn = model_cnn.fit(X_train_cnn, y_train,
+                            epochs=30, batch_size=128,
+                            validation_data=(X_val_cnn, y_val),
+                            callbacks=[model_chkpnt_cnn], verbose=0)</code></pre>
+</section></div>
+<div class="panel" id="p5" role="tabpanel"><section>
+<h2>Evaluation</h2>
+<pre><code>model_mlp_best = load_model(&#x27;model_mlp.keras&#x27;)
+model_cnn_best = load_model(&#x27;model_cnn.keras&#x27;)</code></pre>
+<pre><code>mlp_test_result = model_mlp_best.evaluate(X_test_mlp, test_labels,
+                                          return_dict=True, verbose=0)
+print(f&#x27;MLP on Test: {mlp_test_result}&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>MLP on Test: {&#x27;accuracy&#x27;: 0.8654999732971191, &#x27;loss&#x27;: 0.3955596089363098}</pre></div>
+<pre><code>cnn_test_result = model_cnn_best.evaluate(X_test_cnn, test_labels,
+                                          return_dict=True, verbose=0)
+print(f&#x27;CNN on Test: {cnn_test_result}&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>CNN on Test: {&#x27;accuracy&#x27;: 0.911300003528595, &#x27;loss&#x27;: 0.2607213854789734}</pre></div>
+<pre><code>history_mlp_df = pd.DataFrame(history_mlp.history)
+history_cnn_df = pd.DataFrame(history_cnn.history)</code></pre>
+<pre><code>history_mlp_df[[&#x27;loss&#x27;, &#x27;val_loss&#x27;, &#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;]].plot(
+    subplots=((&#x27;loss&#x27;, &#x27;val_loss&#x27;), (&#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;)),
+    layout=(1, 2), figsize=(8, 3), grid=True, title=&#x27;MLP&#x27;)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/09-mlp-cnn-regularization/cell-32-out-02.png" alt="نمودار خروجی سلول 32" loading="lazy"><figcaption>نمودار خروجی سلول 32</figcaption></figure>
+<pre><code>history_cnn_df[[&#x27;loss&#x27;, &#x27;val_loss&#x27;, &#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;]].plot(
+    subplots=((&#x27;loss&#x27;, &#x27;val_loss&#x27;), (&#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;)),
+    layout=(1, 2), figsize=(8, 3), grid=True, title=&#x27;CNN&#x27;)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/09-mlp-cnn-regularization/cell-33-out-03.png" alt="نمودار خروجی سلول 33" loading="lazy"><figcaption>نمودار خروجی سلول 33</figcaption></figure>
+<pre><code>y_pred_mlp = model_mlp.predict(X_test_mlp, verbose=0)
+y_pred_cnn = model_cnn.predict(X_test_cnn, verbose=0)
+preds_mlp = y_pred_mlp.argmax(axis=1)
+preds_cnn = y_pred_cnn.argmax(axis=1)</code></pre>
+<pre><code>print(&#x27;MLP Classification Report:&#x27;)
+print(classification_report(test_labels, preds_mlp,
+                            target_names=class_names.values()))</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>MLP Classification Report:
+              precision    recall  f1-score   support
+
+ T-shirt/top       0.82      0.83      0.82      1000
+     Trouser       0.99      0.96      0.97      1000
+    Pullover       0.75      0.77      0.76      1000
+       Dress       0.87      0.88      0.87      1000
+        Coat       0.78      0.76      0.77      1000
+      Sandal       0.97      0.95      0.96      1000
+       Shirt       0.66      0.64      0.65      1000
+     Sneaker       0.92      0.96      0.94      1000
+         Bag       0.94      0.97      0.96      1000
+  Ankle boot       0.96      0.94      0.95      1000
+
+    accuracy                           0.87     10000
+   macro avg       0.87      0.87      0.87     10000
+weighted avg       0.87      0.87      0.87     10000</pre></div>
+<pre><code>print(&#x27;CNN Classification Report:&#x27;)
+print(classification_report(test_labels, preds_cnn,
+                            target_names=class_names.values()))</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>CNN Classification Report:
+              precision    recall  f1-score   support
+
+ T-shirt/top       0.84      0.88      0.86      1000
+     Trouser       0.99      0.98      0.98      1000
+    Pullover       0.89      0.85      0.87      1000
+       Dress       0.88      0.94      0.91      1000
+        Coat       0.86      0.86      0.86      1000
+      Sandal       0.97      0.98      0.97      1000
+       Shirt       0.77      0.73      0.75      1000
+     Sneaker       0.95      0.98      0.96      1000
+         Bag       0.98      0.97      0.98      1000
+  Ankle boot       0.98      0.96      0.97      1000
+
+    accuracy                           0.91     10000
+   macro avg       0.91      0.91      0.91     10000
+weighted avg       0.91      0.91      0.91     10000</pre></div>
+
+</section></div>
+<div class="panel" id="p6" role="tabpanel"><section>
+<h2>مبانی: Dropout</h2>
+<div class="dl-doc"><h3>خلاصه آموزشی، فرمول، پارامترها، کاربردها و انتخاب مناسب</h3>
+<h3>۱. ایده اصلی Dropout</h3>
+<p><strong>Dropout</strong> یکی از روش‌های Regularization است که در زمان آموزش، تعدادی از خروجی‌های نورون‌ها را به‌صورت تصادفی صفر می‌کند. هدف این است که شبکه به تعداد محدودی نورون یا مسیر خاص وابسته نشود و بتواند نمایش‌های مقاوم‌تری یاد بگیرد.</p>
+<p>در هر مرحله آموزش، یک ماسک تصادفی تولید می‌شود. اگر <code>rate=p</code> باشد، هر واحد با احتمال <code>p</code> حذف می‌شود.</p>
+<p>برای ورودی \(x\) و ماسک تصادفی \(m\):</p>
+<div class="formula">\[m_i \sim \operatorname{Bernoulli}(1-p)\]</div>
+<p>در حالت Inverted Dropout که در Keras استفاده می‌شود، خروجی آموزش به شکل
+زیر است:</p>
+<div class="formula">\[y_i = \frac{x_i m_i}{1-p}\]</div>
+<p>بنابراین مقدار مورد انتظار خروجی حفظ می‌شود:</p>
+<div class="formula">\[\mathbb{E}[y_i]=x_i\]</div>
+<p><strong>مثال:</strong> اگر <code>rate=0.25</code> باشد، به‌طور متوسط ۲۵ درصد واحدها صفر می‌شوند و ۷۵ درصد باقی می‌مانند. خروجی واحدهای باقی‌مانده بر <code>0.75</code> تقسیم می‌شود تا مقیاس مورد انتظار فعال‌سازی‌ها حفظ شود.</p>
+<blockquote>
+<p>Dropout در زمان آموزش فعال است؛ در زمان ارزیابی و پیش‌بینی غیرفعال می‌شود. در نتیجه در Inference هیچ نورونی به‌صورت تصادفی حذف نمی‌شود و نیازی به تقسیم خروجی بر تعداد نورون‌های باقی‌مانده نیست؛ این مقیاس‌دهی در زمان آموزش انجام شده است.</p>
+</blockquote>
+<h3>۲. Dropout در Keras 3</h3>
+<pre><code class="language-python">import keras
+from keras import layers
+
+model = keras.Sequential([
+    layers.Input(shape=(100,)),
+    layers.Dense(128, activation="relu"),
+    layers.Dropout(0.3),
+    layers.Dense(10, activation="softmax")
+])
+</code></pre>
+<p>لایه Dropout معمولاً پس از یک لایه دارای فعال‌سازی قرار می‌گیرد؛ اما محل دقیق آن به معماری و نوع داده بستگی دارد.</p>
+<h3>۳. پارامترهای مهم Dropout</h3>
+<hr/>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th style="text-align: right;">پارامتر</th>
+<th style="text-align: right;">توضیح</th>
+<th style="text-align: right;">مقدار یا رفتار پیش‌فرض</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;"><code>rate</code></td>
+<td style="text-align: right;">احتمال صفر شدن هر واحد</td>
+<td style="text-align: right;">اجباری؛ بدون مقدار پیش‌فرض</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>noise_shape</code></td>
+<td style="text-align: right;">شکل ماسک تصادفی؛ تعیین می‌کند کدام عناصر ماسک مستقل داشته باشند</td>
+<td style="text-align: right;"><code>None</code>؛ ماسک هم‌شکل ورودی</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>seed</code></td>
+<td style="text-align: right;">بذر تولید اعداد تصادفی برای بازتولیدپذیری بهتر</td>
+<td style="text-align: right;"><code>None</code></td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>trainable</code></td>
+<td style="text-align: right;">Dropout وزن قابل‌آموزش ندارد؛ این پارامتر عملاً کاربردی برای یادگیری وزن‌ها ندارد</td>
+<td style="text-align: right;">---</td>
+</tr>
+</tbody>
+</table></div>
+<hr/>
+<p><strong>نکته درباره <code>rate</code>:</strong> مقدار آن باید در بازه <code>0 &lt;= rate &lt; 1</code> باشد. <code>rate=0</code> عملاً Dropout را غیرفعال می‌کند. مقدار <code>rate=1</code> مجاز نیست.</p>
+<h4>نقش <code>noise_shape</code></h4>
+<p>به‌طور پیش‌فرض ماسک، هم‌شکل ورودی است؛ بنابراین هر عنصر می‌تواند مستقل از عناصر دیگر صفر شود. با <code>noise_shape</code> می‌توان یک ماسک مشترک را در بعضی ابعاد اعمال کرد.</p>
+<p>مثلاً برای ورودی دنباله‌ای با شکل <code>(batch, timesteps, features)</code>، اگر بخواهیم در هر نمونه یک ماسک ویژگی در تمام گام‌های زمانی مشترک باشد:</p>
+<pre><code class="language-python">layers.Dropout(
+    rate=0.2,
+    noise_shape=(None, 1, features)
+)
+</code></pre>
+<p>در این حالت برای هر نمونه و هر ویژگی یک تصمیم Dropout گرفته می‌شود و همان تصمیم در تمام گام‌های زمانی به‌کار می‌رود.</p>
+<h3>۴. انواع Dropout و کاربرد آن‌ها</h3>
+<h4>Dropout معمولی</h4>
+<p>برای ورودی‌های برداری و لایه‌های Dense رایج است:</p>
+<pre><code class="language-python">x = layers.Dense(256, activation="relu")(x)
+x = layers.Dropout(0.4)(x)
+</code></pre>
+<h4>SpatialDropout2D برای CNN</h4>
+<p>در ویژگی‌های تصویری، صفر کردن مستقل تک‌تک عناصر ممکن است ساختار مکانی Feature Map را به‌شکل نامطلوبی مختل کند. <code>SpatialDropout2D</code> به‌جای حذف تصادفی پیکسل‌های منفرد، Feature Mapهای کامل را در هر نمونه حذف می‌کند.</p>
+<p>برای ورودی <code>channels_last</code> با شکل <code>(batch, height, width, channels)</code>:</p>
+<pre><code class="language-python">x = layers.Conv2D(64, 3, padding="same", activation="relu")(x)
+x = layers.SpatialDropout2D(0.2)(x)
+</code></pre>
+<p>در هر نمونه، یک ماسک برای کانال‌ها اعمال می‌شود؛ بنابراین اگر یک کانال حذف شود، تمام موقعیت‌های مکانی آن کانال صفر می‌شوند.</p>
+<h4>SpatialDropout1D و SpatialDropout3D</h4>
+<ul>
+<li><code>SpatialDropout1D</code>: برای داده‌های دنباله‌ای و ویژگی‌های زمانی؛ یک Feature Map یا کانال را در تمام گام‌های زمانی حذف می‌کند.</li>
+<li><code>SpatialDropout3D</code>: برای داده‌های حجمی سه‌بعدی مانند حجم‌های پزشکی؛ Feature Mapهای سه‌بعدی را حذف می‌کند.</li>
+</ul>
+<h3>۵. Dropout را کجا قرار دهیم؟</h3>
+<p>چند الگوی رایج:</p>
+<h4>در شبکه‌های Dense</h4>
+<pre><code class="language-python">x = layers.Dense(256, activation="relu")(inputs)
+x = layers.Dropout(0.4)(x)
+x = layers.Dense(128, activation="relu")(x)
+x = layers.Dropout(0.3)(x)
+outputs = layers.Dense(10, activation="softmax")(x)
+</code></pre>
+<h4>در CNN</h4>
+<pre><code class="language-python">x = layers.Conv2D(32, 3, padding="same", activation="relu")(inputs)
+x = layers.MaxPooling2D()(x)
+x = layers.SpatialDropout2D(0.15)(x)
+
+x = layers.Conv2D(64, 3, padding="same", activation="relu")(x)
+x = layers.MaxPooling2D()(x)
+
+x = layers.GlobalAveragePooling2D()(x)
+x = layers.Dropout(0.3)(x)
+outputs = layers.Dense(10, activation="softmax")(x)
+</code></pre>
+<p>این‌ها الگوهای شروع هستند، نه قانون ثابت. در CNNها معمولاً SpatialDropout در بخش کانولوشنی و Dropout معمولی در بخش Dense قابل آزمایش است.</p>
+<h3>۶. چه زمانی Dropout مناسب است؟</h3>
+<hr/>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th style="text-align: right;">شرایط</th>
+<th style="text-align: right;">ارزیابی Dropout</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">فاصله زیاد بین عملکرد آموزش و اعتبارسنجی (Overfitting)</td>
+<td style="text-align: right;">گزینه‌ای مناسب برای آزمایش</td>
+</tr>
+<tr>
+<td style="text-align: right;">شبکه Dense بزرگ با داده آموزشی محدود</td>
+<td style="text-align: right;">اغلب مفید</td>
+</tr>
+<tr>
+<td style="text-align: right;">CNN با ویژگی‌های کانالی قوی</td>
+<td style="text-align: right;">SpatialDropout2D را می‌توان بررسی کرد</td>
+</tr>
+<tr>
+<td style="text-align: right;">مدل‌های دنباله‌ای</td>
+<td style="text-align: right;">Dropout با <code>noise_shape</code> مناسب یا SpatialDropout1D</td>
+</tr>
+<tr>
+<td style="text-align: right;">مدل از قبل Underfit است</td>
+<td style="text-align: right;">Dropout بیشتر ممکن است مشکل را تشدید کند</td>
+</tr>
+<tr>
+<td style="text-align: right;">مدل بسیار بزرگ با داده فراوان و Augmentation قوی</td>
+<td style="text-align: right;">ممکن است Dropout کم یا غیرضروری باشد</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>نشانه نیاز به Regularization:</strong> اگر خطای آموزش کاهش پیدا کند اما خطای Validation ثابت بماند یا افزایش یابد، احتمال Overfitting وجود دارد. Dropout می‌تواند کمک کند؛ اما باید همراه با بررسی داده، Data Augmentation، ظرفیت مدل و سایر روش‌ها ارزیابی شود.</p>
+<h3>۷. انتخاب مقدار rate</h3>
+<p>هیچ مقدار بهینه و ثابتی برای همه مسائل وجود ندارد. مقادیر زیر صرفاً نقطه شروع آزمایش هستند:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th style="text-align: right;">بخش شبکه</th>
+<th style="text-align: right;">بازه پیشنهادی برای شروع</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">لایه‌های Dense</td>
+<td style="text-align: right;"><code>0.2 – 0.5</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">بخش کانولوشنی با SpatialDropout2D</td>
+<td style="text-align: right;"><code>0.05 – 0.25</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">مدل‌های دنباله‌ای</td>
+<td style="text-align: right;"><code>0.1 – 0.3</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>با مقدار کم شروع کنید و عملکرد Validation را بررسی کنید.</li>
+<li>اگر مدل Underfit شد، <code>rate</code> را کاهش دهید یا Dropout را حذف کنید.</li>
+<li>اگر Overfitting ادامه داشت، مقدار را به‌تدریج افزایش دهید.</li>
+<li>Dropout بسیار زیاد می‌تواند یادگیری را دشوار کند.</li>
+</ul>
+<h3>۸. اثر Dropout بر تعداد پارامترها</h3>
+<p>Dropout هیچ وزن یا Bias قابل‌آموزشی ندارد. Dropout محاسبات و رفتار آموزش را تغییر می‌دهد، اما تعداد پارامترهای مدل را افزایش نمی‌دهد.</p>
+<h3>۹. دیاگرام تصمیم‌گیری</h3>
+<div class="dl-output"><div class="dl-output-label">نمودار تصمیم</div><pre dir="ltr">flowchart TD
+    A[&quot;Inspect training and validation performance&quot;] --&gt; B{&quot;Is the model overfitting&quot;}
+    B --&gt;|No| C[&quot;Do not add Dropout automatically&quot;]
+    B --&gt;|Yes| D{&quot;What is the data representation?&quot;}
+    D --&gt;|Dense features| E[&quot;Try Dropout&quot;]
+    D --&gt;|Image feature maps| F[&quot;Try SpatialDropout2D&quot;]
+    D --&gt;|Sequence data| G[&quot;Try Dropout with a suitable noise_shape&quot;]
+    E --&gt; H[&quot;Tune the dropout rate on validation data&quot;]
+    F --&gt; H
+    G --&gt; H
+    H --&gt; I{&quot;Did validation performance improve&quot;}
+    I --&gt;|Yes| J[&quot;Keep the selected configuration&quot;]
+    I --&gt;|No| K[&quot;Reduce or remove Dropout and reassess&quot;]</pre></div>
+<h3>۱۰. نکات مهم</h3>
+<ol>
+<li>Dropout در زمان آموزش فعال و در زمان Inference غیرفعال است.</li>
+<li><code>rate</code> احتمال حذف هر واحد است، نه درصد واحدهایی که نگه داشته می‌شوند.</li>
+<li>در Keras از Inverted Dropout استفاده می‌شود؛ فعال‌سازی‌های باقی‌مانده در زمان آموزش بر <code>1-rate</code> تقسیم می‌شوند.</li>
+<li>Dropout وزن یا پارامتر قابل‌آموزش ندارد.</li>
+<li><code>noise_shape</code> امکان اشتراک ماسک در بعضی ابعاد را فراهم می‌کند.</li>
+<li>برای Feature Mapهای CNN، <code>SpatialDropout2D</code> می‌تواند از Dropout معمولی مناسب‌تر باشد.</li>
+<li>Dropout زیاد ممکن است باعث Underfitting شود؛ مقدار آن باید با Validation تنظیم شود.</li>
+<li>Dropout جایگزین Data Augmentation یا اصلاح نشت داده (Data Leakage) نیست.</li>
+</ol>
+<h3>۱۱. منابع و مستندات</h3>
+<ul>
+<li><a href="https://keras.io/api/layers/regularization_layers/dropout/">Keras 3 -- Dropout</a></li>
+<li><a href="https://keras.io/api/layers/regularization_layers/spatial_dropout1d/">Keras 3 -- SpatialDropout1D</a></li>
+<li><a href="https://keras.io/api/layers/regularization_layers/spatial_dropout2d/">Keras 3 -- SpatialDropout2D</a></li>
+<li><a href="https://keras.io/api/layers/regularization_layers/spatial_dropout3d/">Keras 3 -- SpatialDropout3D</a></li>
+<li><a href="https://jmlr.org/papers/v15/srivastava14a.html">Dropout: A Simple Way to Prevent Neural Networks from Overfitting -- Srivastava et al., 2014</a></li>
+</ul>
+<hr/>
+<p><strong>خلاصه:</strong> Dropout در زمان آموزش بخشی از فعال‌سازی‌ها را تصادفی صفر می‌کند تا وابستگی بیش از حد شبکه به نورون‌های خاص کاهش یابد.</p></div>
+</section></div>
+<div class="panel" id="p7" role="tabpanel"><section>
+<h2>مبانی: L1 و L2</h2>
+<div class="dl-doc"><h3>خلاصه آموزشی، فرمول‌ها، پارامترها، کاربردها و مقایسه</h3>
+<h3>۱. ایده اصلی Weight Regularization</h3>
+<p>در آموزش شبکه عصبی، هدف معمولاً کمینه کردن Loss روی داده‌های آموزشی است. اما اگر مدل بیش از حد به داده‌های آموزش وابسته شود، ممکن است روی داده‌های جدید عملکرد ضعیفی داشته باشد؛ این وضعیت را <strong>Overfitting</strong> می‌نامیم.</p>
+<p>در Weight Regularization، علاوه بر Loss اصلی، یک جریمه به تابع هدف اضافه می‌کنیم تا مقادیر وزن‌ها را محدود یا کنترل کنیم:</p>
+<div class="formula">\[L_{\text{total}}=L_{\text{data}}+L_{\text{regularization}}\]</div>
+<p>در Keras، Regularizerها معمولاً به وزن‌های یک لایه متصل می‌شوند و مقدار جریمه را به Lossهای مدل اضافه می‌کنند.</p>
+<p><strong>نکته:</strong> L1 و L2 معمولاً روی وزن‌های لایه اعمال می‌شوند؛ به‌طور پیش‌فرض روی Kernel. در صورت نیاز می‌توان آن‌ها را روی Bias یا خروجی فعال‌سازی نیز اعمال
+کرد.</p>
+<h3>۲. L1 Regularization</h3>
+<h4>ایده و فرمول</h4>
+<p>در L1، مجموع قدرمطلق وزن‌ها به تابع Loss اضافه می‌شود:</p>
+<div class="formula">\[L_{\text{total}}=L_{\text{data}}+\lambda\sum_i |w_i|\]</div>
+<ul>
+<li>\(w_i\): وزن‌های مدل که Regularizer روی آن‌ها اعمال شده است.</li>
+<li>\(\lambda\): ضریب Regularization یا شدت جریمه.</li>
+</ul>
+<p>L1 وزن‌های بزرگ را جریمه می‌کند و تمایل دارد بخشی از وزن‌ها را دقیقاً یا نزدیک به صفر کند؛ بنابراین می‌تواند به ایجاد یک نمایش <strong>Sparse</strong> کمک کند.</p>
+<h4>اثر مفهومی</h4>
+<p>اگر یک شبکه وزن‌های زیادی داشته باشد، L1 مدل را به سمت استفاده از تعداد کمتری وزن مؤثر سوق می‌دهد. این ویژگی می‌تواند در برخی مسائل به انتخاب ویژگی ضمنی کمک کند؛ اما تضمین نمی‌کند که دقیقاً بهترین ویژگی‌ها انتخاب شوند.</p>
+<h4>پیاده‌سازی در Keras 3</h4>
+<pre><code class="language-python">import keras
+from keras import layers
+from keras import regularizers
+
+model = keras.Sequential([
+    layers.Input(shape=(100,)),
+    layers.Dense(
+        128,
+        activation="relu",
+        kernel_regularizer=regularizers.L1(0.001)
+    ),
+    layers.Dense(10, activation="softmax")
+])
+</code></pre>
+<p>در این مثال جریمه L1 روی ماتریس Kernel لایه Dense اعمال می‌شود.</p>
+<h3>۳. L2 Regularization</h3>
+<h4>ایده و فرمول</h4>
+<p>در L2، مجموع مربع وزن‌ها به تابع Loss اضافه می‌شود:</p>
+<div class="formula">\[L_{\text{total}}=L_{\text{data}}+\lambda\sum_i w_i^2\]</div>
+<p>L2 وزن‌های بزرگ را به‌شدت بیشتر جریمه می‌کند و معمولاً وزن‌ها را به سمت مقادیر کوچک سوق می‌دهد؛ اما برخلاف L1، معمولاً آن‌ها را دقیقاً صفر نمی‌کند.</p>
+<p><strong>نکته درباره قرارداد Keras:</strong> در <code>keras.regularizers.L2(l2)</code> جریمه به شکل <code>l2 * sum(square(weights))</code> محاسبه می‌شود؛ در فرمول بالا همان ضریب با
+نماد \(\lambda\) نمایش داده شده است. در بعضی کتاب‌ها و منابع، ضریب یک‌دوم در فرمول L2 قرار می‌گیرد؛ بنابراین هنگام مقایسه مقدار ضریب بین پیاده‌سازی‌ها باید به قرارداد فرمول توجه کرد.</p>
+<h4>پیاده‌سازی در Keras 3</h4>
+<pre><code class="language-python">model = keras.Sequential([
+    layers.Input(shape=(100,)),
+    layers.Dense(
+        128,
+        activation="relu",
+        kernel_regularizer=regularizers.L2(0.001)
+    ),
+    layers.Dense(10, activation="softmax")
+])
+</code></pre>
+<h3>۴. تفاوت L1 و L2</h3>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th style="text-align: right;">ویژگی</th>
+<th style="text-align: right;">L1</th>
+<th style="text-align: right;">L2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">جریمه</td>
+<td style="text-align: right;">مجموع قدرمطلق وزن‌ها</td>
+<td style="text-align: right;">مجموع مربع وزن‌ها</td>
+</tr>
+<tr>
+<td style="text-align: right;">فرمول جریمه</td>
+<td style="text-align: right;"><code>lambda * sum(abs(w))</code></td>
+<td style="text-align: right;"><code>lambda * sum(w**2)</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">اثر معمول</td>
+<td style="text-align: right;">تشویق به Sparse شدن وزن‌ها</td>
+<td style="text-align: right;">کوچک نگه‌داشتن وزن‌ها</td>
+</tr>
+<tr>
+<td style="text-align: right;">صفر شدن دقیق وزن‌ها</td>
+<td style="text-align: right;">ممکن‌تر و رایج‌تر</td>
+<td style="text-align: right;">معمولاً کمتر</td>
+</tr>
+<tr>
+<td style="text-align: right;">کاربرد شاخص</td>
+<td style="text-align: right;">وقتی Sparsity یا انتخاب ضمنی ویژگی مطلوب است</td>
+<td style="text-align: right;">کنترل وزن‌های بزرگ و کاهش Overfitting</td>
+</tr>
+<tr>
+<td style="text-align: right;">رفتار نسبت به وزن بزرگ</td>
+<td style="text-align: right;">جریمه متناسب با قدرمطلق</td>
+<td style="text-align: right;">جریمه درجه دوم و قوی‌تر برای مقادیر بزرگ</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>برداشت ساده:</strong> L1 می‌گوید «تعداد بیشتری از وزن‌ها را صفر یا بسیار کوچک کن»؛ L2 می‌گوید «وزن‌ها را خیلی بزرگ نکن».</p>
+<h3>۵. پارامترهای مهم Regularizerها در Keras 3</h3>
+<h4><code>L1(l1=...)</code></h4>
+<pre><code class="language-python">regularizers.L1(l1=0.001)
+</code></pre>
+<ul>
+<li><code>l1</code>: ضریب جریمه L1؛ هرچه بزرگ‌تر باشد، فشار برای کوچک یا صفر شدن وزن‌ها بیشتر است.</li>
+</ul>
+<h4><code>L2(l2=...)</code></h4>
+<pre><code class="language-python">regularizers.L2(l2=0.001)
+</code></pre>
+<ul>
+<li><code>l2</code>: ضریب جریمه L2؛ هرچه بزرگ‌تر باشد، جریمه وزن‌های بزرگ‌تر بیشتر می‌شود. <code>L1L2(l1=..., l2=...)</code></li>
+</ul>
+<p>می‌توان هر دو جریمه را هم‌زمان اعمال کرد:</p>
+<div class="formula">\[L_{\text{reg}}=\lambda_1\sum_i|w_i|+\lambda_2\sum_iw_i^2\]</div>
+<pre><code class="language-python">regularizers.L1L2(l1=0.001, l2=0.001)
+</code></pre>
+<p>این روش زمانی مفید است که هم Sparsity و هم کنترل اندازه وزن‌ها مطلوب باشد؛ اما باید ضرایب با Validation تنظیم شوند.</p>
+<h3>۶. Regularizer را روی کدام بخش لایه اعمال کنیم؟</h3>
+<p>Keras امکان اتصال Regularizer به چند نوع پارامتر یا مقدار را می‌دهد:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th style="text-align: right;">آرگومان لایه</th>
+<th style="text-align: right;">محل اعمال جریمه</th>
+<th style="text-align: right;">کاربرد</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;"><code>kernel_regularizer</code></td>
+<td style="text-align: right;">وزن‌های اصلی لایه (Kernel)</td>
+<td style="text-align: right;">رایج‌ترین انتخاب برای L1/L2</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>bias_regularizer</code></td>
+<td style="text-align: right;">Bias لایه</td>
+<td style="text-align: right;">در صورت نیاز به محدود کردن Bias</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>activity_regularizer</code></td>
+<td style="text-align: right;">خروجی فعال‌سازی لایه</td>
+<td style="text-align: right;">محدود کردن بزرگی یا ساختار فعال‌سازی‌ها</td>
+</tr>
+</tbody>
+</table></div>
+<p>مثال:</p>
+<pre><code class="language-python">x = layers.Dense(
+    128,
+    activation="relu",
+    kernel_regularizer=regularizers.L2(1e-4),
+    bias_regularizer=regularizers.L2(1e-5),
+    activity_regularizer=regularizers.L1(1e-5)
+)(inputs)
+</code></pre>
+<p><strong>تفاوت مهم:</strong> <code>kernel_regularizer</code> و <code>bias_regularizer</code> وزن‌های یادگرفتنی را جریمه می‌کنند؛ اما <code>activity_regularizer</code> خروجی لایه را جریمه می‌کند. Activity Regularization با Weight Regularization یکسان نیست.</p>
+<h3>۷. کاربرد L1 و L2 در لایه‌های مختلف</h3>
+<h4>Dense</h4>
+<pre><code class="language-python">x = layers.Dense(
+    256,
+    activation="relu",
+    kernel_regularizer=regularizers.L2(1e-4)
+)(inputs)
+</code></pre>
+<p>برای شبکه‌های Fully Connected که پارامترهای زیادی دارند، L2 نقطه شروع رایجی است. L1 نیز زمانی قابل بررسی است که Sparse شدن وزن‌ها مطلوب باشد.</p>
+<h4>Conv2D</h4>
+<pre><code class="language-python">x = layers.Conv2D(
+    64,
+    kernel_size=3,
+    padding="same",
+    activation="relu",
+    kernel_regularizer=regularizers.L2(1e-4)
+)(inputs)
+</code></pre>
+<p>L2 برای کنترل اندازه فیلترهای کانولوشنی و کاهش Overfitting قابل استفاده است. L1 می‌تواند در صورت نیاز به فیلترها یا وزن‌های Sparse آزمایش شود.</p>
+<h4>Embedding</h4>
+<pre><code class="language-python">x = layers.Embedding(
+    input_dim=10000,
+    output_dim=128,
+    embeddings_regularizer=regularizers.L2(1e-5)
+)(inputs)
+</code></pre>
+<p>برای کنترل اندازه بردارهای Embedding می‌توان Regularizer مناسب را روی Embeddingها اعمال کرد.</p>
+<h3>۸. چه زمانی L1 یا L2 مناسب‌تر است؟</h3>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th style="text-align: right;">شرایط یا هدف</th>
+<th style="text-align: right;">گزینه مناسب برای شروع</th>
+<th style="text-align: right;">دلیل</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">Overfitting عمومی در Dense یا CNN</td>
+<td style="text-align: right;">L2</td>
+<td style="text-align: right;">کنترل وزن‌های بزرگ، انتخاب رایج</td>
+</tr>
+<tr>
+<td style="text-align: right;">نیاز به وزن‌های Sparse</td>
+<td style="text-align: right;">L1</td>
+<td style="text-align: right;">تشویق وزن‌ها به صفر شدن</td>
+</tr>
+<tr>
+<td style="text-align: right;">انتخاب ضمنی ویژگی در مدل‌های خطی یا Dense</td>
+<td style="text-align: right;">L1</td>
+<td style="text-align: right;">ایجاد Sparsity در ضرایب</td>
+</tr>
+<tr>
+<td style="text-align: right;">ترکیب Sparsity و کنترل وزن‌های بزرگ</td>
+<td style="text-align: right;">L1L2</td>
+<td style="text-align: right;">ترکیب دو نوع جریمه</td>
+</tr>
+<tr>
+<td style="text-align: right;">وزن‌های بسیار بزرگ یا مدل ناپایدار</td>
+<td style="text-align: right;">بررسی L2</td>
+<td style="text-align: right;">جریمه درجه دوم وزن‌های بزرگ</td>
+</tr>
+<tr>
+<td style="text-align: right;">مدل از قبل Underfit است</td>
+<td style="text-align: right;">کاهش یا حذف Regularization</td>
+<td style="text-align: right;">جریمه شدیدتر می‌تواند یادگیری را دشوارتر کند</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>نکته:</strong> L1 و L2 به‌تنهایی تضمین‌کننده تعمیم بهتر نیستند. انتخاب آن‌ها به معماری، داده، مقیاس ورودی‌ها، نوع Loss و سایر روش‌های Regularization وابسته است.</p>
+<h3>۹. انتخاب مقدار ضریب Regularization</h3>
+<p>مقدار بهینه به مسئله وابسته است. برای شروع می‌توان چند مقدار را در مقیاس‌های مختلف آزمایش کرد:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th style="text-align: right;">مقدار ضریب</th>
+<th style="text-align: right;">تفسیر کلی</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;"><code>1e-5</code></td>
+<td style="text-align: right;">جریمه ضعیف</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>1e-4</code></td>
+<td style="text-align: right;">جریمه ملایم</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>1e-3</code></td>
+<td style="text-align: right;">جریمه قوی‌تر</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>1e-2</code></td>
+<td style="text-align: right;">جریمه نسبتاً شدید؛ نیازمند بررسی دقیق</td>
+</tr>
+</tbody>
+</table></div>
+<p>این مقادیر صرفاً نقاط شروع‌اند و قانون عمومی نیستند. بهتر است با Validation و جست‌وجوی چند مقدار در مقیاس لگاریتمی انتخاب شوند.</p>
+<ul>
+<li>اگر Overfitting ادامه دارد، ضریب را به‌تدریج افزایش دهید.</li>
+<li>اگر خطای آموزش و Validation هر دو بالا هستند، احتمال Underfitting وجود دارد؛ ضریب را کاهش دهید.</li>
+<li>مقایسه مدل‌ها باید با پروتکل یکسان و داده Validation انجام شود.</li>
+</ul>
+<h3>۱۰. Regularization Loss در Keras چگونه محاسبه می‌شود؟</h3>
+<p>Regularizer مقدار جریمه را به Lossهای مدل اضافه می‌کند. در زمان آموزش، تابع هدف کلی شامل داده و جریمه است:</p>
+<div class="formula">\[L_{\text{total}}=L_{\text{data}}+\sum_j L_{\text{reg},j}\]</div>
+<p>در Keras می‌توان جریمه‌های اضافه‌شده به مدل را مشاهده کرد:</p>
+<pre><code class="language-python">print(model.losses)
+</code></pre>
+<p>برای مشاهده مقدار عددی مجموع جریمه‌ها پس از ساخته‌شدن مدل و اجرای آن روی ورودی:</p>
+<pre><code class="language-python">_ = model(sample_batch, training=True)
+
+if model.losses:
+    reg_loss = keras.ops.sum(model.losses)
+    print("Regularization loss:", reg_loss)
+</code></pre>
+<p>در یک حلقه آموزش سفارشی باید <code>sum(model.losses)</code> را به Loss داده اضافه کنید. در <code>model.fit()</code>، Keras این Lossهای منظم‌سازی را در محاسبه Loss آموزش لحاظ می‌کند.</p>
+<h3>۱۱. تفاوت L2 Regularization و Weight Decay</h3>
+<p>این دو مفهوم مرتبط‌اند، اما در همه شرایط معادل نیستند.</p>
+<ul>
+<li><strong>L2 Regularization:</strong> جمله جریمه L2 به تابع Loss اضافه می‌شود و گرادیان آن وارد محاسبه به‌روزرسانی وزن‌ها می‌شود.</li>
+<li><strong>Weight Decay:</strong> وزن‌ها در مرحله به‌روزرسانی Optimizer به‌صورت جداگانه کوچک می‌شوند.</li>
+</ul>
+<p>در بعضی Optimizerها و شرایط، رفتار این دو می‌تواند معادل یا بسیار نزدیک باشد؛ اما در Optimizerهای تطبیقی مانند Adam، پیاده‌سازی جداگانه Weight Decay (مانند AdamW) عموماً با افزودن L2 به Loss یکسان نیست.</p>
+<p>نمونه AdamW در Keras:</p>
+<pre><code class="language-python">optimizer = keras.optimizers.AdamW(
+    learning_rate=1e-3,
+    weight_decay=1e-4
+)
+
+model.compile(
+    optimizer=optimizer,
+    loss="sparse_categorical_crossentropy",
+    metrics=["accuracy"]
+)
+</code></pre>
+<p><strong>نکته:</strong> اگر از <code>kernel_regularizer=L2(...)</code> و <code>weight_decay</code> به‌صورت هم‌زمان استفاده می‌کنید، اثر هر دو را در نظر بگیرید؛ ممکن است ناخواسته جریمه بیش از حد قوی شود.</p>
+<h3>۱۲. نکات مهم</h3>
+<ol>
+<li>Regularization با اضافه کردن جمله جریمه به تابع هدف، یادگیری وزن‌ها را محدود می‌کند.</li>
+<li>L1 از مجموع قدرمطلق وزن‌ها استفاده می‌کند و می‌تواند وزن‌های Sparse ایجاد کند.</li>
+<li>L2 از مجموع مربع وزن‌ها استفاده می‌کند و وزن‌های بزرگ را بیشتر جریمه می‌کند.</li>
+<li>ضریب Regularization شدت جریمه را کنترل می‌کند.</li>
+<li><code>kernel_regularizer</code> روی Kernel، <code>bias_regularizer</code> روی Bias و <code>activity_regularizer</code> روی خروجی لایه اعمال می‌شود.</li>
+<li>Regularization پارامتر جدیدی به مدل اضافه نمی‌کند؛ بلکه مقدار Loss را تغییر می‌دهد.</li>
+<li>L1 و L2 تعداد پارامترهای مدل را کاهش نمی‌دهند؛ حتی اگر بعضی وزن‌ها به صفر برسند، ساختار پارامتری مدل همچنان برقرار است.</li>
+<li>در Keras، جریمه‌های Regularizer از طریق <code>model.losses</code> قابل مشاهده‌اند.</li>
+<li>L2 Regularization و Weight Decay در Optimizerهای تطبیقی لزوماً معادل نیستند.</li>
+<li>جریمه بیش از حد می‌تواند باعث Underfitting شود.</li>
+</ol>
+<h3>۱۳. کد خلاصه Keras 3</h3>
+<pre><code class="language-python">import keras
+from keras import layers, regularizers
+
+# L1
+dense_l1 = layers.Dense(
+    128,
+    activation="relu",
+    kernel_regularizer=regularizers.L1(1e-4)
+)
+
+# L2
+dense_l2 = layers.Dense(
+    128,
+    activation="relu",
+    kernel_regularizer=regularizers.L2(1e-4)
+)
+
+# Combined L1 + L2
+dense_l1l2 = layers.Dense(
+    128,
+    activation="relu",
+    kernel_regularizer=regularizers.L1L2(
+        l1=1e-5,
+        l2=1e-4
+    )
+)
+</code></pre>
+<h3>۱۴. منابع و مستندات</h3>
+<ul>
+<li><a href="https://keras.io/api/layers/regularizers/">Keras 3 -- Regularizers</a></li>
+<li><a href="https://keras.io/api/layers/">Keras 3 -- Layer API</a></li>
+<li><a href="https://arxiv.org/abs/1711.05101">Decoupled Weight Decay Regularization -- Loshchilov &amp; Hutter</a></li>
+</ul>
+<hr/>
+<p><strong>خلاصه:</strong></p>
+<ul>
+<li><strong>L1:</strong> جریمه مجموع قدرمطلق وزن‌ها؛ مناسب وقتی Sparsity مطلوب است.</li>
+<li><strong>L2:</strong> جریمه مجموع مربع وزن‌ها؛ مناسب برای کنترل وزن‌های بزرگ و کاهش Overfitting.</li>
+<li><strong>L1L2:</strong> ترکیب هر دو جریمه.</li>
+</ul></div>
+</section></div>
+<div class="panel" id="p8" role="tabpanel"><section>
+<h2>مبانی: Normalization</h2>
+<div class="dl-doc"><h3>خلاصه آموزشی، فرمول‌ها، مقایسه و انتخاب روش مناسب</h3>
+<p>در این جزوه چهار روش رایج <strong>Batch Normalization، Layer Normalization، Instance Normalization و Group Normalization</strong> را از نظر نحوه محاسبه
+میانگین و واریانس، پارامترها، پیاده‌سازی در Keras 3 و کاربردهای مناسب بررسی می‌کنیم.</p>
+<blockquote>
+<p><strong>فرض مثال:</strong> قالب داده‌ها <code>channels_last</code> و شکل ورودی برابر <code>(B, H, W, C) = (16, H, W, 32)</code> است؛ یعنی Batch شامل ۱۶ تصویر و هر
+تصویر دارای ۳۲ کانال است. مگر آنکه خلاف آن ذکر شود، فرض می‌کنیم <code>scale=True</code> و <code>center=True</code> باشند.</p>
+</blockquote>
+<h3>۱. ایده اصلی Normalization</h3>
+<p>لایه‌های Normalization مقادیر فعال‌سازی شبکه را با استفاده از میانگین و واریانس مجموعه‌ای از مقادیر استاندارد می‌کنند:</p>
+<div class="formula">\[\hat{x} = \frac{x-\mu}{\sqrt{\sigma^2+\epsilon}}\]</div>
+<p>در بسیاری از روش‌ها، پس از نرمال‌سازی تبدیل قابل‌آموزش Scale و Shift اعمال می‌شود:</p>
+<div class="formula">\[y = \gamma\hat{x}+\beta\]</div>
+<ul>
+<li>\(\mu\): میانگین مقادیری که برای نرمال‌سازی انتخاب شده‌اند.</li>
+<li>\(\sigma^2\): واریانس همان مقادیر.</li>
+<li>\(\epsilon\): عددی کوچک برای پایداری عددی و جلوگیری از تقسیم بر صفر.</li>
+<li>\(\gamma\): پارامتر مقیاس (Scale).</li>
+<li>\(\beta\): پارامتر انتقال (Shift).</li>
+</ul>
+<p><strong>نکته کلیدی:</strong> تفاوت اصلی چهار روش در این است که کدام مقادیر با هم گروه‌بندی می‌شوند تا میانگین و واریانس محاسبه شود. شکل خروجی در هر چهار روش حفظ می‌شود.</p>
+<h3>۲. Batch Normalization (BN)</h3>
+<h4>ایده و نحوه محاسبه</h4>
+<p>در CNN، برای هر کانال، مقادیر همان کانال در تمام نمونه‌های Batch و تمام موقعیت‌های مکانی با هم در محاسبه میانگین و واریانس شرکت می‌کنند. برای کانال \(c\):</p>
+<div class="formula">\[\mu_c = \frac{1}{BHW}\sum_{b=1}^{B}\sum_{h=1}^{H}\sum_{w=1}^{W}x_{b,h,w,c}\]</div>
+<p>و واریانس نیز روی همین \(BHW\) مقدار محاسبه می‌شود.</p>
+<p><strong>مثال:</strong> برای ورودی <code>(16, H, W, 32)</code>، در کانال اول تمام مقادیر کانال اول در ۱۶ تصویر و همه موقعیت‌های مکانی با هم در محاسبه شرکت می‌کنند. این محاسبه جداگانه برای هر ۳۲ کانال انجام می‌شود؛ بنابراین در هر Batch، ۳۲ میانگین و ۳۲ واریانس داریم. منظور فقط میانگین‌گیری از ۱۶ عدد نیست؛ برای هر کانال، تعداد <code>16 × H × W</code> مقدار در محاسبه شرکت می‌کنند.</p>
+<h4>پارامترها در Keras 3</h4>
+<p>در حالت پیش‌فرض Keras:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>پارامتر</th>
+<th>نقش</th>
+<th>وضعیت</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gamma</code></td>
+<td>Scale؛ مقیاس خروجی نرمال‌شده</td>
+<td>Trainable</td>
+</tr>
+<tr>
+<td><code>beta</code></td>
+<td>Shift؛ انتقال خروجی نرمال‌شده</td>
+<td>Trainable</td>
+</tr>
+<tr>
+<td><code>moving_mean</code></td>
+<td>میانگین متحرک برای زمان Inference</td>
+<td>Non-trainable</td>
+</tr>
+<tr>
+<td><code>moving_variance</code></td>
+<td>واریانس متحرک برای زمان Inference</td>
+<td>Non-trainable</td>
+</tr>
+</tbody>
+</table></div>
+<p>برای ۳۲ کانال، <code>gamma</code> و <code>beta</code> در مجموع ۶۴ پارامتر قابل‌آموزش دارند و <code>moving_mean</code> و <code>moving_variance</code> در مجموع ۶۴ پارامتر غیرقابل‌آموزش؛
+بنابراین تعداد کل پارامترهای BN برابر ۱۲۸ است.</p>
+<p>در زمان آموزش، BN از میانگین و واریانس Batch فعلی استفاده می‌کند و Moving Statistics را به‌روزرسانی می‌کند. در زمان Inference، از <code>moving_mean</code> و <code>moving_variance</code> ذخیره‌شده استفاده می‌شود. این دو مقدار با Backpropagation آموزش داده نمی‌شوند.</p>
+<h4>چه زمانی مناسب است؟</h4>
+<ul>
+<li>برای بسیاری از CNNهای متداول، به‌ویژه در طبقه‌بندی تصویر، انتخاب رایج و مناسبی است.</li>
+<li>وقتی Batch Size به‌اندازه کافی بزرگ است و آمار Batchها تخمین نسبتاً پایداری ایجاد می‌کند.</li>
+<li>وقتی شرایط آموزش و توزیع داده‌ها در زمان Inference نسبتاً مشابه‌اند.</li>
+</ul>
+<p><strong>محدودیت:</strong> با Batchهای بسیار کوچک یا Batchهایی با ترکیب آماری نامتوازن، تخمین آمار Batch ممکن است ناپایدار باشد. در چنین شرایطی Group Normalization اغلب گزینه مناسبی برای آزمایش است.</p>
+<h4>پیاده‌سازی در Keras 3</h4>
+<pre><code class="language-python">import keras
+from keras import layers
+
+x = layers.Conv2D(32, 3, padding="same", use_bias=False)(inputs)
+x = layers.BatchNormalization()(x)
+x = layers.Activation("relu")(x)
+</code></pre>
+<p>در این الگو معمولاً <code>use_bias=False</code> برای Conv2D انتخاب می‌شود؛ زیرا پارامتر <code>beta</code> در Batch Normalization نقش انتقال را بر عهده دارد و Bias جداگانه قبل از BN معمولاً ضروری نیست.</p>
+<h3>۳. Layer Normalization (LN)</h3>
+<h4>ایده و نحوه محاسبه</h4>
+<p>در Layer Normalization، هر نمونه مستقل از نمونه‌های دیگر Batch نرمال می‌شود. ابعادی که داخل هر نمونه با هم نرمال می‌شوند، با آرگومان <code>axis</code> مشخص می‌شوند؛ بنابراین باید به مقدار <code>axis</code> توجه کرد.</p>
+<h4>حالت رایج در Keras برای داده تصویری: <code>axis=-1</code></h4>
+<pre><code class="language-python">layers.LayerNormalization(axis=-1)
+</code></pre>
+<p>برای ورودی <code>(16, H, W, 32)</code>، در هر نمونه و در هر موقعیت مکانی، ۳۲ کانال با هم نرمال می‌شوند. برای تصویر \(b\) و موقعیت مکانی \((h,w)\):</p>
+<div class="formula">\[\mu_{b,h,w}=\frac{1}{C}\sum_{c=1}^{C}x_{b,h,w,c}\]</div>
+<p>در نتیجه برای هر تصویر و هر پیکسل یک میانگین و یک واریانس داریم؛ تعداد مجموعه‌های آمار برابر <code>16 × H × W</code> است. این حالت، کل تصویر را یکجا نرمال نمی‌کند؛ بلکه کانال‌ها را در هر موقعیت مکانی با هم مقایسه می‌کند.</p>
+<h4>نرمال‌سازی روی تمام ویژگی‌های هر نمونه</h4>
+<pre><code class="language-python">layers.LayerNormalization(axis=[1, 2, 3])
+</code></pre>
+<p>در این حالت برای هر نمونه، تمام مقادیر <code>H × W × C</code> با هم نرمال می‌شوند.
+بنابراین برای Batch شانزده‌تایی، ۱۶ مجموعه میانگین و واریانس داریم.</p>
+<h4>پارامترها</h4>
+<p>در حالت <code>axis=-1</code> و ۳۲ کانال، با <code>scale=True</code> و <code>center=True</code>، تعداد Gamma برابر ۳۲ و تعداد Beta نیز برابر ۳۲ است؛ بنابراین ۶۴ پارامتر قابل‌آموزش داریم و Moving Statistics وجود ندارد.</p>
+<p>اگر <code>axis=[1,2,3]</code> باشد، پارامترهای Gamma و Beta به ابعاد نرمال‌سازی‌شده وابسته‌اند؛ برای شکل ثابت ورودی، هر کدام <code>H × W × C</code> پارامتر خواهند داشت.
+در نتیجه تعداد کل پارامترهای قابل‌آموزش <code>2 × H × W × C</code> است. این موضوع می‌تواند در ورودی‌های با ابعاد متغیر محدودیت ایجاد کند.</p>
+<h4>چه زمانی مناسب است؟</h4>
+<ul>
+<li>در Transformerها و مدل‌های مبتنی بر توالی بسیار رایج است.</li>
+<li>وقتی اندازه Batch کوچک یا متغیر است و نباید آمار نمونه‌های دیگر بر نرمال‌سازی نمونه فعلی اثر بگذارد.</li>
+<li>وقتی می‌خواهیم ویژگی‌های هر نمونه مستقل از سایر نمونه‌های Batch نرمال شوند.</li>
+<li>در CNN نیز قابل استفاده است، اما باید <code>axis</code> آگاهانه انتخاب شود؛ <code>axis=-1</code> برای تصویر یعنی نرمال‌سازی کانال‌ها در هر پیکسل، نه نرمال‌سازی تمام تصویر.</li>
+</ul>
+<h4>پیاده‌سازی در Keras 3</h4>
+<pre><code class="language-python"># Normalize the last axis (channels for channels_last image tensors)
+x = layers.LayerNormalization(axis=-1)(x)
+
+# Normalize all non-batch dimensions of a fixed-shape image tensor
+x = layers.LayerNormalization(axis=[1, 2, 3])(x)
+</code></pre>
+<h3>۴. Instance Normalization (IN)</h3>
+<h4>ایده و نحوه محاسبه</h4>
+<p>در Instance Normalization، برای هر نمونه و هر کانال، میانگین و واریانس روی تمام موقعیت‌های مکانی همان کانال محاسبه می‌شود. برای ورودی <code>(16, H, W, 32)</code>:</p>
+<div class="formula">\[\mu_{b,c}=\frac{1}{HW}\sum_{h=1}^{H}\sum_{w=1}^{W}x_{b,h,w,c}\]</div>
+<p>برای مثال، تصویر اول و کانال اول یک میانگین و واریانس مستقل دارند؛ تصویر اول و کانال دوم نیز آمار مستقل خود را دارند. این محاسبه برای تمام ۱۶ تصویر و ۳۲ کانال تکرار می‌شود؛ بنابراین تعداد مجموعه‌های آمار برابر <code>16 × 32 = 512</code> است. شکل خروجی تغییر نمی‌کند.</p>
+<h4>پارامترها</h4>
+<p>در پیاده‌سازی متداول با Scale و Center قابل‌آموزش، یک Gamma و یک Beta برای هر کانال داریم. برای ۳۲ کانال، ۶۴ پارامتر قابل‌آموزش وجود دارد و Moving Statistics نداریم.</p>
+<h4>چه زمانی مناسب است؟</h4>
+<ul>
+<li>در انتقال سبک تصویر (Neural Style Transfer) و برخی مدل‌های تولید یا تبدیل تصویر کاربرد زیادی دارد.</li>
+<li>وقتی می‌خواهیم آمار هر تصویر و هر کانال مستقل از سایر تصاویر باشد.</li>
+<li>وقتی تفاوت‌های آماری هر تصویر، مانند کنتراست و شدت روشنایی، باید تا حدی از نمایش ویژگی‌ها جدا شوند.</li>
+</ul>
+<p><strong>محدودیت:</strong> Instance Normalization ممکن است اطلاعات مربوط به شدت یا کنتراست کلی تصویر را حذف یا تضعیف کند. این رفتار در برخی کاربردهای سبک تصویر مفید است، اما برای همه وظایف بینایی ماشین مطلوب نیست.</p>
+<h4>پیاده‌سازی در Keras 3</h4>
+<p>Keras 3 در API اصلی <code>keras.layers</code> کلاس مستقلی با نام <code>InstanceNormalization</code> ندارد. می‌توان از <code>GroupNormalization(groups=-1)</code> استفاده کرد؛ در این تنظیم هر کانال یک گروه مستقل در نظر گرفته می‌شود:</p>
+<pre><code class="language-python">x = layers.GroupNormalization(
+    groups=-1,
+    axis=-1
+)(x)
+</code></pre>
+<h3>۵. Group Normalization (GN)</h3>
+<h4>ایده و نحوه محاسبه</h4>
+<p>در Group Normalization، کانال‌ها به چند گروه تقسیم می‌شوند. برای هر نمونه و هر گروه، میانگین و واریانس روی کانال‌های آن گروه و تمام موقعیت‌های مکانی محاسبه می‌شود.</p>
+<p>فرض کنیم ۳۲ کانال و ۸ گروه داشته باشیم:</p>
+<div class="formula">\[\text{Channels per group}=\frac{32}{8}=4\]</div>
+<p>پس هر گروه شامل ۴ کانال است. برای هر نمونه، آمار هر گروه روی <code>4 × H × W</code> مقدار محاسبه می‌شود. تعداد مجموعه‌های آمار در کل Batch برابر است با:</p>
+<div class="formula">\[B\times G=16\times 8=128\]</div>
+<h4>پارامترها</h4>
+<p>در حالت پیش‌فرض با Scale و Center فعال، Gamma و Beta به‌ازای هر کانال تعریف می‌شوند، نه به‌ازای هر گروه. بنابراین برای ۳۲ کانال، ۶۴ پارامتر قابل‌آموزش داریم و Moving Statistics وجود ندارد.</p>
+<h4>چه زمانی مناسب است؟</h4>
+<ul>
+<li>وقتی Batch Size کوچک است؛ مثلاً به‌دلیل محدودیت حافظه GPU.</li>
+<li>در Object Detection و Image Segmentation، به‌ویژه وقتی آموزش با Batchهای کوچک انجام می‌شود.</li>
+<li>وقتی نمی‌خواهیم آمار نرمال‌سازی به ترکیب نمونه‌های Batch وابسته باشد.</li>
+</ul>
+<p>تعداد گروه‌ها یک انتخاب طراحی است. اگر تعداد گروه‌ها برابر تعداد کانال‌ها باشد، رفتار GroupNorm به InstanceNorm نزدیک می‌شود. اگر یک گروه شامل تمام کانال‌ها باشد، برای هر نمونه روی تمام کانال‌ها و موقعیت‌های مکانی نرمال‌سازی انجام می‌شود.</p>
+<h4>پیاده‌سازی در Keras 3</h4>
+<pre><code class="language-python">x = layers.GroupNormalization(
+    groups=8,
+    axis=-1
+)(x)
+</code></pre>
+<p><strong>نکته:</strong> تعداد کانال‌ها باید بر تعداد گروه‌ها بخش‌پذیر باشد؛ برای مثال ۳۲ کانال با ۸ گروه سازگار است.</p>
+<h3>۶. مقایسه چهار روش با یک مثال مشترک</h3>
+<p>ورودی مثال <code>(B, H, W, C) = (16, H, W, 32)</code> است. جدول زیر نشان می‌دهد برای محاسبه هر میانگین و واریانس، کدام مقادیر با هم در نظر گرفته می‌شوند.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th style="text-align: right;">روش</th>
+<th style="text-align: right;">مقادیر مورد استفاده برای محاسبه آمار هر مجموعه</th>
+<th style="text-align: center;">تعداد مجموعه‌های Mean/Variance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">BatchNorm</td>
+<td style="text-align: right;">تمام نمونه‌های Batch و موقعیت‌های مکانی، برای یک کانال</td>
+<td style="text-align: center;">۳۲</td>
+</tr>
+<tr>
+<td style="text-align: right;">LayerNorm (<code>axis=-1</code>)</td>
+<td style="text-align: right;">تمام کانال‌ها، برای یک نمونه و یک پیکسل</td>
+<td style="text-align: center;"><code>16 × H × W</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">LayerNorm (<code>axis=[1,2,3]</code>)</td>
+<td style="text-align: right;">تمام ویژگی‌های یک نمونه؛ یعنی <code>H × W × C</code></td>
+<td style="text-align: center;">۱۶</td>
+</tr>
+<tr>
+<td style="text-align: right;">InstanceNorm</td>
+<td style="text-align: right;">تمام موقعیت‌های مکانی یک کانال، برای یک نمونه</td>
+<td style="text-align: center;"><code>16 × 32 = 512</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">GroupNorm (<code>groups=8</code>)</td>
+<td style="text-align: right;">چهار کانال و تمام موقعیت‌های مکانی، برای یک نمونه و یک گروه</td>
+<td style="text-align: center;"><code>16 × 8 = 128</code></td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>توجه:</strong> «تعداد مجموعه‌های آمار» تعداد دفعات محاسبه یک میانگین و واریانس مستقل است؛ این عدد با تعداد پارامترهای لایه یکسان نیست.</p>
+</blockquote>
+<h4>مقایسه تعداد پارامترها</h4>
+<p>با فرض ۳۲ کانال، <code>scale=True</code> و <code>center=True</code>:</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th style="text-align: right;">روش</th>
+<th>Trainable Parameters</th>
+<th style="text-align: center;">Non-trainable Parameters</th>
+<th style="text-align: right;">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">BatchNorm</td>
+<td>۶۴</td>
+<td style="text-align: center;">۶۴</td>
+<td style="text-align: right;">۱۲۸</td>
+</tr>
+<tr>
+<td style="text-align: right;">LayerNorm (<code>axis=-1</code>)</td>
+<td>۶۴</td>
+<td style="text-align: center;">۰</td>
+<td style="text-align: right;">۶۴</td>
+</tr>
+<tr>
+<td style="text-align: right;">InstanceNorm</td>
+<td>۶۴</td>
+<td style="text-align: center;">۰</td>
+<td style="text-align: right;">۶۴</td>
+</tr>
+<tr>
+<td style="text-align: right;">GroupNorm (<code>groups=8</code>)</td>
+<td>۶۴</td>
+<td style="text-align: center;">۰</td>
+<td style="text-align: right;">۶۴</td>
+</tr>
+</tbody>
+</table></div>
+<p>در LayerNorm با <code>axis=[1,2,3]</code>، Gamma و Beta به تمام ابعاد نرمال‌سازی‌شده وابسته‌اند؛ بنابراین برای شکل ثابت ورودی، تعداد پارامترهای قابل‌آموزش  <code>2 × H × W × C</code> است. در حالت پیش‌فرض BatchNorm، اگر <code>scale=False</code> یا <code>center=False</code> شود، تعداد پارامترهای مربوط به Gamma یا Beta به‌ترتیب حذف می‌شود.</p>
+<h3>۷. راهنمای انتخاب روش مناسب</h3>
+<hr/>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th style="text-align: right;">شرایط یا کاربرد</th>
+<th style="text-align: right;">گزینه مناسب برای شروع</th>
+<th style="text-align: right;">دلیل</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">CNN برای طبقه‌بندی تصویر با Batch نسبتاً بزرگ</td>
+<td style="text-align: right;">BatchNorm</td>
+<td style="text-align: right;">انتخاب متداول و مؤثر در CNNهای رایج</td>
+</tr>
+<tr>
+<td style="text-align: right;">CNN با Batch بسیار کوچک</td>
+<td style="text-align: right;">GroupNorm</td>
+<td style="text-align: right;">مستقل از آمار Batch</td>
+</tr>
+<tr>
+<td style="text-align: right;">Object Detection یا Segmentation با Batch کوچک</td>
+<td style="text-align: right;">GroupNorm</td>
+<td style="text-align: right;">عملکرد قابل‌اتکا در شرایط Batch کوچک</td>
+</tr>
+<tr>
+<td style="text-align: right;">Transformer و مدل‌های توالی</td>
+<td style="text-align: right;">LayerNorm</td>
+<td style="text-align: right;">نرمال‌سازی مستقل از Batch و مناسب برای نمایش‌های توالی</td>
+</tr>
+<tr>
+<td style="text-align: right;">انتقال سبک و برخی تبدیل‌های تصویر</td>
+<td style="text-align: right;">InstanceNorm</td>
+<td style="text-align: right;">مستقل‌سازی آمار هر تصویر و کانال</td>
+</tr>
+<tr>
+<td style="text-align: right;">Batch Size متغیر یا برابر ۱</td>
+<td style="text-align: right;">GroupNorm یا LayerNorm</td>
+<td style="text-align: right;">عدم وابستگی به آمار Batch</td>
+</tr>
+<tr>
+<td style="text-align: right;">وظیفه‌ای که شدت یا کنتراست کلی تصویر مهم است</td>
+<td style="text-align: right;">ارزیابی تجربی BN، GN یا LN</td>
+<td style="text-align: right;">InstanceNorm ممکن است این اطلاعات را تضعیف کند</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>این جدول قانون قطعی نیست.</strong> انتخاب نهایی به معماری، داده، اندازه Batch، هدف آموزش و آزمایش تجربی بستگی دارد. برای مثال، BatchNorm در برخی مدل‌ها با Batch کوچک نیز نتیجه خوبی می‌دهد؛ با این حال GroupNorm معمولاً گزینه مناسبی برای شروع در CNNهایی است که Batch Size کوچکی دارند.</p>
+<h3>۸. دیاگرام تصمیم‌گیری</h3>
+<p>دیاگرام زیر یک راهنمای اولیه برای انتخاب روش است، نه یک قانون قطعی:</p>
+<div class="dl-output"><div class="dl-output-label">نمودار تصمیم</div><pre dir="ltr">flowchart TD
+    A[&quot;Choose a normalization method&quot;] --&gt; B{&quot;?Is the model a Transformer or sequence model&quot;}
+    B --&gt;|Yes| C[&quot;Layer Normalization&quot;]
+    B --&gt;|No| D{&quot;Is the task image-based&quot;}
+    D --&gt;|No| E[&quot;Evaluate LayerNorm or BatchNorm&quot;]
+    D --&gt;|Yes| F{&quot;Is batch size small or equal to one&quot;}
+    F --&gt;|Yes| G{&quot;Is per-image, per-channel normalization desired&quot;}
+    G --&gt;|Yes| H[&quot;Instance Normalization&quot;]
+    G --&gt;|No| I[&quot;Group Normalization&quot;]
+    F --&gt;|No| J{&quot;Is the task image classification&quot;}
+    J --&gt;|Yes| K[&quot;Batch Normalization&quot;]
+    J --&gt;|No| L[&quot;Compare BatchNorm and GroupNorm&quot;]</pre></div>
+<h3>۹. نکات مهم</h3>
+<ol>
+<li>در BatchNorm، آمار هر کانال روی تمام نمونه‌های Batch و تمام موقعیت‌های مکانی محاسبه می‌شود.</li>
+<li>در LayerNorm، آمار هر نمونه مستقل است؛ اما محورهای نرمال‌سازی را آرگومان <code>axis</code> تعیین می‌کند.</li>
+<li>در InstanceNorm، هر کانال از هر نمونه جداگانه نرمال می‌شود.</li>
+<li>در GroupNorm، کانال‌ها به گروه‌هایی تقسیم می‌شوند و هر گروه در هر نمونه مستقل نرمال می‌شود.</li>
+<li>هر چهار روش شکل خروجی را حفظ می‌کنند.</li>
+<li>BatchNorm دارای <code>moving_mean</code> و <code>moving_variance</code> است؛ LayerNorm، InstanceNorm و GroupNorm چنین پارامترهایی ندارند.</li>
+<li>Gamma و Beta پارامترهای قابل‌آموزش‌اند؛ Moving Mean و Moving Variance با Backpropagation آموزش داده نمی‌شوند.</li>
+<li>در Keras، <code>LayerNormalization(axis=-1)</code> برای تصویر با قالب <code>channels_last</code> یعنی نرمال‌سازی کانال‌ها در هر پیکسل است.</li>
+<li><code>GroupNormalization(groups=-1)</code> در Keras 3 می‌تواند برای پیاده‌سازی Instance Normalization به‌کار رود.</li>
+<li>در الگوی <code>Conv2D → BatchNormalization → ReLU</code> معمولاً می‌توان <code>use_bias=False</code> را برای Conv2D انتخاب کرد.</li>
+</ol>
+<h3>۱۰. کد خلاصه Keras 3</h3>
+<pre><code class="language-python">import keras
+from keras import layers
+
+# Batch Normalization
+bn = layers.BatchNormalization()
+
+# Layer Normalization: normalize the last axis
+ln = layers.LayerNormalization(axis=-1)
+
+# Layer Normalization: normalize H, W, and C
+ln_full = layers.LayerNormalization(axis=[1, 2, 3])
+
+# Group Normalization: 8 groups
+gn = layers.GroupNormalization(groups=8, axis=-1)
+
+# Instance Normalization: one group per channel
+ins = layers.GroupNormalization(groups=-1, axis=-1)
+</code></pre>
+<p>برای مشاهده تعداد پارامترهای هر لایه و تفکیک پارامترهای قابل‌آموزش و غیرقابل‌آموزش:</p>
+<pre><code class="language-python">model.summary()
+</code></pre>
+<h3>۱۱. منابع و مستندات</h3>
+<ul>
+<li><a href="https://keras.io/api/layers/normalization_layers/batch_normalization/">Keras 3 -- BatchNormalization</a></li>
+<li><a href="https://keras.io/api/layers/normalization_layers/layer_normalization/">Keras 3 -- LayerNormalization</a></li>
+<li><a href="https://keras.io/api/layers/normalization_layers/group_normalization/">Keras 3 -- GroupNormalization</a></li>
+<li><a href="https://arxiv.org/abs/1803.08494">Group Normalization -- Wu &amp; He, 2018</a></li>
+<li><a href="https://arxiv.org/abs/1607.06450">Layer Normalization -- Ba et al., 2016</a></li>
+<li><a href="https://arxiv.org/abs/1502.03167">Batch Normalization -- Ioffe &amp; Szegedy, 2015</a></li>
+</ul>
+<hr/>
+<h3>خلاصه</h3>
+<ul>
+<li><strong>BatchNorm:</strong> هر کانال در تمام نمونه‌های Batch و موقعیت‌های مکانی.</li>
+<li><strong>LayerNorm:</strong> هر نمونه، روی محورهای انتخاب‌شده.</li>
+<li><strong>InstanceNorm:</strong> هر کانال از هر نمونه، روی تمام موقعیت‌های مکانی.</li>
+<li><strong>GroupNorm:</strong> هر گروه از کانال‌ها در هر نمونه، روی تمام موقعیت‌های مکانی.</li>
+</ul></div>
+</section></div>
+</div>

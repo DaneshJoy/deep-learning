@@ -1,0 +1,493 @@
+<div class="l-lesson l-dl" data-lesson="11-timeseries-regression">
+<header class="hero">
+<div class="eyebrow">جلسهٔ ۱۱ · یادگیری عمیق با Keras</div>
+<h1>رگرسیون سری زمانی با داده‌های اقلیم Jena</h1>
+<p>دادهٔ اقلیم Jena را پنجره‌بندی می‌کنیم تا از ۱۲۰ گام گذشته، دمای ۲۴ گام جلوتر را پیش‌بینی کنیم. سه مدل پایه (MLP، کانولوشن یک‌بعدی و GRU) را می‌سازیم و خطای آن‌ها را با خط پایهٔ ساده مقایسه می‌کنیم؛ در پایان هم ساختار GRU و LSTM را می‌بینیم.</p>
+<div class="chips"><span class="chip">Time Series</span><span class="chip">Conv1D</span><span class="chip">GRU</span><span class="chip">Jena Climate</span></div>
+</header>
+<div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="11-timeseries-regression.ipynb"></code-link></p></div>
+<div class="tabs" role="tablist" aria-label="بخش‌های درس">
+<button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Data Preparation</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Model Design and Training</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3- Evaluation</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">ساختار GRU و LSTM</button>
+</div>
+<div class="panel active" id="p1" role="tabpanel"><section>
+<h2>معرفی و نگاه کلی</h2>
+<ul>
+<li>Using Jena Climate Dataset</li>
+<li>Using RNN Model</li>
+</ul>
+<pre><code>import os
+# Suppress TensorFlow informational and warning logs
+os.environ[&quot;TF_CPP_MIN_LOG_LEVEL&quot;] = &quot;3&quot;
+# Suppress oneDNN informational messages (optional)
+os.environ[&quot;TF_ENABLE_ONEDNN_OPTS&quot;] = &quot;0&quot;
+# Suppress Abseil logging
+os.environ[&quot;ABSL_MIN_LOG_LEVEL&quot;] = &quot;3&quot;
+# Optional: disable oneDNN optimizations
+os.environ[&quot;TF_ENABLE_ONEDNN_OPTS&quot;] = &quot;0&quot;
+import tensorflow as tf
+# Suppress Python-level TensorFlow logs
+tf.get_logger().setLevel(&quot;ERROR&quot;)
+# Abseil logging (if available)
+try:
+    import absl.logging
+    absl.logging.set_verbosity(absl.logging.ERROR)
+except ImportError:
+    pass</code></pre>
+<pre><code>import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from keras.utils import timeseries_dataset_from_array
+from keras import Model, layers, callbacks
+from keras.saving import load_model</code></pre>
+</section></div>
+<div class="panel" id="p2" role="tabpanel"><section>
+<h2>1- Data Preparation</h2>
+<pre><code>df = pd.read_csv(&#x27;data/jena_climate_2009_2016.csv&#x27;)
+df.head(3)</code></pre>
+<div class="dl-output"><div class="dl-output-label">جدول نتیجه</div><table border="1">
+<thead>
+<tr>
+<th></th>
+<th>Date Time</th>
+<th>p (mbar)</th>
+<th>T (degC)</th>
+<th>Tpot (K)</th>
+<th>Tdew (degC)</th>
+<th>rh (%)</th>
+<th>VPmax (mbar)</th>
+<th>VPact (mbar)</th>
+<th>VPdef (mbar)</th>
+<th>sh (g/kg)</th>
+<th>H2OC (mmol/mol)</th>
+<th>rho (g/m**3)</th>
+<th>wv (m/s)</th>
+<th>max. wv (m/s)</th>
+<th>wd (deg)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>01.01.2009 00:10:00</td>
+<td>996.52</td>
+<td>-8.02</td>
+<td>265.40</td>
+<td>-8.90</td>
+<td>93.3</td>
+<td>3.33</td>
+<td>3.11</td>
+<td>0.22</td>
+<td>1.94</td>
+<td>3.12</td>
+<td>1307.75</td>
+<td>1.03</td>
+<td>1.75</td>
+<td>152.3</td>
+</tr>
+<tr>
+<th>1</th>
+<td>01.01.2009 00:20:00</td>
+<td>996.57</td>
+<td>-8.41</td>
+<td>265.01</td>
+<td>-9.28</td>
+<td>93.4</td>
+<td>3.23</td>
+<td>3.02</td>
+<td>0.21</td>
+<td>1.89</td>
+<td>3.03</td>
+<td>1309.80</td>
+<td>0.72</td>
+<td>1.50</td>
+<td>136.1</td>
+</tr>
+<tr>
+<th>2</th>
+<td>01.01.2009 00:30:00</td>
+<td>996.53</td>
+<td>-8.51</td>
+<td>264.91</td>
+<td>-9.31</td>
+<td>93.9</td>
+<td>3.21</td>
+<td>3.01</td>
+<td>0.20</td>
+<td>1.88</td>
+<td>3.02</td>
+<td>1310.24</td>
+<td>0.19</td>
+<td>0.63</td>
+<td>171.6</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code>df.tail(3)</code></pre>
+<div class="dl-output"><div class="dl-output-label">جدول نتیجه</div><table border="1">
+<thead>
+<tr>
+<th></th>
+<th>Date Time</th>
+<th>p (mbar)</th>
+<th>T (degC)</th>
+<th>Tpot (K)</th>
+<th>Tdew (degC)</th>
+<th>rh (%)</th>
+<th>VPmax (mbar)</th>
+<th>VPact (mbar)</th>
+<th>VPdef (mbar)</th>
+<th>sh (g/kg)</th>
+<th>H2OC (mmol/mol)</th>
+<th>rho (g/m**3)</th>
+<th>wv (m/s)</th>
+<th>max. wv (m/s)</th>
+<th>wd (deg)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>420448</th>
+<td>31.12.2016 23:40:00</td>
+<td>999.82</td>
+<td>-3.16</td>
+<td>270.01</td>
+<td>-8.21</td>
+<td>67.91</td>
+<td>4.84</td>
+<td>3.28</td>
+<td>1.55</td>
+<td>2.05</td>
+<td>3.28</td>
+<td>1288.39</td>
+<td>1.08</td>
+<td>2.00</td>
+<td>215.2</td>
+</tr>
+<tr>
+<th>420449</th>
+<td>31.12.2016 23:50:00</td>
+<td>999.81</td>
+<td>-4.23</td>
+<td>268.94</td>
+<td>-8.53</td>
+<td>71.80</td>
+<td>4.46</td>
+<td>3.20</td>
+<td>1.26</td>
+<td>1.99</td>
+<td>3.20</td>
+<td>1293.56</td>
+<td>1.49</td>
+<td>2.16</td>
+<td>225.8</td>
+</tr>
+<tr>
+<th>420450</th>
+<td>01.01.2017 00:00:00</td>
+<td>999.82</td>
+<td>-4.82</td>
+<td>268.36</td>
+<td>-8.42</td>
+<td>75.70</td>
+<td>4.27</td>
+<td>3.23</td>
+<td>1.04</td>
+<td>2.01</td>
+<td>3.23</td>
+<td>1296.38</td>
+<td>1.23</td>
+<td>1.96</td>
+<td>184.9</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code>df[&#x27;T (degC)&#x27;].plot(figsize=(5, 3), grid=True)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/11-timeseries-regression/cell-06-out-01.png" alt="نمودار خروجی سلول 6" loading="lazy"><figcaption>نمودار خروجی سلول 6</figcaption></figure>
+<pre><code>n = 110
+df[&#x27;T (degC)&#x27;][n*1440:(n+1)*1440].plot(figsize=(5, 3), grid=True)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/11-timeseries-regression/cell-07-out-02.png" alt="نمودار خروجی سلول 7" loading="lazy"><figcaption>نمودار خروجی سلول 7</figcaption></figure>
+<pre><code>raw_data = df.drop(columns=&#x27;Date Time&#x27;)
+raw_data.shape</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>(420451, 14)</pre></div>
+<pre><code>temperature = df[&#x27;T (degC)&#x27;]</code></pre>
+<pre><code>num_train_samples = int(0.5 * len(raw_data))
+num_val_samples = int(0.25 * len(raw_data))
+num_test_samples = len(raw_data) - num_train_samples - num_val_samples
+print(&quot;num_train_samples:&quot;, num_train_samples)
+print(&quot;num_val_samples:&quot;, num_val_samples)
+print(&quot;num_test_samples:&quot;, num_test_samples)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>num_train_samples: 210225
+num_val_samples: 105112
+num_test_samples: 105114</pre></div>
+<pre><code>mean = raw_data[:num_train_samples].mean(axis=0)
+raw_data -= mean
+std = raw_data[:num_train_samples].std(axis=0)
+raw_data /= std</code></pre>
+<pre><code>mean</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>p (mbar)            988.749295
+T (degC)              8.825903
+Tpot (K)            282.905072
+Tdew (degC)           4.313319
+rh (%)               75.872755
+VPmax (mbar)         13.145699
+VPact (mbar)          9.194142
+VPdef (mbar)          3.951482
+sh (g/kg)             5.810507
+H2OC (mmol/mol)       9.302089
+rho (g/m**3)       1218.452040
+wv (m/s)              2.149775
+max. wv (m/s)         3.560480
+wd (deg)            176.440523
+dtype: float64</pre></div>
+<pre><code>sampling_rate = 6
+sequence_length = 120
+delay = sampling_rate * (sequence_length + 24 - 1)
+batch_size = 256</code></pre>
+<pre><code>train_dataset = timeseries_dataset_from_array(
+    data = raw_data[:-delay],
+    targets = temperature[delay:],
+    sequence_length=sequence_length,
+    sampling_rate=sampling_rate,
+    batch_size=batch_size,
+    start_index=0,
+    end_index=num_train_samples
+)
+
+val_dataset = timeseries_dataset_from_array(
+    data = raw_data[:-delay],
+    targets = temperature[delay:],
+    sequence_length=sequence_length,
+    sampling_rate=sampling_rate,
+    batch_size=batch_size,
+    start_index=num_train_samples,
+    end_index=num_train_samples + num_val_samples
+)
+
+test_dataset = timeseries_dataset_from_array(
+    data = raw_data[:-delay],
+    targets = temperature[delay:],
+    sequence_length=sequence_length,
+    sampling_rate=sampling_rate,
+    batch_size=batch_size,
+    start_index=num_train_samples + num_val_samples
+)</code></pre>
+<pre><code>for samples, targets in train_dataset:
+    print(&#x27;Samples:&#x27;, samples.shape)
+    print(&#x27;Targets:&#x27;, targets.shape)
+    break</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Samples: (256, 120, 14)
+Targets: (256,)</pre></div>
+</section></div>
+<div class="panel" id="p3" role="tabpanel"><section>
+<h2>2- Model Design and Training</h2>
+<h4>Baseline</h4>
+<pre><code>def evaluate_naive_method(dataset):
+    total_abs_err = 0.
+    samples_seen = 0
+    for samples, targets in dataset:
+        preds = samples[:, -1, 1] * std[&#x27;T (degC)&#x27;] + mean[&#x27;T (degC)&#x27;]
+        total_abs_err += np.sum(np.abs(preds - targets))
+        samples_seen += samples.shape[0]
+    return total_abs_err / samples_seen
+    
+print(f&quot;Validation MAE: {evaluate_naive_method(val_dataset):.2f}&quot;)
+print(f&quot;Test MAE: {evaluate_naive_method(test_dataset):.2f}&quot;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Validation MAE: 2.44
+Test MAE: 2.62</pre></div>
+<h4>MLP</h4>
+<pre><code>inp = layers.Input(shape=(sequence_length, raw_data.shape[-1]))
+x = layers.Flatten()(inp)
+x = layers.Dense(16, activation=&quot;relu&quot;)(x)
+out = layers.Dense(1)(x)
+
+model_mlp = Model(inputs=inp, outputs=out)
+model_mlp.compile(&#x27;adam&#x27;, &#x27;mse&#x27;, metrics=[&#x27;mae&#x27;])
+model_mlp.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;functional&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ input_layer (InputLayer)        │ (None, 120, 14)        │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ flatten (Flatten)               │ (None, 1680)           │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense (Dense)                   │ (None, 16)             │        26,896 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_1 (Dense)                 │ (None, 1)              │            17 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 26,913 (105.13 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 26,913 (105.13 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+<pre><code>my_callbacks = callbacks.ModelCheckpoint(&#x27;timeseries_mlp.keras&#x27;,
+                                         save_best_only=True)
+history_mlp = model_mlp.fit(train_dataset, epochs=10,
+                            validation_data=val_dataset,
+                            callbacks=my_callbacks)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Epoch 1/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 14s 14ms/step - loss: 45.3700 - mae: 5.1456 - val_loss: 28.8423 - val_mae: 4.2329
+Epoch 2/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 8s 10ms/step - loss: 18.8786 - mae: 3.3908 - val_loss: 26.6128 - val_mae: 4.1962
+Epoch 3/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 8s 10ms/step - loss: 15.7908 - mae: 3.1123 - val_loss: 20.1261 - val_mae: 3.5540
+Epoch 4/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 9s 11ms/step - loss: 14.9131 - mae: 3.0132 - val_loss: 17.4416 - val_mae: 3.3096
+Epoch 5/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 10s 12ms/step - loss: 13.8452 - mae: 2.9022 - val_loss: 15.5828 - val_mae: 3.1269
+Epoch 6/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 9s 11ms/step - loss: 13.8359 - mae: 2.8995 - val_loss: 20.4550 - val_mae: 3.5626
+Epoch 7/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 10s 12ms/step - loss: 12.6655 - mae: 2.7786 - val_loss: 20.2091 - val_mae: 3.5311
+Epoch 8/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 12s 15ms/step - loss: 12.4166 - mae: 2.7520 - val_loss: 20.9556 - val_mae: 3.5842
+Epoch 9/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 9s 11ms/step - loss: 12.0597 - mae: 2.7110 - val_loss: 22.4774 - val_mae: 3.7042
+Epoch 10/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 10s 12ms/step - loss: 11.7506 - mae: 2.6742 - val_loss: 22.5978 - val_mae: 3.7097</pre></div>
+<h4>CNN</h4>
+<pre><code>inp = layers.Input(shape=(sequence_length, raw_data.shape[-1]))
+x = layers.Conv1D(8, 24, activation=&quot;relu&quot;)(inp)
+x = layers.MaxPool1D()(x)
+x = layers.Conv1D(8, 12, activation=&quot;relu&quot;)(inp)
+x = layers.MaxPool1D()(x)
+x = layers.Conv1D(8, 6, activation=&quot;relu&quot;)(x)
+x = layers.GlobalAveragePooling1D()(x)
+out = layers.Dense(1)(x)
+
+model_cnn = Model(inputs=inp, outputs=out)
+model_cnn.compile(&#x27;adam&#x27;, &#x27;mse&#x27;, metrics=[&#x27;mae&#x27;])
+model_cnn.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;functional_1&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ input_layer_1 (InputLayer)      │ (None, 120, 14)        │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv1d_1 (Conv1D)               │ (None, 109, 8)         │         1,352 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ max_pooling1d_1 (MaxPooling1D)  │ (None, 54, 8)          │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv1d_2 (Conv1D)               │ (None, 49, 8)          │           392 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ global_average_pooling1d        │ (None, 8)              │             0 │
+│ (GlobalAveragePooling1D)        │                        │               │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_2 (Dense)                 │ (None, 1)              │             9 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 1,753 (6.85 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 1,753 (6.85 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+<pre><code>my_callbacks = callbacks.ModelCheckpoint(&#x27;timeseries_cnn.keras&#x27;,
+                                         save_best_only=True)
+history_cnn = model_cnn.fit(train_dataset, epochs=10,
+                            validation_data=val_dataset,
+                            callbacks=my_callbacks)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Epoch 1/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 18s 17ms/step - loss: 39.7156 - mae: 4.9442 - val_loss: 32.0505 - val_mae: 4.4131
+Epoch 2/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 9s 11ms/step - loss: 26.2653 - mae: 4.0760 - val_loss: 39.1144 - val_mae: 4.8879
+Epoch 3/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 10s 12ms/step - loss: 25.0919 - mae: 3.9826 - val_loss: 42.3980 - val_mae: 5.0768
+Epoch 4/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 12s 14ms/step - loss: 24.4661 - mae: 3.9311 - val_loss: 44.1742 - val_mae: 5.1728
+Epoch 5/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 10s 12ms/step - loss: 24.1566 - mae: 3.9043 - val_loss: 44.5570 - val_mae: 5.1923
+Epoch 6/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 9s 11ms/step - loss: 23.9765 - mae: 3.8902 - val_loss: 44.4432 - val_mae: 5.1846
+Epoch 7/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 9s 11ms/step - loss: 23.8239 - mae: 3.8788 - val_loss: 44.0224 - val_mae: 5.1562
+Epoch 8/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 12s 15ms/step - loss: 23.6529 - mae: 3.8656 - val_loss: 43.1569 - val_mae: 5.1068
+Epoch 9/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 9s 11ms/step - loss: 23.5458 - mae: 3.8577 - val_loss: 42.7814 - val_mae: 5.0850
+Epoch 10/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 9s 11ms/step - loss: 23.4408 - mae: 3.8494 - val_loss: 42.5414 - val_mae: 5.0697</pre></div>
+<h4>RNN</h4>
+<pre><code>inp = layers.Input(shape=(sequence_length, raw_data.shape[-1]))
+x = layers.GRU(units=16, return_sequences=True)(inp)
+out = layers.Dense(1)(x)
+
+model_rnn = Model(inputs=inp, outputs=out)
+model_rnn.compile(&#x27;adam&#x27;, &#x27;mse&#x27;, metrics=[&#x27;mae&#x27;])
+model_rnn.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;functional_2&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ input_layer_2 (InputLayer)      │ (None, 120, 14)        │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ gru (GRU)                       │ (None, 120, 16)        │         1,536 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_3 (Dense)                 │ (None, 120, 1)         │            17 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 1,553 (6.07 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 1,553 (6.07 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+<pre><code>my_callbacks = callbacks.ModelCheckpoint(&#x27;timeseries_rnn.keras&#x27;,
+                                         save_best_only=True)
+history_rnn = model_rnn.fit(train_dataset, epochs=10,
+                            validation_data=val_dataset,
+                            callbacks=my_callbacks)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Epoch 1/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 20s 22ms/step - loss: 75.1700 - mae: 6.8811 - val_loss: 40.2210 - val_mae: 4.9222
+Epoch 2/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 20s 24ms/step - loss: 35.7897 - mae: 4.6715 - val_loss: 28.8654 - val_mae: 4.1546
+Epoch 3/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 18s 22ms/step - loss: 30.3602 - mae: 4.3151 - val_loss: 26.2059 - val_mae: 3.9767
+Epoch 4/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 17s 21ms/step - loss: 28.7952 - mae: 4.2154 - val_loss: 25.2317 - val_mae: 3.9107
+Epoch 5/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 19s 24ms/step - loss: 28.1170 - mae: 4.1727 - val_loss: 24.7679 - val_mae: 3.8797
+Epoch 6/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 17s 21ms/step - loss: 27.7196 - mae: 4.1470 - val_loss: 24.5036 - val_mae: 3.8621
+Epoch 7/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 20s 24ms/step - loss: 27.4277 - mae: 4.1272 - val_loss: 24.3246 - val_mae: 3.8502
+Epoch 8/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 17s 21ms/step - loss: 27.1933 - mae: 4.1111 - val_loss: 24.1934 - val_mae: 3.8414
+Epoch 9/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 20s 25ms/step - loss: 26.9913 - mae: 4.0971 - val_loss: 24.1023 - val_mae: 3.8352
+Epoch 10/10
+819/819 ━━━━━━━━━━━━━━━━━━━━ 17s 21ms/step - loss: 26.8087 - mae: 4.0844 - val_loss: 24.0497 - val_mae: 3.8318</pre></div>
+</section></div>
+<div class="panel" id="p4" role="tabpanel"><section>
+<h2>3- Evaluation</h2>
+<pre><code>model_mlp_best = load_model(&#x27;timeseries_mlp.keras&#x27;)
+model_cnn_best = load_model(&#x27;timeseries_cnn.keras&#x27;)
+model_rnn_best = load_model(&#x27;timeseries_rnn.keras&#x27;)</code></pre>
+<pre><code>results_mlp = model_mlp_best.evaluate(test_dataset,
+                                      return_dict=True,
+                                      verbose=0)
+print(f&#x27;MLP MAE on Test Dataset: {results_mlp[&#x27;mae&#x27;]:.3f}&#x27;)
+results_cnn = model_cnn_best.evaluate(test_dataset,
+                                      return_dict=True,
+                                      verbose=0)
+print(f&#x27;CNN MAE on Test Dataset: {results_cnn[&#x27;mae&#x27;]:.3f}&#x27;)
+results_rnn = model_rnn_best.evaluate(test_dataset,
+                                      return_dict=True,
+                                      verbose=0)
+print(f&#x27;RNN MAE on Test Dataset: {results_rnn[&#x27;mae&#x27;]:.3f}&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>MLP MAE on Test Dataset: 3.204
+CNN MAE on Test Dataset: 4.406
+RNN MAE on Test Dataset: 4.073</pre></div>
+<pre><code>history_mlp_df = pd.DataFrame(history_mlp.history)
+history_cnn_df = pd.DataFrame(history_cnn.history)
+history_rnn_df = pd.DataFrame(history_rnn.history)</code></pre>
+<pre><code>fig, axes = plt.subplots(1, 3, figsize=(12, 3))
+history_mlp_df[[&#x27;mae&#x27;, &#x27;val_mae&#x27;]].plot(ax=axes[0], grid=True, title=&#x27;MLP&#x27;)
+history_cnn_df[[&#x27;mae&#x27;, &#x27;val_mae&#x27;]].plot(ax=axes[1], grid=True, title=&#x27;CNN&#x27;)
+history_rnn_df[[&#x27;mae&#x27;, &#x27;val_mae&#x27;]].plot(ax=axes[2], grid=True, title=&#x27;RNN&#x27;)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/11-timeseries-regression/cell-32-out-03.png" alt="نمودار خروجی سلول 32" loading="lazy"><figcaption>نمودار خروجی سلول 32</figcaption></figure>
+</section></div>
+<div class="panel" id="p5" role="tabpanel"><section>
+<h2>ساختار GRU و LSTM</h2>
+<p>این دو نمودار ساختار داخلی سلول‌های بازگشتی GRU و LSTM را نشان می‌دهند؛ در مدل GRU این جلسه از نسخهٔ ساده‌شدهٔ دروازه‌های به‌روزرسانی و بازنشانی استفاده می‌شود.</p>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/docs/GRU.png" alt="ساختار سلول GRU" loading="lazy"><figcaption>ساختار سلول GRU</figcaption></figure>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/docs/LSTM.png" alt="ساختار سلول LSTM" loading="lazy"><figcaption>ساختار سلول LSTM</figcaption></figure>
+</section></div>
+</div>

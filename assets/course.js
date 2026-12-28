@@ -7,6 +7,12 @@ const I18N = {
     lessonsEmpty: 'هنوز جلسه‌ای منتشر نشده است.',
     lessonsCount: '{n} جلسه',
     sessionLabel: 'جلسه {n}',
+    setupLabel: 'آماده‌سازی',
+    setupBadge: 'م',
+    appendixLabel: 'ضمیمه',
+    appendixBadge: 'ض',
+    guideLabel: 'کدها',
+    guideBadge: 'ک',
     error: 'دادهٔ دوره بارگذاری نشد.',
     footer: '© ۱۴۰۵ سعید محققی',
     themeLabel: 'تغییر پوسته',
@@ -20,6 +26,12 @@ const I18N = {
     lessonsEmpty: 'No lessons published yet.',
     lessonsCount: '{n} lessons',
     sessionLabel: 'Lesson {n}',
+    setupLabel: 'Setup',
+    setupBadge: 'S',
+    appendixLabel: 'Appendix',
+    appendixBadge: 'A',
+    guideLabel: 'Codes',
+    guideBadge: 'C',
     error: 'Course data failed to load.',
     footer: '© 2026 Saeed Mohagheghi',
     themeLabel: 'Toggle theme',
@@ -83,14 +95,21 @@ function renderCourse() {
   $('#course-summary').textContent = courseText('summary');
 
   const lessons = Array.isArray(data.lessons) ? data.lessons : [];
-  $('#course-meta').textContent = t('lessonsCount', { n: num(lessons.length, state.lang) });
+  const special = {
+    setup: { label: 'setupLabel', badge: 'setupBadge' },
+    appendix: { label: 'appendixLabel', badge: 'appendixBadge' },
+    guide: { label: 'guideLabel', badge: 'guideBadge' },
+  };
+  const mainCount = lessons.filter((lesson) => !special[lesson.kind]).length;
+  $('#course-meta').textContent = t('lessonsCount', { n: num(mainCount, state.lang) });
   $('#lessons-empty').hidden = lessons.length > 0;
 
   const list = $('#lessons');
   list.innerHTML = '';
   let index = 0;
   for (const lesson of lessons) {
-    index += 1;
+    const kind = special[lesson.kind];
+    if (!kind) index += 1;
     const card = document.createElement('li');
     card.className = 'session';
 
@@ -105,9 +124,11 @@ function renderCourse() {
     const numBadge = document.createElement('div');
     numBadge.className = 'num';
     numBadge.setAttribute('role', 'img');
-    numBadge.setAttribute('aria-label', t('sessionLabel', { n: num(index, state.lang) }));
+    numBadge.setAttribute('aria-label', kind
+      ? t(kind.label)
+      : t('sessionLabel', { n: num(index, state.lang) }));
     const digit = document.createElement('b');
-    digit.textContent = num(index, state.lang);
+    digit.textContent = kind ? t(kind.badge) : num(index, state.lang);
     numBadge.appendChild(digit);
     head.appendChild(numBadge);
 

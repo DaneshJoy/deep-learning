@@ -1,10 +1,18 @@
 # deep-learning — یادگیری عمیق
 
-صفحهٔ فرود پروتوتایپ دوره (کارت‌های flat-paper) با مرکز `jd-sharif`. اسکلت Build ویترپرس اضافه شده است، اما جلسه‌ای در `course.json` ثبت نشده است، بنابراین حالت خالی نمایش داده می‌شود.
+دورهٔ عملی یادگیری عمیق با Keras و TensorFlow. صفحهٔ فرود دوره (کارت‌های flat-paper) در ریشهٔ مخزن است و محتوای جلسه‌ها با VitePress ساخته می‌شود؛ `course.json` شامل درس آماده‌سازی محیط (`kind: "setup"`)، ۱۵ جلسه و کارت کدهای دوره (`kind: "guide"`) است.
 
 ## اجرا
 
-از ریشهٔ Workspace:
+از ریشهٔ مخزن:
+
+```bash
+npm run check:html
+npm run check:code
+npm run build
+```
+
+برای پیش‌نمایش کامل Workspace، از ریشهٔ Workspace:
 
 ```bash
 python3 workspace-tools/serve.py

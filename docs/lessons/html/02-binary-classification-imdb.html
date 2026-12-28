@@ -1,0 +1,202 @@
+<div class="l-lesson l-dl" data-lesson="02-binary-classification-imdb">
+<header class="hero">
+<div class="eyebrow">جلسهٔ ۲ · یادگیری عمیق با Keras</div>
+<h1>طبقه‌بندی احساسات IMDB با MLP</h1>
+<p>برای متن‌ها ابتدا واژگان محدود را به بردارهای چندداغ (multi-hot) تبدیل می‌کنیم، سپس با یک شبکهٔ متراکم دو لایه‌ای احساس مثبت یا منفی بودن نظر را پیش‌بینی می‌کنیم. نمودارهای دقت و خطا و مثال‌های پیش‌بینی روی داده‌های واقعی IMDB در خروجی‌های نوت‌بوک آمده‌اند.</p>
+<div class="chips"><span class="chip">IMDB</span><span class="chip">multi_hot</span><span class="chip">MLP</span><span class="chip">متن</span></div>
+</header>
+<div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="02-binary-classification-imdb.ipynb"></code-link></p></div>
+<div class="tabs" role="tablist" aria-label="بخش‌های درس">
+<button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Data Preparation</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Model Design</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3-Training</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">4- Evaluation</button>
+<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">5-Deploy</button>
+</div>
+<div class="panel active" id="p1" role="tabpanel"><section>
+<h2>معرفی و نگاه کلی</h2>
+<pre><code>import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from keras.datasets import imdb
+from keras import Sequential, layers</code></pre>
+<p>You can manually download the dataset from https://storage.googleapis.com/tensorflow/tf-keras-datasets/imdb.npz
+and put it in:
+- <strong>Linux:</strong>    ~/.keras/datasets
+- <strong>Windows:</strong>  %USERPROFILE%/.keras/datasets</p>
+</section></div>
+<div class="panel" id="p2" role="tabpanel"><section>
+<h2>1- Data Preparation</h2>
+<pre><code>NUM_WORDS = 10000</code></pre>
+<pre><code>(train_data, train_labels), (test_data, test_labels) = imdb.load_data(num_words=NUM_WORDS)</code></pre>
+<pre><code>type(train_data)</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>numpy.ndarray</pre></div>
+<pre><code>train_data.shape</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>(25000,)</pre></div>
+<pre><code>test_data.shape</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>(25000,)</pre></div>
+<pre><code>print(train_data[0][:20])</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>[1, 14, 22, 16, 43, 530, 973, 1622, 1385, 65, 458, 4468, 66, 3941, 4, 173, 36, 256, 5, 25]</pre></div>
+<pre><code>print(&#x27;train_data[0] lenght:&#x27;, len(train_data[0]))
+print(&#x27;train_data[1] lenght:&#x27;, len(train_data[1]))</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>train_data[0] lenght: 218
+train_data[1] lenght: 189</pre></div>
+<pre><code>word_index = imdb.get_word_index()
+len(word_index)</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>88584</pre></div>
+<pre><code>reverse_word_index = dict([(value, key) for (key, value) in word_index.items()])</code></pre>
+<pre><code>decoded_review = &quot; &quot;.join([reverse_word_index.get(i - 3, &quot;?&quot;) for i in train_data[0]])
+print(decoded_review)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>? this film was just brilliant casting location scenery story direction everyone&#x27;s really suited the part they played and you could just imagine being there robert ? is an amazing actor and now the same being director ? father came from the same scottish island as myself so i loved the fact there was a real connection with this film the witty remarks throughout the film were great it was just brilliant so much that i bought the film as soon as it was released for ? and would recommend it to everyone to watch and the fly fishing was amazing really cried at the end it was so sad and you know what they say if you cry at a film it must have been good and this definitely was also ? to the two little boy&#x27;s that played the ? of norman and paul they were just brilliant children are often left out of the ? list i think because the stars that play them all grown up are such a big profile for the whole film but these children are amazing and should be praised for what they have done don&#x27;t you think the whole story was so lovely because it was true and was someone&#x27;s life after all that was shared with us all</pre></div>
+<pre><code>train_labels[0]</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>np.int64(1)</pre></div>
+<pre><code>print(np.unique(train_labels))</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>[0 1]</pre></div>
+<pre><code>lengths = [len(i) for i in train_data]
+plt.figure(figsize=(5, 3))
+plt.hist(lengths, bins=&#x27;auto&#x27;)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/02-binary-classification-imdb/cell-15-out-01.png" alt="نمودار خروجی سلول 15" loading="lazy"><figcaption>نمودار خروجی سلول 15</figcaption></figure>
+<h4>Pre-process</h4>
+<pre><code>def multi_hot_encode(sequences, num_words):
+    results = np.zeros((len(sequences), num_words))
+    for i, sequence in enumerate(sequences):
+        results[i][sequence] = 1
+    return results
+
+x_train = multi_hot_encode(train_data, NUM_WORDS)
+x_test = multi_hot_encode(test_data, NUM_WORDS)
+
+x_train = x_train.astype(&#x27;uint8&#x27;)
+x_test = x_test.astype(&#x27;uint8&#x27;)</code></pre>
+<pre><code>print(x_train.shape)
+print(x_train.dtype)
+print(x_test.shape)
+print(x_train.dtype)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>(25000, 10000)
+uint8
+(25000, 10000)
+uint8</pre></div>
+<pre><code>print(x_train[0][:20])</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>[0 1 1 0 1 1 1 1 1 1 0 0 1 1 1 1 1 1 1 1]</pre></div>
+<h4>Prepare validation set</h4>
+<pre><code>x_val = x_train[:10_000]
+y_val = train_labels[:10_000]
+
+partial_x_train = x_train[10_000:]
+partial_y_train = train_labels[10_000:]</code></pre>
+</section></div>
+<div class="panel" id="p3" role="tabpanel"><section>
+<h2>2- Model Design</h2>
+<pre><code>model = Sequential([
+    layers.Input(shape=x_train[0].shape),
+    layers.Dense(16, activation=&#x27;relu&#x27;),
+    layers.Dense(16, activation=&#x27;relu&#x27;),
+    layers.Dense(1, activation=&#x27;sigmoid&#x27;)
+])
+
+model.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;sequential_1&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ dense_3 (Dense)                 │ (None, 16)             │       160,016 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_4 (Dense)                 │ (None, 16)             │           272 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_5 (Dense)                 │ (None, 1)              │            17 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 160,305 (626.19 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 160,305 (626.19 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+</section></div>
+<div class="panel" id="p4" role="tabpanel"><section>
+<h2>3-Training</h2>
+<pre><code>model.compile(optimizer=&#x27;adam&#x27;, loss=&#x27;binary_crossentropy&#x27;,
+              metrics=[&#x27;accuracy&#x27;])</code></pre>
+<pre><code>history = model.fit(partial_x_train, partial_y_train,
+                    epochs=20, batch_size=512,
+                    validation_data=(x_val, y_val))</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Epoch 1/20</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795099361.880922   17441 service.cc:153] XLA service 0x790888030f90 initialized for platform CUDA (this does not guarantee that XLA will be used). Devices:
+I0000 00:00:1795099361.881061   17441 service.cc:161]   StreamExecutor [0]: NVIDIA GeForce RTX 3050 6GB Laptop GPU, Compute Capability 8.6 (Driver: 13.3.0; Runtime: 12.9.0; Toolkit: 12.5.0; DNN: 9.23.1)
+I0000 00:00:1795099361.942254   17441 dump_mlir_util.cc:269] disabling MLIR crash reproducer, set env var `MLIR_CRASH_REPRODUCER_DIRECTORY` to enable.
+I0000 00:00:1795099362.108489   17441 cuda_dnn.cc:461] Loaded cuDNN version 92301
+I0000 00:00:1795099362.141376   17441 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_1412__.9</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>14/30 ━━━━━━━━━━━━━━━━━━━━ 0s 4ms/step - accuracy: 0.5574 - loss: 0.6828</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795099364.616007   17441 device_compiler.h:208] Compiled cluster using XLA!  This line is logged at most once for the lifetime of the process.
+I0000 00:00:1795099364.877585   17441 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_1412__.9</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>30/30 ━━━━━━━━━━━━━━━━━━━━ 8s 141ms/step - accuracy: 0.7160 - loss: 0.6050 - val_accuracy: 0.8413 - val_loss: 0.4840
+Epoch 2/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.8887 - loss: 0.3686 - val_accuracy: 0.8820 - val_loss: 0.3283
+Epoch 3/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 7ms/step - accuracy: 0.9251 - loss: 0.2376 - val_accuracy: 0.8890 - val_loss: 0.2825
+Epoch 4/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 7ms/step - accuracy: 0.9457 - loss: 0.1758 - val_accuracy: 0.8880 - val_loss: 0.2771
+Epoch 5/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 7ms/step - accuracy: 0.9603 - loss: 0.1349 - val_accuracy: 0.8870 - val_loss: 0.2856
+Epoch 6/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 7ms/step - accuracy: 0.9715 - loss: 0.1061 - val_accuracy: 0.8830 - val_loss: 0.2998
+Epoch 7/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.9805 - loss: 0.0831 - val_accuracy: 0.8811 - val_loss: 0.3189
+Epoch 8/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.9879 - loss: 0.0647 - val_accuracy: 0.8797 - val_loss: 0.3423
+Epoch 9/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.9923 - loss: 0.0501 - val_accuracy: 0.8798 - val_loss: 0.3666
+Epoch 10/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.9947 - loss: 0.0394 - val_accuracy: 0.8737 - val_loss: 0.3987
+Epoch 11/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 7ms/step - accuracy: 0.9970 - loss: 0.0308 - val_accuracy: 0.8762 - val_loss: 0.4204
+Epoch 12/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.9984 - loss: 0.0237 - val_accuracy: 0.8714 - val_loss: 0.4503
+Epoch 13/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.9993 - loss: 0.0192 - val_accuracy: 0.8747 - val_loss: 0.4715
+Epoch 14/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.9995 - loss: 0.0148 - val_accuracy: 0.8710 - val_loss: 0.4961
+Epoch 15/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.9997 - loss: 0.0116 - val_accuracy: 0.8702 - val_loss: 0.5217
+Epoch 16/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.9999 - loss: 0.0092 - val_accuracy: 0.8703 - val_loss: 0.5455
+Epoch 17/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.9999 - loss: 0.0073 - val_accuracy: 0.8706 - val_loss: 0.5641
+Epoch 18/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.9999 - loss: 0.0058 - val_accuracy: 0.8697 - val_loss: 0.5852
+Epoch 19/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.9999 - loss: 0.0047 - val_accuracy: 0.8700 - val_loss: 0.6019
+Epoch 20/20
+30/30 ━━━━━━━━━━━━━━━━━━━━ 0s 7ms/step - accuracy: 0.9999 - loss: 0.0039 - val_accuracy: 0.8685 - val_loss: 0.6230</pre></div>
+</section></div>
+<div class="panel" id="p5" role="tabpanel"><section>
+<h2>4- Evaluation</h2>
+<pre><code>test_loss, test_acc = model.evaluate(x_test, test_labels, verbose=0)
+print(f&#x27;Test Loss: {test_loss:0.3f}&#x27;)
+print(f&#x27;Test Accuracy: {test_acc*100:0.2f} %&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Test Loss: 0.673
+Test Accuracy: 85.55 %</pre></div>
+<pre><code>history_df = pd.DataFrame(history.history)
+history_df[[&#x27;loss&#x27;, &#x27;val_loss&#x27;]].plot(figsize=(5, 3), grid=True)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/02-binary-classification-imdb/cell-29-out-02.png" alt="نمودار خروجی سلول 29" loading="lazy"><figcaption>نمودار خروجی سلول 29</figcaption></figure>
+<pre><code>history_df[[&#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;]].plot(figsize=(5, 3), grid=True)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/02-binary-classification-imdb/cell-30-out-03.png" alt="نمودار خروجی سلول 30" loading="lazy"><figcaption>نمودار خروجی سلول 30</figcaption></figure>
+</section></div>
+<div class="panel" id="p6" role="tabpanel"><section>
+<h2>5-Deploy</h2>
+<pre><code>y_pred_1 = model.predict(x_test[:10])</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>1/1 ━━━━━━━━━━━━━━━━━━━━ 1s 742ms/step</pre></div>
+<pre><code>np.expand_dims(x_test[0], axis=0).shape</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>(1, 10000)</pre></div>
+<pre><code>y_pred_2 = model.predict(np.expand_dims(x_test[0], axis=0))</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>1/1 ━━━━━━━━━━━━━━━━━━━━ 0s 27ms/step</pre></div>
+<pre><code>y_pred_2</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>array([[0.00521271]], dtype=float32)</pre></div>
+<pre><code>y_pred_c = &#x27;1&#x27; if y_pred &gt; 0.5 else &#x27;0&#x27;
+print(y_pred_c)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>0</pre></div>
+<pre><code>print(test_labels[0])</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>0</pre></div>
+
+</section></div>
+</div>

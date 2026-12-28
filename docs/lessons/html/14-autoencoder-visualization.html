@@ -1,0 +1,279 @@
+<div class="l-lesson l-dl" data-lesson="14-autoencoder-visualization">
+<header class="hero">
+<div class="eyebrow">جلسهٔ ۱۴ · یادگیری عمیق با Keras</div>
+<h1>اتوانکودر حذف نویز و مصورسازی UMAP</h1>
+<p>در این جلسه یاد می‌گیریم چطور یک شبکه بدون برچسب، فشرده‌سازی و بازسازی تصویر را یاد بگیرد. دو اتوانکودر (MLP و CNN) را روی MNIST با ورودی نویزدار آموزش می‌دهیم، خروجی بازسازی‌شده را می‌بینیم و سپس نمایش‌های فشردهٔ ۱۶بعدی و ۲بعدی UMAP را رسم می‌کنیم.</p>
+<div class="chips"><span class="chip">Autoencoder</span><span class="chip">Denoising</span><span class="chip">UMAP</span><span class="chip">MNIST</span></div>
+</header>
+<div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="14-autoencoder-visualization.ipynb"></code-link></p></div>
+<div class="tabs" role="tablist" aria-label="بخش‌های درس">
+<button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">MLP Auto-encoder</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">CNN Auto-encoder</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">Prediction and Visualization</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">UMAP visualizations</button>
+</div>
+<div class="panel active" id="p1" role="tabpanel"><section>
+<h2>معرفی و نگاه کلی</h2>
+<pre><code>import os
+os.environ[&#x27;TF_CPP_MIN_LOG_LEVEL&#x27;] = &#x27;3&#x27;  # Suppress TF logging
+os.environ[&#x27;TF_ENABLE_ONEDNN_OPTS&#x27;] = &#x27;0&#x27;  # Suppress oneDNN messages
+os.environ[&quot;CUDA_VISIBLE_DEVICES&quot;] = &#x27;0&#x27;
+import warnings
+warnings.filterwarnings(&quot;ignore&quot;)
+import tensorflow as tf
+tf.get_logger().setLevel(&#x27;ERROR&#x27;)  # Only show errors</code></pre>
+<pre><code>import time
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import umap
+from keras import datasets, Model, layers</code></pre>
+<pre><code>(x_train, y_train), (x_test, y_test) = datasets.mnist.load_data()</code></pre>
+<pre><code>x_train = x_train.astype(&#x27;float32&#x27;) / 255.
+x_test = x_test.astype(&#x27;float32&#x27;) / 255.</code></pre>
+<pre><code>noise_train = np.random.normal(loc=0, scale=0.6, size=x_train.shape)
+noise_test = np.random.normal(loc=0, scale=0.6, size=x_test.shape)
+
+x_train_noisy = x_train + 0.5*noise_train
+x_test_noisy = x_test + 0.5*noise_test
+
+x_train_noisy = np.clip(x_train_noisy, 0, 1)
+x_test_noisy = np.clip(x_test_noisy, 0, 1)</code></pre>
+<pre><code>fig, axes = plt.subplots(1, 5, figsize=(10, 2))
+for i, ax in enumerate(axes):
+    ax.imshow(x_train_noisy[i], cmap=&#x27;gray&#x27;)
+    ax.set_axis_off()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/14-autoencoder-visualization/cell-05-out-01.png" alt="نمودار خروجی سلول 5" loading="lazy"><figcaption>نمودار خروجی سلول 5</figcaption></figure>
+<pre><code># Noisy Inputs
+x_train_noisy_mlp = x_train_noisy.reshape(-1, 784)
+x_test_noisy_mlp = x_test_noisy.reshape(-1, 784)
+
+x_train_noisy_cnn = x_train_noisy.reshape(-1, 28, 28, 1)
+x_test_noisy_cnn = x_test_noisy.reshape(-1, 28, 28, 1)
+
+# Desired Outputs
+x_train_clean_mlp = x_train.reshape(-1, 784)
+x_test_clean_mlp = x_test.reshape(-1, 784)
+
+x_train_clean_cnn = x_train
+x_test_clean_cnn = x_test</code></pre>
+</section></div>
+<div class="panel" id="p2" role="tabpanel"><section>
+<h2>MLP Auto-encoder</h2>
+<pre><code>inp_mlp = layers.Input(shape=(784,))
+encoder_layer_mlp = layers.Dense(16, activation=&#x27;relu&#x27;)(inp_mlp)
+decoder_layer_mlp = layers.Dense(784, activation=&#x27;sigmoid&#x27;)(encoder_layer_mlp)
+autoencoder_mlp = Model(inp_mlp, decoder_layer_mlp)
+autoencoder_mlp.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;functional_7&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ input_layer_5 (InputLayer)      │ (None, 784)            │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_8 (Dense)                 │ (None, 16)             │        12,560 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_9 (Dense)                 │ (None, 784)            │        13,328 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 25,888 (101.12 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 25,888 (101.12 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+<pre><code>autoencoder_mlp.compile(optimizer=&#x27;adam&#x27;, loss=&#x27;binary_crossentropy&#x27;,
+                        metrics=[&#x27;mae&#x27;])
+start = time.time()
+history_mlp = autoencoder_mlp.fit(x_train_noisy_mlp, x_train_clean_mlp,
+                                  epochs=30, batch_size=256,
+                                  validation_split=0.2, verbose=0)
+elapsed = time.time() - start
+print(f&#x27;Training Time (MLP): {elapsed:.2f}s&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1796999736.362583  195912 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_68082__.7
+I0000 00:00:1796999737.930496  195913 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_68082__.7</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Training Time (MLP): 25.45s</pre></div>
+<pre><code>hist_mlp_df = pd.DataFrame(history_mlp.history)
+hist_mlp_df[[&#x27;loss&#x27;, &#x27;val_loss&#x27;, &#x27;mae&#x27;, &#x27;val_mae&#x27;]].plot(
+    subplots=[(&#x27;loss&#x27;, &#x27;val_loss&#x27;), (&#x27;mae&#x27;, &#x27;val_mae&#x27;)],
+    layout=(1, 2), figsize=(8,3))
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/14-autoencoder-visualization/cell-10-out-02.png" alt="نمودار خروجی سلول 10" loading="lazy"><figcaption>نمودار خروجی سلول 10</figcaption></figure>
+</section></div>
+<div class="panel" id="p3" role="tabpanel"><section>
+<h2>CNN Auto-encoder</h2>
+<pre><code>inp_cnn = layers.Input(shape=(28, 28, 1))
+x = layers.Conv2D(16, 3, activation=&#x27;relu&#x27;, padding=&#x27;same&#x27;)(inp_cnn)
+x = layers.MaxPool2D()(x)
+x = layers.Conv2D(32, 3, activation=&#x27;relu&#x27;, padding=&#x27;same&#x27;)(x)
+encoder_layer_cnn = layers.MaxPool2D()(x)
+x = layers.Conv2D(32, 3, activation=&#x27;relu&#x27;, padding=&#x27;same&#x27;)(encoder_layer_cnn)
+x = layers.UpSampling2D()(x)
+x = layers.Conv2D(16, 3, activation=&#x27;relu&#x27;, padding=&#x27;same&#x27;)(x)
+x = layers.UpSampling2D()(x)
+decoder_layer_cnn = layers.Conv2D(1, 3, activation=&#x27;sigmoid&#x27;, padding=&#x27;same&#x27;)(x)
+autoencoder_cnn = Model(inp_cnn, decoder_layer_cnn)
+autoencoder_cnn.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;functional_11&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ input_layer_7 (InputLayer)      │ (None, 28, 28, 1)      │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv2d_10 (Conv2D)              │ (None, 28, 28, 16)     │           160 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ max_pooling2d_4 (MaxPooling2D)  │ (None, 14, 14, 16)     │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv2d_11 (Conv2D)              │ (None, 14, 14, 32)     │         4,640 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ max_pooling2d_5 (MaxPooling2D)  │ (None, 7, 7, 32)       │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv2d_12 (Conv2D)              │ (None, 7, 7, 32)       │         9,248 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ up_sampling2d_4 (UpSampling2D)  │ (None, 14, 14, 32)     │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv2d_13 (Conv2D)              │ (None, 14, 14, 16)     │         4,624 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ up_sampling2d_5 (UpSampling2D)  │ (None, 28, 28, 16)     │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv2d_14 (Conv2D)              │ (None, 28, 28, 1)      │           145 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 18,817 (73.50 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 18,817 (73.50 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+<pre><code>autoencoder_cnn.compile(optimizer=&#x27;adam&#x27;, loss=&#x27;binary_crossentropy&#x27;,
+                        metrics=[&#x27;mae&#x27;])
+start = time.time()
+history_cnn = autoencoder_cnn.fit(x_train_noisy_cnn, x_train_clean_cnn,
+                                  epochs=30, batch_size=256,
+                                  validation_split=0.2, verbose=0)
+elapsed = time.time() - start
+print(f&#x27;Training Time (CNN): {elapsed:.2f}s&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Training Time (CNN): 63.42s</pre></div>
+<pre><code>hist_cnn_df = pd.DataFrame(history_cnn.history)
+hist_cnn_df[[&#x27;loss&#x27;, &#x27;val_loss&#x27;, &#x27;mae&#x27;, &#x27;val_mae&#x27;]].plot(
+    subplots=[(&#x27;loss&#x27;, &#x27;val_loss&#x27;), (&#x27;mae&#x27;, &#x27;val_mae&#x27;)],
+    layout=(1, 2), figsize=(8,3))
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/14-autoencoder-visualization/cell-14-out-03.png" alt="نمودار خروجی سلول 14" loading="lazy"><figcaption>نمودار خروجی سلول 14</figcaption></figure>
+</section></div>
+<div class="panel" id="p4" role="tabpanel"><section>
+<h2>Prediction and Visualization</h2>
+<pre><code>preds_mlp = autoencoder_mlp.predict(x_test_noisy_mlp)
+preds_cnn = autoencoder_cnn.predict(x_test_noisy_cnn)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>313/313 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step
+313/313 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step</pre></div>
+<pre><code>encoder_model_mlp = Model(inp_mlp, encoder_layer_mlp)
+encoder_model_mlp.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;functional_12&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ input_layer_5 (InputLayer)      │ (None, 784)            │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_8 (Dense)                 │ (None, 16)             │        12,560 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 12,560 (49.06 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 12,560 (49.06 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+<pre><code>encoder_model_cnn = Model(inp_cnn, encoder_layer_cnn)
+encoder_model_cnn.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;functional_13&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ input_layer_7 (InputLayer)      │ (None, 28, 28, 1)      │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv2d_10 (Conv2D)              │ (None, 28, 28, 16)     │           160 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ max_pooling2d_4 (MaxPooling2D)  │ (None, 14, 14, 16)     │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv2d_11 (Conv2D)              │ (None, 14, 14, 32)     │         4,640 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ max_pooling2d_5 (MaxPooling2D)  │ (None, 7, 7, 32)       │             0 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 4,800 (18.75 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 4,800 (18.75 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+<pre><code>encoded_images_mlp = encoder_model_mlp.predict(x_test_noisy_mlp)
+encoded_images_cnn = encoder_model_cnn.predict(x_test_noisy_cnn)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>313/313 ━━━━━━━━━━━━━━━━━━━━ 1s 2ms/step
+313/313 ━━━━━━━━━━━━━━━━━━━━ 1s 2ms/step</pre></div>
+<pre><code>print(&#x27;MLP feature vector shape:&#x27;, encoded_images_mlp.shape)
+print(&#x27;CNN feature vector shape:&#x27;, encoded_images_cnn.shape)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>MLP feature vector shape: (10000, 16)
+CNN feature vector shape: (10000, 7, 7, 32)</pre></div>
+<pre><code>fig, axes = plt.subplots(1, 7, figsize=(10, 2))
+for i, ax in enumerate(axes):
+    ax.imshow(x_test_noisy[i], cmap=&#x27;gray&#x27;)
+    ax.set_axis_off()
+
+fig, axes = plt.subplots(1, 7, figsize=(10, 2))
+for i, ax in enumerate(axes):
+    ax.imshow(encoded_images_mlp[i].reshape(2, 8), cmap=&#x27;gray&#x27;)
+    ax.set_axis_off()
+
+fig, axes = plt.subplots(1, 7, figsize=(10, 2))
+for i, ax in enumerate(axes):
+    ax.imshow(preds_mlp[i].reshape(28, 28), cmap=&#x27;gray&#x27;)
+    ax.set_axis_off()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/14-autoencoder-visualization/cell-21-out-04.png" alt="نمودار خروجی سلول 21" loading="lazy"><figcaption>نمودار خروجی سلول 21</figcaption></figure>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/14-autoencoder-visualization/cell-21-out-05.png" alt="نمودار خروجی سلول 21" loading="lazy"><figcaption>نمودار خروجی سلول 21</figcaption></figure>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/14-autoencoder-visualization/cell-21-out-06.png" alt="نمودار خروجی سلول 21" loading="lazy"><figcaption>نمودار خروجی سلول 21</figcaption></figure>
+<pre><code>fig, axes = plt.subplots(1, 7, figsize=(10, 2))
+for i, ax in enumerate(axes):
+    ax.imshow(x_test_noisy[i], cmap=&#x27;gray&#x27;)
+    ax.set_axis_off()
+
+fig, axes = plt.subplots(1, 7, figsize=(10, 2))
+for i, ax in enumerate(axes):
+    ax.imshow(encoded_images_cnn[i][:,:,17], cmap=&#x27;gray&#x27;)
+    ax.set_axis_off()
+
+fig, axes = plt.subplots(1, 7, figsize=(10, 2))
+for i, ax in enumerate(axes):
+    ax.imshow(preds_cnn[i], cmap=&#x27;gray&#x27;)
+    ax.set_axis_off()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/14-autoencoder-visualization/cell-22-out-07.png" alt="نمودار خروجی سلول 22" loading="lazy"><figcaption>نمودار خروجی سلول 22</figcaption></figure>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/14-autoencoder-visualization/cell-22-out-08.png" alt="نمودار خروجی سلول 22" loading="lazy"><figcaption>نمودار خروجی سلول 22</figcaption></figure>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/14-autoencoder-visualization/cell-22-out-09.png" alt="نمودار خروجی سلول 22" loading="lazy"><figcaption>نمودار خروجی سلول 22</figcaption></figure>
+</section></div>
+<div class="panel" id="p5" role="tabpanel"><section>
+<h2>UMAP visualizations</h2>
+<pre><code>encoded_cnn_flat = encoded_images_cnn.reshape(len(encoded_images_cnn), -1)
+print(encoded_cnn_flat.shape)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>(10000, 1568)</pre></div>
+<pre><code>reducer = umap.UMAP(n_components=2, random_state=42)
+embedding_mlp = reducer.fit_transform(encoded_images_mlp)
+embedding_cnn = reducer.fit_transform(encoded_cnn_flat)</code></pre>
+<pre><code>print(&#x27;MLP embedding shape:&#x27;, embedding_mlp.shape)
+print(&#x27;CNN embedding shape:&#x27;, embedding_cnn.shape)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>MLP embedding shape: (10000, 2)
+CNN embedding shape: (10000, 2)</pre></div>
+<pre><code>fig, ax = plt.subplots(figsize=(8, 6))
+scatter = ax.scatter(embedding_mlp[:, 0], embedding_mlp[:, 1],
+                     c=y_test, cmap=&#x27;tab10&#x27;, s=2, alpha=0.6)
+cbar = fig.colorbar(scatter, ax=ax, ticks=range(10))
+cbar.set_label(&#x27;Digit class&#x27;, fontsize=12)
+cbar.set_ticklabels(range(10))
+ax.set_title(&#x27;UMAP of MLP encoder outputs (16D)&#x27;, fontsize=14)
+plt.tight_layout()
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/14-autoencoder-visualization/cell-27-out-10.png" alt="نمودار خروجی سلول 27" loading="lazy"><figcaption>نمودار خروجی سلول 27</figcaption></figure>
+<pre><code>fig, ax = plt.subplots(figsize=(8, 6))
+scatter = ax.scatter(embedding_cnn[:, 0], embedding_cnn[:, 1],
+                     c=y_test, cmap=&#x27;tab10&#x27;, s=2, alpha=0.6)
+cbar = fig.colorbar(scatter, ax=ax, ticks=range(10))
+cbar.set_label(&#x27;Digit class&#x27;, fontsize=12)
+cbar.set_ticklabels(range(10))
+ax.set_title(&#x27;UMAP of CNN encoder outputs (16D)&#x27;, fontsize=14)
+plt.tight_layout()
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/14-autoencoder-visualization/cell-28-out-11.png" alt="نمودار خروجی سلول 28" loading="lazy"><figcaption>نمودار خروجی سلول 28</figcaption></figure>
+<pre><code># --- save vectors.tsv ---
+np.savetxt(&#x27;vectors_mlp.tsv&#x27;, encoded_images_mlp, delimiter=&#x27;\t&#x27;)
+np.savetxt(&#x27;vectors_cnn.tsv&#x27;, encoded_cnn_flat, delimiter=&#x27;\t&#x27;)
+
+# --- save metadata.tsv ---
+# Single label column — projector picks it up automatically
+np.savetxt(&#x27;metadata.tsv&#x27;, y_test, fmt=&#x27;%d&#x27;, header=&#x27;label&#x27;, comments=&#x27;&#x27;)</code></pre>
+
+</section></div>
+</div>

@@ -10,19 +10,49 @@ const base = `/courses/${course.id}/`
 const faNum = (n: number) =>
   String(n).replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)])
 
+const mainLessons = course.lessons.filter((lesson) => !lesson.kind)
+const setupLessons = course.lessons.filter((lesson) => lesson.kind === 'setup')
+const appendixLessons = course.lessons.filter((lesson) => lesson.kind === 'appendix')
+const guideLessons = course.lessons.filter((lesson) => lesson.kind === 'guide')
+const lessonLink = (lesson) => '/' + lesson.file.replace(/\.md$/, '.html')
+
 const sidebar = [
-  ...(course.lessons.length
+  ...(setupLessons.length
+    ? [{
+        text: 'آماده‌سازی',
+        items: setupLessons.map((lesson) => ({
+          text: lesson.title.fa,
+          link: lessonLink(lesson)
+        }))
+      }]
+    : []),
+  ...(mainLessons.length
     ? [{
         text: 'جلسه‌ها',
-        items: course.lessons.map((lesson, index) => ({
+        items: mainLessons.map((lesson, index) => ({
           text: `${faNum(index + 1)}. ${lesson.title.fa}`,
-          link: '/' + lesson.file.replace(/\.md$/, '.html')
+          link: lessonLink(lesson)
+        }))
+      }]
+    : []),
+  ...(appendixLessons.length
+    ? [{
+        text: 'ضمیمه',
+        items: appendixLessons.map((lesson) => ({
+          text: lesson.title.fa,
+          link: lessonLink(lesson)
         }))
       }]
     : []),
   {
     text: 'راهنما',
-    items: [{ text: 'راهنمای کد', link: '/code/README.html' }]
+    items: [
+      ...guideLessons.map((lesson) => ({
+        text: lesson.title.fa,
+        link: lessonLink(lesson)
+      })),
+      ...(guideLessons.length ? [] : [{ text: 'کدهای دوره', link: '/code/README.html' }])
+    ]
   }
 ]
 

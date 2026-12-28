@@ -1,1 +1,19 @@
-# Pinned versions are recorded with the first code files.
+# وابستگی‌های دورهٔ یادگیری عمیق
+tensorflow[and-cuda]==2.21.0
+keras==3.14.1
+numpy>=1.26
+pandas>=2.0
+matplotlib>=3.8
+scikit-learn>=1.4
+umap-learn>=0.5
+jupyter>=1.0
+tensorboard>=2.16
+ipykernel>=6.0
+transformers>=4.46
+datasets>=2.20
+evaluate>=0.4
+accelerate>=1.0
+torch>=2.4
+torchvision>=0.19
+pillow>=10.0
+requests>=2.31

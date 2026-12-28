@@ -1,0 +1,386 @@
+<div class="l-lesson l-dl" data-lesson="07-regression-california-callbacks">
+<header class="hero">
+<div class="eyebrow">جلسهٔ ۷ · یادگیری عمیق با Keras</div>
+<h1>کالیفرنیا: Callbackها و ادامهٔ آموزش</h1>
+<p>در این جلسه آموزش را حرفه‌ای‌تر مدیریت می‌کنیم: توقف زودهنگام، کاهش نرخ یادگیری، ذخیرهٔ بهترین وزن‌ها و ثبت لاگ آموزشی با CSVLogger. سپس مدل ذخیره‌شده را دوباره بارگذاری می‌کنیم و از همان جا آموزش را ادامه می‌دهیم تا اثر ادامهٔ آموزش را ببینیم.</p>
+<div class="chips"><span class="chip">Callbacks</span><span class="chip">EarlyStopping</span><span class="chip">Checkpoint</span><span class="chip">ادامهٔ آموزش</span></div>
+</header>
+<div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="07-regression-california-callbacks.ipynb"></code-link></p></div>
+<div class="tabs" role="tablist" aria-label="بخش‌های درس">
+<button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Data Preparation</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Model Design</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3- Training</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">4- Evaluation</button>
+<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">5- Use the Trained Model</button>
+<button type="button" class="tab" role="tab" aria-controls="p7" aria-selected="false">Combine and Visualize the Plots</button>
+</div>
+<div class="panel active" id="p1" role="tabpanel"><section>
+<h2>معرفی و نگاه کلی</h2>
+<ul>
+<li>Using Large Version</li>
+<li>Using Keras Callbacks</li>
+</ul>
+<pre><code>import os
+
+# Suppress TensorFlow informational and warning logs
+os.environ[&quot;TF_CPP_MIN_LOG_LEVEL&quot;] = &quot;3&quot;
+
+# Suppress oneDNN informational messages (optional)
+os.environ[&quot;TF_ENABLE_ONEDNN_OPTS&quot;] = &quot;0&quot;
+
+# Suppress Abseil logging
+os.environ[&quot;ABSL_MIN_LOG_LEVEL&quot;] = &quot;3&quot;
+
+# Optional: disable oneDNN optimizations
+os.environ[&quot;TF_ENABLE_ONEDNN_OPTS&quot;] = &quot;0&quot;
+
+import tensorflow as tf
+
+# Suppress Python-level TensorFlow logs
+tf.get_logger().setLevel(&quot;ERROR&quot;)
+
+# Abseil logging (if available)
+try:
+    import absl.logging
+    absl.logging.set_verbosity(absl.logging.ERROR)
+except ImportError:
+    pass</code></pre>
+<pre><code>import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from keras import datasets, Sequential, layers
+from keras import callbacks, optimizers</code></pre>
+</section></div>
+<div class="panel" id="p2" role="tabpanel"><section>
+<h2>1- Data Preparation</h2>
+<pre><code>(train_data, train_targets), (test_data, test_targets) = datasets.california_housing.load_data()</code></pre>
+<pre><code>print(train_data.shape)
+print(test_data.shape)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>(16512, 8)
+(4128, 8)</pre></div>
+<h4>Pre-processing</h4>
+<pre><code>mean = train_data.mean(axis=0)
+std = train_data.std(axis=0)
+
+x_train = (train_data - mean)/std
+x_test = (test_data - mean)/std</code></pre>
+<pre><code>y_train = train_targets / 100_000
+y_test = test_targets / 100_000
+
+print(f&#x27;Scaled Target Range: {y_train.min():.2f} to {y_train.max():.2f}&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Scaled Target Range: 0.15 to 5.00</pre></div>
+</section></div>
+<div class="panel" id="p3" role="tabpanel"><section>
+<h2>2- Model Design</h2>
+<pre><code>def get_model():
+    model = Sequential([
+        layers.Input(shape=x_train[0].shape),
+        layers.Dense(64, activation=&#x27;relu&#x27;),
+        layers.Dense(64, activation=&#x27;relu&#x27;),
+        layers.Dense(1),
+    ])
+
+    model.compile(
+        optimizer=&quot;adam&quot;,
+        loss=&quot;mean_squared_error&quot;,
+        metrics=[&quot;mean_absolute_error&quot;])
+
+    return model
+
+model = get_model()
+model.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;sequential_1&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ dense_3 (Dense)                 │ (None, 64)             │           576 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_4 (Dense)                 │ (None, 64)             │         4,160 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_5 (Dense)                 │ (None, 1)              │            65 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 4,801 (18.75 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 4,801 (18.75 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+</section></div>
+<div class="panel" id="p4" role="tabpanel"><section>
+<h2>3- Training</h2>
+<pre><code>model_checkpoint = callbacks.ModelCheckpoint(
+    &#x27;model_chk.keras&#x27;,
+    monitor=&#x27;val_loss&#x27;,
+    save_best_only=True
+)
+
+early_stop = callbacks.EarlyStopping(
+    monitor=&#x27;val_loss&#x27;,
+    patience=5
+)
+
+reduce_lr = callbacks.ReduceLROnPlateau(
+    monitor=&#x27;val_loss&#x27;,
+    factor=0.5,
+    patience=2
+)
+
+logger = callbacks.CSVLogger(&#x27;train_log.csv&#x27;)
+
+my_callbacks = [model_checkpoint, early_stop, reduce_lr, logger]</code></pre>
+<pre><code>%%time
+model = get_model()
+history1 = model.fit(x_train, y_train,
+                     epochs=100, batch_size=64,
+                     validation_split=0.2,
+                     callbacks=my_callbacks)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Epoch 1/100</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795701408.509457     767 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_286169__.9</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>201/207 ━━━━━━━━━━━━━━━━━━━━ 0s 4ms/step - loss: 2.0098 - mean_absolute_error: 1.0352</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795701409.985360     767 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_286169__.9</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>207/207 ━━━━━━━━━━━━━━━━━━━━ 3s 10ms/step - loss: 1.0835 - mean_absolute_error: 0.7335 - val_loss: 0.4933 - val_mean_absolute_error: 0.5015 - learning_rate: 0.0010
+Epoch 2/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.4359 - mean_absolute_error: 0.4723 - val_loss: 0.4121 - val_mean_absolute_error: 0.4559 - learning_rate: 0.0010
+Epoch 3/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.3898 - mean_absolute_error: 0.4460 - val_loss: 0.3846 - val_mean_absolute_error: 0.4382 - learning_rate: 0.0010
+Epoch 4/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.3696 - mean_absolute_error: 0.4332 - val_loss: 0.3809 - val_mean_absolute_error: 0.4292 - learning_rate: 0.0010
+Epoch 5/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.3575 - mean_absolute_error: 0.4243 - val_loss: 0.3659 - val_mean_absolute_error: 0.4250 - learning_rate: 0.0010
+Epoch 6/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.3517 - mean_absolute_error: 0.4216 - val_loss: 0.3570 - val_mean_absolute_error: 0.4199 - learning_rate: 0.0010
+Epoch 7/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.3423 - mean_absolute_error: 0.4138 - val_loss: 0.3660 - val_mean_absolute_error: 0.4182 - learning_rate: 0.0010
+Epoch 8/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.3355 - mean_absolute_error: 0.4093 - val_loss: 0.3456 - val_mean_absolute_error: 0.4141 - learning_rate: 0.0010
+Epoch 9/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.3260 - mean_absolute_error: 0.4025 - val_loss: 0.3413 - val_mean_absolute_error: 0.4102 - learning_rate: 0.0010
+Epoch 10/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.3223 - mean_absolute_error: 0.3992 - val_loss: 0.3455 - val_mean_absolute_error: 0.4177 - learning_rate: 0.0010
+Epoch 11/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.3159 - mean_absolute_error: 0.3937 - val_loss: 0.3464 - val_mean_absolute_error: 0.4229 - learning_rate: 0.0010
+Epoch 12/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.3076 - mean_absolute_error: 0.3877 - val_loss: 0.3269 - val_mean_absolute_error: 0.3961 - learning_rate: 5.0000e-04
+Epoch 13/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.3049 - mean_absolute_error: 0.3851 - val_loss: 0.3318 - val_mean_absolute_error: 0.4002 - learning_rate: 5.0000e-04
+Epoch 14/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 4s 18ms/step - loss: 0.3028 - mean_absolute_error: 0.3846 - val_loss: 0.3236 - val_mean_absolute_error: 0.3879 - learning_rate: 5.0000e-04
+Epoch 15/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.3004 - mean_absolute_error: 0.3822 - val_loss: 0.3239 - val_mean_absolute_error: 0.3869 - learning_rate: 5.0000e-04
+Epoch 16/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2981 - mean_absolute_error: 0.3805 - val_loss: 0.3243 - val_mean_absolute_error: 0.3953 - learning_rate: 5.0000e-04
+Epoch 17/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2938 - mean_absolute_error: 0.3771 - val_loss: 0.3164 - val_mean_absolute_error: 0.3827 - learning_rate: 2.5000e-04
+Epoch 18/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2928 - mean_absolute_error: 0.3763 - val_loss: 0.3173 - val_mean_absolute_error: 0.3887 - learning_rate: 2.5000e-04
+Epoch 19/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2908 - mean_absolute_error: 0.3749 - val_loss: 0.3150 - val_mean_absolute_error: 0.3819 - learning_rate: 2.5000e-04
+Epoch 20/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2900 - mean_absolute_error: 0.3745 - val_loss: 0.3152 - val_mean_absolute_error: 0.3824 - learning_rate: 2.5000e-04
+Epoch 21/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2894 - mean_absolute_error: 0.3736 - val_loss: 0.3170 - val_mean_absolute_error: 0.3903 - learning_rate: 2.5000e-04
+Epoch 22/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2865 - mean_absolute_error: 0.3717 - val_loss: 0.3155 - val_mean_absolute_error: 0.3835 - learning_rate: 1.2500e-04
+Epoch 23/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2860 - mean_absolute_error: 0.3716 - val_loss: 0.3124 - val_mean_absolute_error: 0.3803 - learning_rate: 1.2500e-04
+Epoch 24/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2850 - mean_absolute_error: 0.3705 - val_loss: 0.3130 - val_mean_absolute_error: 0.3820 - learning_rate: 1.2500e-04
+Epoch 25/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2853 - mean_absolute_error: 0.3709 - val_loss: 0.3142 - val_mean_absolute_error: 0.3862 - learning_rate: 1.2500e-04
+Epoch 26/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2839 - mean_absolute_error: 0.3698 - val_loss: 0.3122 - val_mean_absolute_error: 0.3813 - learning_rate: 6.2500e-05
+Epoch 27/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2833 - mean_absolute_error: 0.3695 - val_loss: 0.3115 - val_mean_absolute_error: 0.3797 - learning_rate: 6.2500e-05
+Epoch 28/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2831 - mean_absolute_error: 0.3689 - val_loss: 0.3116 - val_mean_absolute_error: 0.3787 - learning_rate: 6.2500e-05
+Epoch 29/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2828 - mean_absolute_error: 0.3686 - val_loss: 0.3126 - val_mean_absolute_error: 0.3807 - learning_rate: 6.2500e-05
+Epoch 30/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2823 - mean_absolute_error: 0.3682 - val_loss: 0.3110 - val_mean_absolute_error: 0.3809 - learning_rate: 3.1250e-05
+Epoch 31/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2821 - mean_absolute_error: 0.3687 - val_loss: 0.3114 - val_mean_absolute_error: 0.3808 - learning_rate: 3.1250e-05
+Epoch 32/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2819 - mean_absolute_error: 0.3680 - val_loss: 0.3113 - val_mean_absolute_error: 0.3815 - learning_rate: 3.1250e-05
+Epoch 33/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2816 - mean_absolute_error: 0.3678 - val_loss: 0.3110 - val_mean_absolute_error: 0.3808 - learning_rate: 1.5625e-05
+Epoch 34/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2815 - mean_absolute_error: 0.3680 - val_loss: 0.3113 - val_mean_absolute_error: 0.3810 - learning_rate: 1.5625e-05
+Epoch 35/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2813 - mean_absolute_error: 0.3678 - val_loss: 0.3108 - val_mean_absolute_error: 0.3796 - learning_rate: 7.8125e-06
+Epoch 36/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2813 - mean_absolute_error: 0.3674 - val_loss: 0.3108 - val_mean_absolute_error: 0.3799 - learning_rate: 7.8125e-06
+Epoch 37/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2812 - mean_absolute_error: 0.3675 - val_loss: 0.3108 - val_mean_absolute_error: 0.3802 - learning_rate: 7.8125e-06
+Epoch 38/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2811 - mean_absolute_error: 0.3677 - val_loss: 0.3108 - val_mean_absolute_error: 0.3802 - learning_rate: 3.9063e-06
+Epoch 39/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2811 - mean_absolute_error: 0.3677 - val_loss: 0.3107 - val_mean_absolute_error: 0.3800 - learning_rate: 3.9063e-06
+Epoch 40/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2811 - mean_absolute_error: 0.3674 - val_loss: 0.3107 - val_mean_absolute_error: 0.3799 - learning_rate: 1.9531e-06
+Epoch 41/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2811 - mean_absolute_error: 0.3674 - val_loss: 0.3107 - val_mean_absolute_error: 0.3799 - learning_rate: 1.9531e-06
+Epoch 42/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2810 - mean_absolute_error: 0.3673 - val_loss: 0.3107 - val_mean_absolute_error: 0.3800 - learning_rate: 9.7656e-07
+Epoch 43/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2810 - mean_absolute_error: 0.3674 - val_loss: 0.3108 - val_mean_absolute_error: 0.3800 - learning_rate: 9.7656e-07
+Epoch 44/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2810 - mean_absolute_error: 0.3674 - val_loss: 0.3108 - val_mean_absolute_error: 0.3800 - learning_rate: 4.8828e-07
+Epoch 45/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2810 - mean_absolute_error: 0.3674 - val_loss: 0.3107 - val_mean_absolute_error: 0.3800 - learning_rate: 4.8828e-07
+Epoch 46/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2810 - mean_absolute_error: 0.3674 - val_loss: 0.3107 - val_mean_absolute_error: 0.3800 - learning_rate: 2.4414e-07
+CPU times: user 40.2 s, sys: 7.35 s, total: 47.6 s
+Wall time: 50.3 s</pre></div>
+</section></div>
+<div class="panel" id="p5" role="tabpanel"><section>
+<h2>4- Evaluation</h2>
+<pre><code>history_df_1 = pd.DataFrame(history1.history)
+history_df_1[[&#x27;mean_absolute_error&#x27;, &#x27;val_mean_absolute_error&#x27;]][10:].plot(figsize=(5, 4), grid=True)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/07-regression-california-callbacks/cell-15-out-01.png" alt="نمودار خروجی سلول 15" loading="lazy"><figcaption>نمودار خروجی سلول 15</figcaption></figure>
+<pre><code>test_mse, test_mae = model.evaluate(x_test, y_test, verbose=0)
+print(f&#x27;Test MAE: ${test_mae*100_000:.2f}&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Test MAE: $38173.23</pre></div>
+</section></div>
+<div class="panel" id="p6" role="tabpanel"><section>
+<h2>5- Use the Trained Model</h2>
+<h4>Save the Trained Model</h4>
+<pre><code># model.save(&#x27;model.keras&#x27;)</code></pre>
+<h4>Load a Saved Model</h4>
+<pre><code>from keras.saving import load_model
+
+loaded_model = load_model(&#x27;model_chk.keras&#x27;)</code></pre>
+<pre><code>test_mse, test_mae = loaded_model.evaluate(x_test, y_test, verbose=0)
+print(f&#x27;Test MAE: ${test_mae*100_000:.2f}&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Test MAE: $38164.82</pre></div>
+<h4>Continue from Previous Session</h4>
+<pre><code>last_lr = log[&#x27;learning_rate&#x27;].iloc[-1]
+last_lr</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>np.float64(2.4414063659605745e-07)</pre></div>
+<pre><code>log = pd.read_csv(&#x27;train_log.csv&#x27;)</code></pre>
+<pre><code>last_epoch = len(log) - 1
+last_epoch</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>45</pre></div>
+<pre><code>loaded_model.compile(optimizer=optimizers.Adam(learning_rate=0.001),
+                     loss=&#x27;mean_squared_error&#x27;, metrics=[&#x27;mean_absolute_error&#x27;])</code></pre>
+<pre><code>model_checkpoint = callbacks.ModelCheckpoint(
+    &#x27;model_chk_2.keras&#x27;,
+    monitor=&#x27;val_loss&#x27;,
+    save_best_only=True
+)
+
+early_stop = callbacks.EarlyStopping(
+    monitor=&#x27;val_loss&#x27;,
+    patience=5
+)
+
+reduce_lr = callbacks.ReduceLROnPlateau(
+    monitor=&#x27;val_loss&#x27;,
+    factor=0.5,
+    patience=2
+)
+
+logger = callbacks.CSVLogger(&#x27;train_log_2.csv&#x27;)
+
+my_callbacks = [model_checkpoint, early_stop, reduce_lr, logger]</code></pre>
+<pre><code>history2 = loaded_model.fit(x_train, y_train,
+                            initial_epoch=last_epoch,
+                            epochs=100, batch_size=64,
+                            validation_split=0.2,
+                            callbacks=my_callbacks)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Epoch 46/100</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795701953.730637     767 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_364039__.9</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>202/207 ━━━━━━━━━━━━━━━━━━━━ 0s 4ms/step - loss: 0.2898 - mean_absolute_error: 0.3755</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795701955.132738     770 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_364039__.9</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>207/207 ━━━━━━━━━━━━━━━━━━━━ 3s 10ms/step - loss: 0.2952 - mean_absolute_error: 0.3797 - val_loss: 0.3256 - val_mean_absolute_error: 0.3849 - learning_rate: 0.0010
+Epoch 47/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2919 - mean_absolute_error: 0.3776 - val_loss: 0.3158 - val_mean_absolute_error: 0.3836 - learning_rate: 0.0010
+Epoch 48/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2916 - mean_absolute_error: 0.3777 - val_loss: 0.3210 - val_mean_absolute_error: 0.3785 - learning_rate: 0.0010
+Epoch 49/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2889 - mean_absolute_error: 0.3748 - val_loss: 0.3195 - val_mean_absolute_error: 0.3875 - learning_rate: 0.0010
+Epoch 50/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2801 - mean_absolute_error: 0.3667 - val_loss: 0.3069 - val_mean_absolute_error: 0.3800 - learning_rate: 5.0000e-04
+Epoch 51/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2784 - mean_absolute_error: 0.3653 - val_loss: 0.3101 - val_mean_absolute_error: 0.3792 - learning_rate: 5.0000e-04
+Epoch 52/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2765 - mean_absolute_error: 0.3640 - val_loss: 0.3065 - val_mean_absolute_error: 0.3713 - learning_rate: 5.0000e-04
+Epoch 53/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2765 - mean_absolute_error: 0.3634 - val_loss: 0.3052 - val_mean_absolute_error: 0.3750 - learning_rate: 5.0000e-04
+Epoch 54/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2738 - mean_absolute_error: 0.3614 - val_loss: 0.3101 - val_mean_absolute_error: 0.3769 - learning_rate: 5.0000e-04
+Epoch 55/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 4s 19ms/step - loss: 0.2726 - mean_absolute_error: 0.3614 - val_loss: 0.3030 - val_mean_absolute_error: 0.3758 - learning_rate: 5.0000e-04
+Epoch 56/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2743 - mean_absolute_error: 0.3627 - val_loss: 0.3002 - val_mean_absolute_error: 0.3692 - learning_rate: 5.0000e-04
+Epoch 57/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2725 - mean_absolute_error: 0.3612 - val_loss: 0.3043 - val_mean_absolute_error: 0.3823 - learning_rate: 5.0000e-04
+Epoch 58/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2709 - mean_absolute_error: 0.3595 - val_loss: 0.3117 - val_mean_absolute_error: 0.3882 - learning_rate: 5.0000e-04
+Epoch 59/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 3ms/step - loss: 0.2680 - mean_absolute_error: 0.3569 - val_loss: 0.3015 - val_mean_absolute_error: 0.3715 - learning_rate: 2.5000e-04
+Epoch 60/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2670 - mean_absolute_error: 0.3566 - val_loss: 0.3032 - val_mean_absolute_error: 0.3688 - learning_rate: 2.5000e-04
+Epoch 61/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2645 - mean_absolute_error: 0.3537 - val_loss: 0.2987 - val_mean_absolute_error: 0.3685 - learning_rate: 1.2500e-04
+Epoch 62/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2637 - mean_absolute_error: 0.3533 - val_loss: 0.3019 - val_mean_absolute_error: 0.3726 - learning_rate: 1.2500e-04
+Epoch 63/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2636 - mean_absolute_error: 0.3535 - val_loss: 0.3003 - val_mean_absolute_error: 0.3729 - learning_rate: 1.2500e-04
+Epoch 64/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2624 - mean_absolute_error: 0.3526 - val_loss: 0.2986 - val_mean_absolute_error: 0.3664 - learning_rate: 6.2500e-05
+Epoch 65/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2624 - mean_absolute_error: 0.3522 - val_loss: 0.2983 - val_mean_absolute_error: 0.3667 - learning_rate: 6.2500e-05
+Epoch 66/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2621 - mean_absolute_error: 0.3523 - val_loss: 0.2982 - val_mean_absolute_error: 0.3683 - learning_rate: 6.2500e-05
+Epoch 67/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2620 - mean_absolute_error: 0.3521 - val_loss: 0.2985 - val_mean_absolute_error: 0.3663 - learning_rate: 6.2500e-05
+Epoch 68/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2623 - mean_absolute_error: 0.3519 - val_loss: 0.2987 - val_mean_absolute_error: 0.3679 - learning_rate: 6.2500e-05
+Epoch 69/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2614 - mean_absolute_error: 0.3512 - val_loss: 0.2986 - val_mean_absolute_error: 0.3691 - learning_rate: 3.1250e-05
+Epoch 70/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2613 - mean_absolute_error: 0.3516 - val_loss: 0.2980 - val_mean_absolute_error: 0.3672 - learning_rate: 3.1250e-05
+Epoch 71/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2613 - mean_absolute_error: 0.3511 - val_loss: 0.2986 - val_mean_absolute_error: 0.3687 - learning_rate: 3.1250e-05
+Epoch 72/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2611 - mean_absolute_error: 0.3513 - val_loss: 0.2982 - val_mean_absolute_error: 0.3678 - learning_rate: 3.1250e-05
+Epoch 73/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2608 - mean_absolute_error: 0.3509 - val_loss: 0.2983 - val_mean_absolute_error: 0.3686 - learning_rate: 1.5625e-05
+Epoch 74/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2608 - mean_absolute_error: 0.3516 - val_loss: 0.2982 - val_mean_absolute_error: 0.3671 - learning_rate: 1.5625e-05
+Epoch 75/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2605 - mean_absolute_error: 0.3511 - val_loss: 0.2980 - val_mean_absolute_error: 0.3667 - learning_rate: 7.8125e-06
+Epoch 76/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2606 - mean_absolute_error: 0.3504 - val_loss: 0.2982 - val_mean_absolute_error: 0.3675 - learning_rate: 7.8125e-06
+Epoch 77/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2604 - mean_absolute_error: 0.3509 - val_loss: 0.2981 - val_mean_absolute_error: 0.3674 - learning_rate: 3.9063e-06
+Epoch 78/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2604 - mean_absolute_error: 0.3508 - val_loss: 0.2980 - val_mean_absolute_error: 0.3671 - learning_rate: 3.9063e-06
+Epoch 79/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2604 - mean_absolute_error: 0.3507 - val_loss: 0.2980 - val_mean_absolute_error: 0.3673 - learning_rate: 1.9531e-06
+Epoch 80/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2604 - mean_absolute_error: 0.3507 - val_loss: 0.2980 - val_mean_absolute_error: 0.3673 - learning_rate: 1.9531e-06
+Epoch 81/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2603 - mean_absolute_error: 0.3506 - val_loss: 0.2980 - val_mean_absolute_error: 0.3673 - learning_rate: 9.7656e-07
+Epoch 82/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 4ms/step - loss: 0.2603 - mean_absolute_error: 0.3506 - val_loss: 0.2980 - val_mean_absolute_error: 0.3673 - learning_rate: 9.7656e-07
+Epoch 83/100
+207/207 ━━━━━━━━━━━━━━━━━━━━ 1s 5ms/step - loss: 0.2603 - mean_absolute_error: 0.3506 - val_loss: 0.2980 - val_mean_absolute_error: 0.3673 - learning_rate: 4.8828e-07</pre></div>
+<pre><code>history_df_2 = pd.DataFrame(history2.history)
+history_df_2[[&#x27;mean_absolute_error&#x27;, &#x27;val_mean_absolute_error&#x27;]].plot(figsize=(5, 4), grid=True)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/07-regression-california-callbacks/cell-30-out-02.png" alt="نمودار خروجی سلول 30" loading="lazy"><figcaption>نمودار خروجی سلول 30</figcaption></figure>
+</section></div>
+<div class="panel" id="p7" role="tabpanel"><section>
+<h2>Combine and Visualize the Plots</h2>
+<pre><code>history_df_all = pd.concat([history_df_1, history_df_2],
+                           ignore_index=True)</code></pre>
+<pre><code>history_df_all[[&#x27;mean_absolute_error&#x27;, &#x27;val_mean_absolute_error&#x27;]].plot(figsize=(5, 4), grid=True)
+plt.axvline(last_epoch, linestyle=&#x27;--&#x27;)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/07-regression-california-callbacks/cell-33-out-03.png" alt="نمودار خروجی سلول 33" loading="lazy"><figcaption>نمودار خروجی سلول 33</figcaption></figure>
+<pre><code>test_mse, test_mae = loaded_model.evaluate(x_test, y_test, verbose=0)
+print(f&#x27;Test MAE: ${test_mae*100_000:.2f}&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Test MAE: $36927.32</pre></div>
+
+</section></div>
+</div>

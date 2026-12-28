@@ -1,0 +1,124 @@
+<div class="l-lesson l-dl" data-lesson="environment-setup">
+<header class="hero">
+<div class="eyebrow">آماده‌سازی · محیط اجرای دورهٔ یادگیری عمیق</div>
+<h1>آماده‌سازی محیط محلی با پشتیبانی GPU</h1>
+<p>پیش از شروع جلسه‌ها، محیط اجرای محلی را با پشتیبانی GPU آماده می‌کنیم: نصب WSL روی ویندوز، نصب uv و ساخت محیط مجازی، نصب Keras و Backendهای آن و در نهایت اجرای Jupyter و TensorBoard. همهٔ دستورها از سند فارسی آماده‌سازی محیط گرفته شده‌اند. <br>راهنمای کامل فایل‌های کد و وابستگی‌ها: <a href="/courses/deep-learning/code/README.html">کدهای دوره</a>.</p>
+<div class="chips"><span class="chip">WSL</span><span class="chip">uv</span><span class="chip">CUDA</span><span class="chip">Keras 3</span><span class="chip">TensorFlow / PyTorch / JAX</span></div>
+</header>
+<div class="tabs" role="tablist" aria-label="بخش‌های درس">
+<button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">۱- نصب WSL در ویندوز</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">۲- نصب UV روی WSL</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">۳- ساخت محیط مجازی با UV</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">۴- نصب Keras</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">۵- نصب Backend(s)</button>
+<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">۶- نصب و اجرای Jupyter</button>
+<button type="button" class="tab" role="tab" aria-controls="p7" aria-selected="false">نصب Tensorboard</button>
+</div>
+<div class="panel active" id="p1" role="tabpanel"><section>
+<h2>۱- نصب WSL در ویندوز</h2>
+<ul>
+<li>
+<p>آخرین نسخه درایور NVidia مناسب کارت گرافیک خود را نصب کنید.</p>
+</li>
+<li>
+<p>دستور زیر را در PowerShell (با دسترسی administrator) اجرا کنید:</p>
+</li>
+</ul>
+<pre><code class="language-bash">wsl --install
+</code></pre>
+<blockquote>
+<p>بقیه مراحل داخل محیط WSL (مثلاً Ubuntu) انجام می‌شود.</p>
+</blockquote>
+<hr/>
+</section></div>
+<div class="panel" id="p2" role="tabpanel"><section>
+<h2>۲- نصب UV روی WSL</h2>
+<p><a href="https://docs.astral.sh/uv/getting-started/installation">https://docs.astral.sh/uv/getting-started/installation</a></p>
+<pre><code class="language-bash">curl -LsSf https://astral.sh/uv/install.sh | sh
+</code></pre>
+<p>یا</p>
+<pre><code class="language-bash">wget -qO- https://astral.sh/uv/install.sh | sh
+</code></pre>
+<p>سپس ترمینال را ری‌استارت کنید تا تغییرات اعمال شوند.</p>
+<hr/>
+</section></div>
+<div class="panel" id="p3" role="tabpanel"><section>
+<h2>۳- ساخت محیط مجازی با UV</h2>
+<p>یک دایرکتوری بسازید و داخل آن محیط مجازی (venv) ایجاد کنید:</p>
+<pre><code class="language-bash">mkdir &lt;نام_پروژه&gt;
+cd &lt;نام_پروژه&gt;
+uv venv
+</code></pre>
+<hr/>
+</section></div>
+<div class="panel" id="p4" role="tabpanel"><section>
+<h2>۴- نصب Keras</h2>
+<blockquote>
+<p>اگر pip نصب نیست، ابتدا آن را نصب کنید: <code>sudo apt install python3-pip</code></p>
+</blockquote>
+<p><a href="https://keras.io/getting_started/">https://keras.io/getting_started/</a></p>
+<pre><code class="language-bash">uv pip install --upgrade keras
+</code></pre>
+<hr/>
+</section></div>
+<div class="panel" id="p5" role="tabpanel"><section>
+<h2>۵- نصب Backend(s)</h2>
+<h4>نصب CUDA در محیط WSL</h4>
+<pre><code class="language-bash"># حذف کلید GPG قدیمی (در صورت وجود)
+sudo apt-key del 7fa2af80
+
+# دانلود و نصب کلید ریپازیتوری
+wget https://developer.download.nvidia.com/compute/cuda/repos/wsl-ubuntu/x86_64/cuda-keyring_1.1-1_all.deb
+sudo dpkg -i cuda-keyring_1.1-1_all.deb
+
+# به روزرسانی ریپازیتوری ها و نصب CUDA Toolkit
+sudo apt update
+sudo apt install cuda-toolkit-12-6
+</code></pre>
+<h4>TensorFlow</h4>
+<p><a href="https://www.tensorflow.org/install/pip">https://www.tensorflow.org/install/pip</a></p>
+<p><strong>نصب (اینترنت آزاد):</strong></p>
+<pre><code class="language-bash">uv pip install tensorflow[and-cuda]
+</code></pre>
+<p><strong>نصب با اینترنت ملی:</strong></p>
+<pre><code class="language-bash">uv pip install tensorflow[and-cuda] -i https://mirror-pypi.runflare.com/simple
+</code></pre>
+<p><strong>تست پشتیبانی GPU:</strong></p>
+<pre><code class="language-bash">uv run python3 -c "import tensorflow as tf; print(tf.config.list_physical_devices('GPU'))"
+</code></pre>
+<h4>PyTorch</h4>
+<p><a href="https://pytorch.org/get-started/locally/">https://pytorch.org/get-started/locally/</a></p>
+<pre><code class="language-bash">uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu129
+</code></pre>
+<h4>JAX</h4>
+<p><a href="https://docs.jax.dev/en/latest/installation.html">https://docs.jax.dev/en/latest/installation.html</a></p>
+<pre><code class="language-bash">uv pip install -U "jax[cuda12]"
+</code></pre>
+<hr/>
+</section></div>
+<div class="panel" id="p6" role="tabpanel"><section>
+<h2>۶- نصب و اجرای Jupyter</h2>
+<pre><code class="language-bash">uv pip install jupyter
+</code></pre>
+<pre><code class="language-bash">uv run jupyter-lab --no-browser
+</code></pre>
+<blockquote>
+<p><strong>نکته:</strong></p>
+<p>در محیط WSL از گزینه <code>--no-browser</code> استفاده کنید و نوت‌بوک را با Ctrl+Click روی لینک نمایش‌داده‌شده یا با کپی‌پیست آن در مرورگر باز کنید.</p>
+<p>در CMD یا PowerShell ویندوز، این گزینه لازم نیست و مرورگر به‌صورت خودکار باز می‌شود.</p>
+</blockquote>
+</section></div>
+<div class="panel" id="p7" role="tabpanel"><section>
+<h2>نصب Tensorboard</h2>
+<pre><code class="language-bash">uv pip install tensorboard
+</code></pre>
+<p>اجرای TensorBoard در یک ترمینال جدا بر روی مسیر تعریف شده در کد:</p>
+<pre><code class="language-bash">tensorboard --logdir='&lt;your_log_dir&gt;'
+</code></pre>
+<p>اگر موقع اجرای دستور tensorboard با خطای ModuleNotFoundError: No </p>
+<p>module named 'pkg_resources' مواجه شدید، دستورات زیر را انجام دهید:</p>
+<pre><code class="language-bash">uv pip uninstall setuptools
+uv pip install "setuptools&lt;70.0.0"
+</code></pre>
+</section></div>
+</div>

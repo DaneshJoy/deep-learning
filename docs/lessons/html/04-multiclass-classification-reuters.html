@@ -1,0 +1,237 @@
+<div class="l-lesson l-dl" data-lesson="04-multiclass-classification-reuters">
+<header class="hero">
+<div class="eyebrow">جلسهٔ ۴ · یادگیری عمیق با Keras</div>
+<h1>طبقه‌بندی ۴۶ دستهٔ Reuters با MLP</h1>
+<p>در این جلسه روی مجموعهٔ خبری Reuters یک مسئلهٔ ۴۶ کلاسه را حل می‌کنیم. برچسب‌ها را به one-hot تبدیل می‌کنیم، خروجی softmax با ۴۶ نورون می‌سازیم و علاوه بر دقت معمولی، معیار Top-3 را هم می‌سنجیم تا ببینیم مدل چقدر دسته‌های نزدیک را در سه گزینهٔ اول می‌آورد.</p>
+<div class="chips"><span class="chip">Reuters</span><span class="chip">Top-3 Accuracy</span><span class="chip">softmax</span><span class="chip">چنددسته</span></div>
+</header>
+<div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="04-multiclass-classification-reuters.ipynb"></code-link></p></div>
+<div class="tabs" role="tablist" aria-label="بخش‌های درس">
+<button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Data Preparation</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Model Design</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3- Training</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">4- Evaluation</button>
+<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">5- Deploy</button>
+</div>
+<div class="panel active" id="p1" role="tabpanel"><section>
+<h2>معرفی و نگاه کلی</h2>
+<pre><code>import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from keras import Sequential, layers, datasets
+from keras.utils import to_categorical
+from keras.metrics import TopKCategoricalAccuracy</code></pre>
+</section></div>
+<div class="panel" id="p2" role="tabpanel"><section>
+<h2>1- Data Preparation</h2>
+<pre><code>NUM_WORDS = 10_000</code></pre>
+<pre><code>(train_data, train_labels), (test_data, test_labels) = datasets.reuters.load_data(num_words=NUM_WORDS)</code></pre>
+<pre><code>print(train_data.shape)
+print(test_data.shape)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>(8982,)
+(2246,)</pre></div>
+<pre><code>word_index = datasets.reuters.get_word_index()
+len(word_index)</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>30979</pre></div>
+<pre><code>print(np.unique(train_labels))</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>[ 0  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23
+ 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45]</pre></div>
+<pre><code>lengths = [len(i) for i in train_data]
+plt.figure(figsize=(4, 2))
+plt.hist(lengths, bins=&#x27;auto&#x27;)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/04-multiclass-classification-reuters/cell-07-out-01.png" alt="نمودار خروجی سلول 7" loading="lazy"><figcaption>نمودار خروجی سلول 7</figcaption></figure>
+<h4>Pre-processing</h4>
+<pre><code>def multi_hot_encode(sequences, num_words):
+    results = np.zeros((len(sequences), num_words))
+    for i, sequence in enumerate(sequences):
+        results[i][sequence] = 1
+    return results
+
+x_train = multi_hot_encode(train_data, NUM_WORDS)
+x_test = multi_hot_encode(test_data, NUM_WORDS)
+
+x_train = x_train.astype(&#x27;uint8&#x27;)
+x_test = x_test.astype(&#x27;uint8&#x27;)</code></pre>
+<pre><code>print(x_train.shape)
+print(x_train.dtype)
+print(x_test.shape)
+print(x_train.dtype)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>(8982, 10000)
+uint8
+(2246, 10000)
+uint8</pre></div>
+<pre><code>y_train = to_categorical(train_labels)
+y_test = to_categorical(test_labels)</code></pre>
+<pre><code>print(y_train.shape)
+print(train_labels[0])
+print(y_train[0])</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>(8982, 46)
+3
+[0. 0. 0. 1. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.
+ 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.]</pre></div>
+<h4>Prepare Validation Set</h4>
+<pre><code>x_val = x_train[:1000]
+y_val = y_train[:1000]
+
+partial_x_train = x_train[1000:]
+partial_y_train = y_train[1000:]</code></pre>
+</section></div>
+<div class="panel" id="p3" role="tabpanel"><section>
+<h2>2- Model Design</h2>
+<pre><code>model = Sequential([
+    layers.Input(shape=x_train[0].shape),
+    layers.Dense(32, activation=&#x27;relu&#x27;),
+    layers.Dense(32, activation=&#x27;relu&#x27;),
+    layers.Dense(46, activation=&#x27;softmax&#x27;)
+])
+
+model.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;sequential_2&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ dense_6 (Dense)                 │ (None, 32)             │       320,032 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_7 (Dense)                 │ (None, 32)             │         1,056 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_8 (Dense)                 │ (None, 46)             │         1,518 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 322,606 (1.23 MB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 322,606 (1.23 MB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+</section></div>
+<div class="panel" id="p4" role="tabpanel"><section>
+<h2>3- Training</h2>
+<pre><code>top_3_accuracy = TopKCategoricalAccuracy(k=3, name=&#x27;top_3_accuracy&#x27;)
+model.compile(optimizer=&#x27;adam&#x27;, loss=&#x27;binary_crossentropy&#x27;,
+              metrics=[&#x27;accuracy&#x27;, top_3_accuracy])</code></pre>
+<pre><code>history = model.fit(partial_x_train, partial_y_train,
+                    epochs=20, batch_size=512,
+                    validation_data=(x_val, y_val))</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Epoch 1/20</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795103400.428686   26980 service.cc:153] XLA service 0x7492b0043da0 initialized for platform CUDA (this does not guarantee that XLA will be used). Devices:
+I0000 00:00:1795103400.428872   26980 service.cc:161]   StreamExecutor [0]: NVIDIA GeForce RTX 3050 6GB Laptop GPU, Compute Capability 8.6 (Driver: 13.3.0; Runtime: 12.9.0; Toolkit: 12.5.0; DNN: 9.23.1)
+I0000 00:00:1795103400.547862   26980 dump_mlir_util.cc:269] disabling MLIR crash reproducer, set env var `MLIR_CRASH_REPRODUCER_DIRECTORY` to enable.
+I0000 00:00:1795103400.809181   26980 cuda_dnn.cc:461] Loaded cuDNN version 92301
+I0000 00:00:1795103400.840837   26980 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_2506__.20
+I0000 00:00:1795103401.476149   26980 dot_search_space.cc:240] All configs were filtered out because none of them sufficiently match the hints. Maybe the hints set does not contain a good representative set of valid configs? Working around this by using the full hints set instead.
+I0000 00:00:1795103401.815483   27167 subprocess_compilation.cc:348] ptxas warning : Registers are spilled to local memory in function &#x27;gemm_fusion_MatMul_16&#x27;, 52 bytes spill stores, 52 bytes spill loads
+
+I0000 00:00:1795103401.911990   27156 subprocess_compilation.cc:348] ptxas warning : Registers are spilled to local memory in function &#x27;gemm_fusion_MatMul_16&#x27;, 92 bytes spill stores, 92 bytes spill loads
+
+I0000 00:00:1795103403.091871   27155 subprocess_compilation.cc:348] ptxas warning : Registers are spilled to local memory in function &#x27;gemm_fusion_MatMul_22&#x27;, 4 bytes spill stores, 4 bytes spill loads</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>10/16 ━━━━━━━━━━━━━━━━━━━━ 0s 14ms/step - accuracy: 0.0273 - loss: 0.6758 - top_3_accuracy: 0.1250</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795103404.785207   26980 device_compiler.h:208] Compiled cluster using XLA!  This line is logged at most once for the lifetime of the process.</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>15/16 ━━━━━━━━━━━━━━━━━━━━ 0s 14ms/step - accuracy: 0.0252 - loss: 0.6623 - top_3_accuracy: 0.1517</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795103405.151086   26978 dot_merger.cc:481] Merging Dots in computation: a_inference_one_step_on_data_2506__.20
+I0000 00:00:1795103405.718893   26978 dot_search_space.cc:240] All configs were filtered out because none of them sufficiently match the hints. Maybe the hints set does not contain a good representative set of valid configs? Working around this by using the full hints set instead.
+I0000 00:00:1795103406.145698   27274 subprocess_compilation.cc:348] ptxas warning : Registers are spilled to local memory in function &#x27;gemm_fusion_MatMul_16&#x27;, 36 bytes spill stores, 36 bytes spill loads</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 217ms/step - accuracy: 0.0248 - loss: 0.6596 - top_3_accuracy: 0.1560</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی استاندارد خطا (stderr)</div><pre>I0000 00:00:1795103409.539013   26979 dot_search_space.cc:240] All configs were filtered out because none of them sufficiently match the hints. Maybe the hints set does not contain a good representative set of valid configs? Working around this by using the full hints set instead.
+I0000 00:00:1795103409.977696   27449 subprocess_compilation.cc:348] ptxas warning : Registers are spilled to local memory in function &#x27;gemm_fusion_MatMul_10&#x27;, 8 bytes spill stores, 8 bytes spill loads</pre></div>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>16/16 ━━━━━━━━━━━━━━━━━━━━ 11s 396ms/step - accuracy: 0.0188 - loss: 0.6183 - top_3_accuracy: 0.2209 - val_accuracy: 0.0150 - val_loss: 0.4960 - val_top_3_accuracy: 0.3200
+Epoch 2/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 13s 22ms/step - accuracy: 0.0063 - loss: 0.3714 - top_3_accuracy: 0.2880 - val_accuracy: 0.0130 - val_loss: 0.2369 - val_top_3_accuracy: 0.2260
+Epoch 3/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.2444 - loss: 0.1687 - top_3_accuracy: 0.4427 - val_accuracy: 0.5250 - val_loss: 0.1221 - val_top_3_accuracy: 0.6230
+Epoch 4/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.5387 - loss: 0.1029 - top_3_accuracy: 0.6433 - val_accuracy: 0.5440 - val_loss: 0.0931 - val_top_3_accuracy: 0.6630
+Epoch 5/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.5698 - loss: 0.0833 - top_3_accuracy: 0.6670 - val_accuracy: 0.5550 - val_loss: 0.0803 - val_top_3_accuracy: 0.6840
+Epoch 6/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 7ms/step - accuracy: 0.5724 - loss: 0.0724 - top_3_accuracy: 0.7058 - val_accuracy: 0.5710 - val_loss: 0.0712 - val_top_3_accuracy: 0.7030
+Epoch 7/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.5915 - loss: 0.0642 - top_3_accuracy: 0.7440 - val_accuracy: 0.5800 - val_loss: 0.0642 - val_top_3_accuracy: 0.7350
+Epoch 8/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.6235 - loss: 0.0576 - top_3_accuracy: 0.7652 - val_accuracy: 0.6060 - val_loss: 0.0589 - val_top_3_accuracy: 0.7420
+Epoch 9/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.6536 - loss: 0.0524 - top_3_accuracy: 0.7747 - val_accuracy: 0.6240 - val_loss: 0.0547 - val_top_3_accuracy: 0.7520
+Epoch 10/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.6764 - loss: 0.0480 - top_3_accuracy: 0.7846 - val_accuracy: 0.6360 - val_loss: 0.0513 - val_top_3_accuracy: 0.7570
+Epoch 11/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.7007 - loss: 0.0443 - top_3_accuracy: 0.7993 - val_accuracy: 0.6560 - val_loss: 0.0483 - val_top_3_accuracy: 0.7690
+Epoch 12/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.7155 - loss: 0.0412 - top_3_accuracy: 0.8130 - val_accuracy: 0.6690 - val_loss: 0.0460 - val_top_3_accuracy: 0.7850
+Epoch 13/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 10ms/step - accuracy: 0.7323 - loss: 0.0385 - top_3_accuracy: 0.8255 - val_accuracy: 0.6780 - val_loss: 0.0442 - val_top_3_accuracy: 0.7930
+Epoch 14/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.7479 - loss: 0.0362 - top_3_accuracy: 0.8403 - val_accuracy: 0.6990 - val_loss: 0.0427 - val_top_3_accuracy: 0.8040
+Epoch 15/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.7648 - loss: 0.0342 - top_3_accuracy: 0.8507 - val_accuracy: 0.7180 - val_loss: 0.0415 - val_top_3_accuracy: 0.8130
+Epoch 16/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.7756 - loss: 0.0323 - top_3_accuracy: 0.8626 - val_accuracy: 0.7320 - val_loss: 0.0403 - val_top_3_accuracy: 0.8200
+Epoch 17/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.7904 - loss: 0.0307 - top_3_accuracy: 0.8741 - val_accuracy: 0.7310 - val_loss: 0.0395 - val_top_3_accuracy: 0.8240
+Epoch 18/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.8002 - loss: 0.0291 - top_3_accuracy: 0.8842 - val_accuracy: 0.7390 - val_loss: 0.0387 - val_top_3_accuracy: 0.8310
+Epoch 19/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.8123 - loss: 0.0276 - top_3_accuracy: 0.8968 - val_accuracy: 0.7510 - val_loss: 0.0378 - val_top_3_accuracy: 0.8410
+Epoch 20/20
+16/16 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.8239 - loss: 0.0261 - top_3_accuracy: 0.9073 - val_accuracy: 0.7550 - val_loss: 0.0373 - val_top_3_accuracy: 0.8520</pre></div>
+</section></div>
+<div class="panel" id="p5" role="tabpanel"><section>
+<h2>4- Evaluation</h2>
+<pre><code>test_loss, test_acc, test_top3_acc = model.evaluate(x_test, y_test, verbose=0)
+print(f&#x27;Test Loss: {test_loss:0.3f}&#x27;)
+print(f&#x27;Test Accuracy: {test_acc*100:0.2f} %&#x27;)
+print(f&#x27;Test Top-3 Accuracy: {test_top3_acc*100:0.2f} %&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Test Loss: 0.039
+Test Accuracy: 73.02 %
+Test Top-3 Accuracy: 83.79 %</pre></div>
+<pre><code>history_df = pd.DataFrame(history.history)
+history_df[[&#x27;loss&#x27;, &#x27;val_loss&#x27;]].plot(figsize=(5, 3), grid=True)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/04-multiclass-classification-reuters/cell-22-out-02.png" alt="نمودار خروجی سلول 22" loading="lazy"><figcaption>نمودار خروجی سلول 22</figcaption></figure>
+<pre><code>history_df[[&#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;]].plot(figsize=(5, 3), grid=True)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/04-multiclass-classification-reuters/cell-23-out-03.png" alt="نمودار خروجی سلول 23" loading="lazy"><figcaption>نمودار خروجی سلول 23</figcaption></figure>
+<pre><code>history_df[[&#x27;top_3_accuracy&#x27;, &#x27;val_top_3_accuracy&#x27;]].plot(figsize=(5, 3), grid=True)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/04-multiclass-classification-reuters/cell-24-out-04.png" alt="نمودار خروجی سلول 24" loading="lazy"><figcaption>نمودار خروجی سلول 24</figcaption></figure>
+</section></div>
+<div class="panel" id="p6" role="tabpanel"><section>
+<h2>5- Deploy</h2>
+<pre><code>preds = model.predict(x_test)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>71/71 ━━━━━━━━━━━━━━━━━━━━ 1s 9ms/step</pre></div>
+<pre><code>preds[0]</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>array([7.5429111e-06, 5.7303882e-04, 3.7538197e-05, 9.6279508e-01,
+       3.3756644e-02, 1.3013211e-05, 2.7398664e-06, 6.0718803e-06,
+       2.0077529e-04, 5.8822570e-06, 2.3085977e-05, 1.0115594e-04,
+       7.0994283e-05, 4.1610873e-04, 3.0089092e-05, 1.0671223e-06,
+       1.1470185e-03, 6.0484567e-06, 8.7374021e-05, 1.1255844e-05,
+       3.2739990e-04, 3.0438170e-05, 6.4703909e-06, 2.1882330e-05,
+       2.6244776e-05, 1.6835722e-05, 1.2042222e-05, 3.3202728e-06,
+       2.2961547e-05, 2.4253754e-05, 5.3948806e-05, 1.9744581e-05,
+       1.3062610e-05, 4.5939514e-06, 1.7835871e-05, 9.6162398e-07,
+       3.0588555e-05, 1.3631636e-06, 1.0983060e-05, 1.4327343e-05,
+       1.6459891e-05, 5.4657739e-06, 3.2489046e-07, 5.0380495e-06,
+       1.8104482e-05, 2.7879726e-06], dtype=float32)</pre></div>
+<pre><code>preds[0].sum()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>np.float32(1.0)</pre></div>
+<pre><code>preds[10].argmax()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>np.int64(1)</pre></div>
+<pre><code>y_test[10].argmax()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>np.int64(5)</pre></div>
+<pre><code># Top-3 predicted class indices
+top3_preds = np.argsort(preds, axis=1)[:, -3:][:, ::-1]</code></pre>
+<pre><code>top3_preds[10]</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>array([ 1, 10, 25])</pre></div>
+<pre><code># Display predictions vs. true labels
+for i in range(11):
+    print(f&quot;True: {y_test[i].argmax():&lt;3} | Perd: {preds[i].argmax():&lt;3} |Top-3: {top3_preds[i]}&quot;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>True: 3   | Perd: 3   |Top-3: [ 3  4 16]
+True: 10  | Perd: 20  |Top-3: [20 10 11]
+True: 1   | Perd: 1   |Top-3: [ 1  3 20]
+True: 4   | Perd: 4   |Top-3: [ 4  3 16]
+True: 4   | Perd: 13  |Top-3: [13 16  4]
+True: 3   | Perd: 3   |Top-3: [ 3  1 16]
+True: 3   | Perd: 3   |Top-3: [3 4 1]
+True: 3   | Perd: 3   |Top-3: [ 3  4 16]
+True: 3   | Perd: 3   |Top-3: [ 3  1 16]
+True: 3   | Perd: 3   |Top-3: [ 3 16  1]
+True: 5   | Perd: 1   |Top-3: [ 1 10 25]</pre></div>
+
+</section></div>
+</div>

@@ -1,0 +1,319 @@
+<div class="l-lesson l-dl" data-lesson="10-transfer-learning-men-women">
+<header class="hero">
+<div class="eyebrow">جلسهٔ ۱۰ · یادگیری عمیق با Keras</div>
+<h1>انتقال یادگیری: طبقه‌بندی زن و مرد با MobileNetV3</h1>
+<p>این جلسه یک پروژهٔ کامل بینایی ماشین است: از یک شبکهٔ از پیش آموزش‌دیده استفاده می‌کنیم، ابتدا فقط سر طبقه‌بند را آموزش می‌دهیم، بعد افزایش داده را اضافه می‌کنیم و در پایان چند لایهٔ آخر پایهٔ کانولوشنی را باز و ریزتنظیم می‌کنیم. دادهٔ تصویری این جلسه باید به‌صورت محلی در پوشهٔ `data` قرار بگیرد.</p>
+<div class="chips"><span class="chip">Transfer Learning</span><span class="chip">MobileNetV3</span><span class="chip">Augmentation</span><span class="chip">Fine-tuning</span></div>
+</header>
+<div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="10-transfer-learning-men-women.ipynb"></code-link></p></div>
+<div class="tabs" role="tablist" aria-label="بخش‌های درس">
+<button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">Data Preparation</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">Step 1: Base Model</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">Step 2: Add Data Augmentation</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">Fine-tuning the Conv Base Model</button>
+<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">Deployment</button>
+</div>
+<div class="panel active" id="p1" role="tabpanel"><section>
+<h2>معرفی و نگاه کلی</h2>
+<ol>
+<li>Feature Extraction by a Pre-Trained Model<ol start="2">
+<li>Data Augmentation with a Pre-Trained Model</li>
+<li>Fine-tuning the Pre-Trained Model</li>
+</ol>
+</li>
+</ol>
+<pre><code>import os
+# Suppress TensorFlow informational and warning logs
+os.environ[&quot;TF_CPP_MIN_LOG_LEVEL&quot;] = &quot;3&quot;
+# Suppress oneDNN informational messages (optional)
+os.environ[&quot;TF_ENABLE_ONEDNN_OPTS&quot;] = &quot;0&quot;
+# Suppress Abseil logging
+os.environ[&quot;ABSL_MIN_LOG_LEVEL&quot;] = &quot;3&quot;
+# Optional: disable oneDNN optimizations
+os.environ[&quot;TF_ENABLE_ONEDNN_OPTS&quot;] = &quot;0&quot;
+import tensorflow as tf
+# Suppress Python-level TensorFlow logs
+tf.get_logger().setLevel(&quot;ERROR&quot;)
+# Abseil logging (if available)
+try:
+    import absl.logging
+    absl.logging.set_verbosity(absl.logging.ERROR)
+except ImportError:
+    pass</code></pre>
+<pre><code>import glob
+import time
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from keras.utils import image_dataset_from_directory
+from keras import Model, layers, callbacks, optimizers, Sequential, regularizers, metrics
+from keras.saving import load_model
+from keras.applications import MobileNetV3Small
+from keras.applications.mobilenet_v3 import preprocess_input</code></pre>
+<pre><code>DATASET_DIR = &#x27;data&#x27;
+IMAGE_SHAPE = (150, 150, 3)</code></pre>
+</section></div>
+<div class="panel" id="p2" role="tabpanel"><section>
+<h2>Data Preparation</h2>
+<pre><code>train_files_men = glob.glob(f&#x27;{DATASET_DIR}/train/men/*.*g&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/train/men/*.*G&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/train/men/*.gif&#x27;)
+train_files_women = glob.glob(f&#x27;{DATASET_DIR}/train/women/*.*g&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/train/women/*.*G&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/train/women/*.gif&#x27;)
+
+valid_files_men = glob.glob(f&#x27;{DATASET_DIR}/valid/men/*.*g&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/valid/men/*.*G&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/valid/men/*.gif&#x27;)
+valid_files_women = glob.glob(f&#x27;{DATASET_DIR}/valid/women/*.*g&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/valid/women/*.*G&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/valid/women/*.gif&#x27;)
+
+test_files_men = glob.glob(f&#x27;{DATASET_DIR}/test/men/*.*g&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/test/men/*.*G&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/test/men/*.gif&#x27;)
+test_files_women = glob.glob(f&#x27;{DATASET_DIR}/test/women/*.*g&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/test/women/*.*G&#x27;) + glob.glob(f&#x27;{DATASET_DIR}/test/women/*.gif&#x27;)</code></pre>
+<pre><code>print(f&#x27;Men (train): {len(train_files_men)} | Women (train): {len(train_files_women)}&#x27;)
+print(f&#x27;Men (valid): {len(valid_files_men)} | Women (valid): {len(valid_files_women)}&#x27;)
+print(f&#x27;Men (test): {len(test_files_men)} | Women (test): {len(test_files_women)}&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Men (train): 800 | Women (train): 1000
+Men (valid): 186 | Women (valid): 186
+Men (test): 418 | Women (test): 430</pre></div>
+<pre><code>print(&#x27;Train Images:&#x27;)
+train_dataset = image_dataset_from_directory(
+    f&#x27;{DATASET_DIR}/train&#x27;,
+    image_size=IMAGE_SHAPE[:-1],
+    batch_size=32
+)
+print(&#x27;Validation Images:&#x27;)
+val_dataset = image_dataset_from_directory(
+    f&#x27;{DATASET_DIR}/valid&#x27;,
+    image_size=IMAGE_SHAPE[:-1],
+    batch_size=32
+)
+print(&#x27;Test Images:&#x27;)
+test_dataset = image_dataset_from_directory(
+    f&#x27;{DATASET_DIR}/test&#x27;,
+    image_size=IMAGE_SHAPE[:-1],
+    batch_size=32
+)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Train Images:
+Found 1800 files belonging to 2 classes.
+Validation Images:
+Found 372 files belonging to 2 classes.
+Test Images:
+Found 848 files belonging to 2 classes.</pre></div>
+<pre><code>type(train_dataset)</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>tensorflow.python.data.ops.prefetch_op._PrefetchDataset</pre></div>
+<pre><code>for data_batch, label_batch in train_dataset:
+    print(&#x27;Data Type:&#x27;, type(data_batch))
+    print(&#x27;Data Type:&#x27;, type(data_batch.numpy()))
+    print(&#x27;Data Batch Shape:&#x27;, data_batch.shape)
+    print(&#x27;Label Batch Shape:&#x27;, label_batch.shape)
+    print(&#x27;Labels Batch:&#x27;, label_batch.numpy())
+
+    fig, axes = plt.subplots(1, 5, figsize=(10, 3))
+    for i in range(len(axes)):
+        axes[i].imshow(data_batch[i].numpy().astype(&#x27;uint8&#x27;))
+        axes[i].set_axis_off()
+        title = &#x27;Man&#x27; if label_batch[i].numpy() == 0 else &#x27;Woman&#x27;
+        axes[i].set_title(title)
+    break
+plt.tight_layout()
+plt.show()
+    </code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Data Type: &lt;class &#x27;tensorflow.python.framework.ops.EagerTensor&#x27;&gt;
+Data Type: &lt;class &#x27;numpy.ndarray&#x27;&gt;
+Data Batch Shape: (32, 150, 150, 3)
+Label Batch Shape: (32,)
+Labels Batch: [1 0 0 1 0 0 0 1 1 1 1 0 0 0 0 0 0 0 0 1 0 0 0 1 1 1 0 0 1 0 0 0]</pre></div>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/10-transfer-learning-men-women/cell-09-out-01.png" alt="نمودار خروجی سلول 9" loading="lazy"><figcaption>نمودار خروجی سلول 9</figcaption></figure>
+</section></div>
+<div class="panel" id="p3" role="tabpanel"><section>
+<h2>Step 1: Base Model</h2>
+<h4>Load a Pre-trained Model</h4>
+<pre><code>conv_base = MobileNetV3Small(weights=&#x27;imagenet&#x27;, input_shape=IMAGE_SHAPE,
+                             include_top=False)</code></pre>
+<pre><code>conv_base.layers[-1].output.shape</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>(None, 5, 5, 576)</pre></div>
+<h4>Feature Extraction using CNN Base Model</h4>
+<pre><code>def get_features_and_labels(dataset):
+    all_features = []
+    all_labels = []
+    for images, labels in dataset:
+        preprocessed_images = preprocess_input(images)
+        features = conv_base.predict(preprocessed_images, verbose=0)
+        all_features.append(features)
+        all_labels.append(labels)
+    return np.concatenate(all_features), np.concatenate(all_labels)</code></pre>
+<pre><code>train_features, train_labels = get_features_and_labels(train_dataset)</code></pre>
+<pre><code>val_features, val_labels = get_features_and_labels(val_dataset)
+test_features, test_labels = get_features_and_labels(test_dataset)</code></pre>
+<pre><code>print(&#x27;Train Features:&#x27;, train_features.shape)
+print(&#x27;Validation Features:&#x27;, val_features.shape)
+print(&#x27;Test Features:&#x27;, test_features.shape)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Train Features: (1800, 5, 5, 576)
+Validation Features: (372, 5, 5, 576)
+Test Features: (848, 5, 5, 576)</pre></div>
+<h4>Design Our Classification Model</h4>
+<pre><code>inp = layers.Input(shape=train_features.shape[1:])
+x = layers.GlobalAveragePooling2D()(inp)
+x = layers.Dense(32, activation=&#x27;relu&#x27;)(x)
+x = layers.Dropout(0.15)(x)
+out = layers.Dense(1, activation=&#x27;sigmoid&#x27;)(x)
+model1 = Model(inputs=inp, outputs=out)
+model1.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;functional_2&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ input_layer_5 (InputLayer)      │ (None, 5, 5, 576)      │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ global_average_pooling2d_2      │ (None, 576)            │             0 │
+│ (GlobalAveragePooling2D)        │                        │               │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_4 (Dense)                 │ (None, 32)             │        18,464 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dropout_2 (Dropout)             │ (None, 32)             │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_5 (Dense)                 │ (None, 1)              │            33 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 18,497 (72.25 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 18,497 (72.25 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+<h4>Training</h4>
+<pre><code>model1.compile(optimizer=&#x27;adam&#x27;, loss=&#x27;binary_crossentropy&#x27;,
+               metrics=[&#x27;accuracy&#x27;,
+                        metrics.Precision(name=&#x27;precision&#x27;),
+                        metrics.Recall(name=&#x27;recall&#x27;),
+                        metrics.AUC(name=&#x27;auc&#x27;)])</code></pre>
+<pre><code>my_callbacks = [
+    callbacks.ModelCheckpoint(&#x27;1_feature_extraction.keras&#x27;, save_best_only=True),
+]</code></pre>
+<pre><code>start = time.time()
+history1 = model1.fit(train_features, train_labels,
+                      batch_size=32, epochs=30,
+                      validation_data=(val_features, val_labels),
+                      callbacks=my_callbacks, verbose=0)
+print(f&#x27;Trained for {time.time()-start:.2f} seconds&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Trained for 17.63 seconds</pre></div>
+<h4>Evaluation</h4>
+<pre><code>best_model1 = load_model(&#x27;1_feature_extraction.keras&#x27;)
+eval_result1 = best_model1.evaluate(test_features, test_labels,
+                                    return_dict=True, verbose=0)
+print(eval_result1)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>{&#x27;accuracy&#x27;: 0.8608490824699402, &#x27;auc&#x27;: 0.9370868802070618, &#x27;loss&#x27;: 0.33186671137809753, &#x27;precision&#x27;: 0.8497757911682129, &#x27;recall&#x27;: 0.8813953399658203}</pre></div>
+<pre><code>history_df1 = pd.DataFrame(history1.history)
+history_df1[[&#x27;loss&#x27;, &#x27;val_loss&#x27;, &#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;]].plot(
+    subplots=((&#x27;loss&#x27;, &#x27;val_loss&#x27;), (&#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;)),
+    layout=(1, 2), figsize=(8, 3), grid=True, title=&#x27;Feature Extraction + MLP Head&#x27;)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/10-transfer-learning-men-women/cell-27-out-02.png" alt="نمودار خروجی سلول 27" loading="lazy"><figcaption>نمودار خروجی سلول 27</figcaption></figure>
+</section></div>
+<div class="panel" id="p4" role="tabpanel"><section>
+<h2>Step 2: Add Data Augmentation</h2>
+<h4>Augmentation Model</h4>
+<pre><code>augmentation_model = Sequential([
+    layers.RandomFlip(&#x27;horizontal&#x27;),
+    layers.RandomRotation(0.1),
+    layers.RandomZoom(0.2),
+    layers.RandomContrast(0.15)
+])</code></pre>
+<h4>Freeze the Conv Base Model</h4>
+<pre><code>conv_base.trainable = False</code></pre>
+<h4>Design the New Model</h4>
+<p>Augmentation -&gt; Preprocess -&gt; Freezed Conv Base -&gt; MLP Head</p>
+<pre><code>inp = layers.Input(shape=IMAGE_SHAPE)
+x = augmentation_model(inp)
+x = preprocess_input(x)
+x = conv_base(x)
+x = layers.GlobalAveragePooling2D()(x)
+x = layers.Dense(16, activation=&#x27;relu&#x27;,
+                 kernel_regularizer=regularizers.L2(1e-4))(x)
+x = layers.Dropout(0.2)(x)
+out = layers.Dense(1, activation=&#x27;sigmoid&#x27;)(x)
+model2 = Model(inputs=inp, outputs=out)
+model2.summary()
+model2.save(&#x27;model_with_augmentation.keras&#x27;)</code></pre>
+<h4>Training (Phase 1)</h4>
+<ul>
+<li>Training the MLP Head with Freezed Conv Base</li>
+<li>Using the TF Datasets</li>
+</ul>
+<pre><code>model2.compile(optimizer=&#x27;adam&#x27;, loss=&#x27;binary_crossentropy&#x27;,
+               metrics=[&#x27;accuracy&#x27;,
+                        metrics.Precision(name=&#x27;precision&#x27;),
+                        metrics.Recall(name=&#x27;recall&#x27;),
+                        metrics.AUC(name=&#x27;auc&#x27;)])</code></pre>
+<pre><code>my_callbacks = [
+    callbacks.ModelCheckpoint(&#x27;2_augmentation.keras&#x27;, save_best_only=True),]</code></pre>
+<pre><code>start = time.time()
+history2 = model2.fit(train_dataset,
+                      batch_size=32, epochs=20,
+                      validation_data=val_dataset,
+                      callbacks=my_callbacks, verbose=0)
+end = time.time()</code></pre>
+<pre><code>print(f&#x27;Trained for {end-start:.2f} seconds&#x27;)</code></pre>
+<pre><code>best_model2 = load_model(&#x27;model_with_augmentation.keras&#x27;)
+eval_result2 = best_model2.evaluate(test_dataset, return_dict=True, verbose=0)
+print(eval_result2)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>27/27 ━━━━━━━━━━━━━━━━━━━━ 3s 52ms/step - accuracy: 0.8172 - auc: 0.9210 - loss: 0.4027 - precision: 0.7723 - recall: 0.9070
+{&#x27;accuracy&#x27;: 0.8172169923782349, &#x27;auc&#x27;: 0.9210109114646912, &#x27;loss&#x27;: 0.4026638865470886, &#x27;precision&#x27;: 0.7722772359848022, &#x27;recall&#x27;: 0.9069767594337463}</pre></div>
+<pre><code>history_df2 = pd.DataFrame(history2.history)
+history_df2[[&#x27;loss&#x27;, &#x27;val_loss&#x27;, &#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;]].plot(
+    subplots=((&#x27;loss&#x27;, &#x27;val_loss&#x27;), (&#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;)),
+    layout=(1, 2), figsize=(8, 3), grid=True, title=&#x27;CNN Base (Freezed) + Augmentation&#x27;)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/10-transfer-learning-men-women/cell-41-out-03.png" alt="نمودار خروجی سلول 41" loading="lazy"><figcaption>نمودار خروجی سلول 41</figcaption></figure>
+</section></div>
+<div class="panel" id="p5" role="tabpanel"><section>
+<h2>Fine-tuning the Conv Base Model</h2>
+<pre><code>conv_base.save(&#x27;model_no_top.keras&#x27;)</code></pre>
+<pre><code>conv_base.trainable = True
+for layer in conv_base.layers[:-3]:
+    layer.trainable = False
+
+for layer in conv_base.layers:
+    if isinstance(layer, layers.BatchNormalization):
+        layer.trainable = False</code></pre>
+<pre><code>model2.compile(optimizer=optimizers.Adam(learning_rate=1e-5), loss=&#x27;binary_crossentropy&#x27;,
+               metrics=[&#x27;accuracy&#x27;,
+                        metrics.Precision(name=&#x27;precision&#x27;),
+                        metrics.Recall(name=&#x27;recall&#x27;),
+                        metrics.AUC(name=&#x27;auc&#x27;)])</code></pre>
+<pre><code>my_callbacks = [
+    callbacks.ModelCheckpoint(&#x27;model_fine_tuned.keras&#x27;, save_best_only=True),
+]</code></pre>
+<pre><code>%%timeit
+history3 = model2.fit(train_dataset,
+                      batch_size=32, epochs=10,
+                      validation_data=val_dataset,
+                      callbacks=my_callbacks, verbose=0)</code></pre>
+<pre><code>best_model3 = load_model(&#x27;model_fine_tuned.keras&#x27;)
+eval_result3 = best_model3.evaluate(test_dataset, return_dict=True)
+print(eval_result3)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>27/27 ━━━━━━━━━━━━━━━━━━━━ 7s 168ms/step - accuracy: 0.8526 - auc: 0.9412 - loss: 0.3705 - precision: 0.8119 - recall: 0.9233
+{&#x27;accuracy&#x27;: 0.8525943160057068, &#x27;auc&#x27;: 0.941228985786438, &#x27;loss&#x27;: 0.3705053925514221, &#x27;precision&#x27;: 0.8118609189987183, &#x27;recall&#x27;: 0.9232558012008667}</pre></div>
+<pre><code>history_df3 = pd.DataFrame(history3.history)
+history_df3[[&#x27;loss&#x27;, &#x27;val_loss&#x27;, &#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;]].plot(
+    subplots=((&#x27;loss&#x27;, &#x27;val_loss&#x27;), (&#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;)),
+    layout=(1, 2), figsize=(8, 3), grid=True, title=&#x27;CNN Base (Freezed) + Augmentation&#x27;)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/10-transfer-learning-men-women/cell-49-out-04.png" alt="نمودار خروجی سلول 49" loading="lazy"><figcaption>نمودار خروجی سلول 49</figcaption></figure>
+</section></div>
+<div class="panel" id="p6" role="tabpanel"><section>
+<h2>Deployment</h2>
+<pre><code>import glob
+import numpy as np
+import matplotlib.pyplot as plt
+from keras.saving import load_model
+from keras.utils import load_img, img_to_array</code></pre>
+<pre><code>image_paths = glob.glob(&#x27;images/*.*g&#x27;)</code></pre>
+<pre><code>my_model = load_model(&#x27;model_fine_tuned.keras&#x27;)</code></pre>
+<pre><code>fig, axes = plt.subplots(1, len(image_paths), figsize=(12, 3))
+for i in range(len(image_paths)):
+    img = load_img(image_paths[i], target_size=(150, 150))
+    img_arr = img_to_array(img)
+    img_arr = np.expand_dims(img_arr, axis=0)
+    pred = my_model.predict(img_arr, verbose=0)
+    label = &#x27;Man&#x27; if pred&lt;0.3 else &#x27;Woman&#x27;
+    axes[i].imshow(img)
+    axes[i].set_axis_off()
+    axes[i].set_title(f&#x27;{label} ({pred.squeeze():.3f})&#x27;)
+plt.tight_layout()
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/10-transfer-learning-men-women/cell-54-out-05.png" alt="نمودار خروجی سلول 54" loading="lazy"><figcaption>نمودار خروجی سلول 54</figcaption></figure>
+
+</section></div>
+</div>

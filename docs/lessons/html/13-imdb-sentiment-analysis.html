@@ -1,0 +1,610 @@
+<div class="l-lesson l-dl" data-lesson="13-imdb-sentiment-analysis">
+<header class="hero">
+<div class="eyebrow">جلسهٔ ۱۳ · یادگیری عمیق با Keras</div>
+<h1>تحلیل احساسات IMDB: دو مدل TF-IDF و GloVe+GRU</h1>
+<p>این نوت‌بوک دو مدل طبقه‌بندی احساسات را روی IMDB مقایسه می‌کند: مدل اول یک MLP روی ویژگی‌های TF-IDF دوکلمه‌ای است و مدل دوم از جای‌گذاری کلمات GloVe و لایه‌های GRU دوسویه استفاده می‌کند. مراحل آماده‌سازی متن، پاک‌سازی تگ‌های HTML و مقایسهٔ معماری‌ها را گام‌به‌گام می‌بینیم.</p>
+<div class="chips"><span class="chip">GloVe</span><span class="chip">BiGRU</span><span class="chip">TF-IDF</span><span class="chip">Sentiment</span></div>
+</header>
+<div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="13-imdb-sentiment-analysis.ipynb"></code-link></p></div>
+<div class="tabs" role="tablist" aria-label="بخش‌های درس">
+<button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Imports &amp; Hyperparameters</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Load the IMDB Dataset</button>
+<button type="button" class="tab" role="tab" aria-controls="p4" aria-selected="false">3- Custom Text Standardizer</button>
+<button type="button" class="tab" role="tab" aria-controls="p5" aria-selected="false">4- Dataset Utilities</button>
+<button type="button" class="tab" role="tab" aria-controls="p6" aria-selected="false">Model A: TF-IDF + Bigram + MLP</button>
+<button type="button" class="tab" role="tab" aria-controls="p7" aria-selected="false">Model B: GloVe Embedding + Bidirectional GRU</button>
+</div>
+<div class="panel active" id="p1" role="tabpanel"><section>
+<h2>معرفی و نگاه کلی</h2>
+<p>This notebook walks through building <strong>two sentiment classifiers</strong> on the IMDB movie review dataset, step by step.</p>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Representation</th>
+<th>Architecture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>TF-IDF bigrams</td>
+<td>MLP</td>
+</tr>
+<tr>
+<td>B</td>
+<td>GloVe pre-trained embeddings</td>
+<td>Bidirectional GRU</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What you'll learn:</strong>
+- How to clean raw HTML text using a custom standardizer baked into Keras
+- How to represent text as TF-IDF vectors vs integer token sequences
+- How to load and use pre-trained GloVe word embeddings
+- How to build, train, and compare two different model families</p>
+<p><strong>Prerequisites:</strong>
+- Download IMDB text dataset:
+    - https://ai.stanford.edu/~amaas/data/sentiment/aclImdb_v1.tar.gz
+- Download GloVe embeddings before running Model B:
+    - https://nlp.stanford.edu/data/glove.6B.zip</p>
+</section></div>
+<div class="panel" id="p2" role="tabpanel"><section>
+<h2>1- Imports &amp; Hyperparameters</h2>
+<pre><code>import os
+os.environ[&#x27;TF_CPP_MIN_LOG_LEVEL&#x27;] = &#x27;3&#x27;  # Suppress TF logging
+os.environ[&#x27;TF_ENABLE_ONEDNN_OPTS&#x27;] = &#x27;0&#x27;  # Suppress oneDNN messages
+os.environ[&quot;CUDA_VISIBLE_DEVICES&quot;] = &#x27;0&#x27;
+import warnings
+warnings.filterwarnings(&quot;ignore&quot;)
+import tensorflow as tf
+tf.get_logger().setLevel(&#x27;ERROR&#x27;)  # Only show errors</code></pre>
+<pre><code>import pathlib
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import tensorflow as tf
+import keras
+from keras import layers</code></pre>
+<pre><code># ── Hyperparameters ────────────────────────────────────────────────────────────
+BATCH_SIZE    = 32      # number of reviews per training step
+MAX_TOKENS    = 10_000  # vocabulary size cap (top-N most frequent tokens)
+SEQ_LENGTH    = 200     # fixed sequence length for the LSTM (tokens per review)
+EMBEDDING_DIM = 50      # GloVe vector size — must match the downloaded file (50/100/200/300)
+EPOCHS        = 10      # maximum training epochs (early stopping will cut this short)
+VAL_SPLIT     = 0.2     # 20% of training data reserved for validation
+GLOVE_PATH    = f&quot;data/glove.6B.{EMBEDDING_DIM}d.txt&quot;
+SEED          = 42
+
+AUTOTUNE = tf.data.AUTOTUNE  # let TensorFlow decide parallelism at runtime
+
+print(f&quot;TensorFlow  : {tf.__version__}&quot;)
+print(f&quot;Keras       : {keras.__version__}&quot;)
+print(f&quot;GPU devices : {tf.config.list_physical_devices(&#x27;GPU&#x27;)}&quot;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>TensorFlow  : 2.21.0
+Keras       : 3.14.1
+GPU devices : [PhysicalDevice(name=&#x27;/physical_device:GPU:0&#x27;, device_type=&#x27;GPU&#x27;)]</pre></div>
+</section></div>
+<div class="panel" id="p3" role="tabpanel"><section>
+<h2>2- Load the IMDB Dataset</h2>
+<p>The IMDB dataset contains 50,000 movie reviews
+evenly split between positive and negative sentiment.</p>
+<p>The directory structure on disk looks like:</p>
+<pre><code>aclImdb/
+  train/
+    pos/   ← 12,500 positive reviews (.txt files)
+    neg/   ← 12,500 negative reviews
+    unsup/ ← 50,000 unlabelled reviews (we remove this)
+  test/
+    pos/   ← 12,500
+    neg/   ← 12,500
+</code></pre>
+<p><code>text_dataset_from_directory</code> infers labels from folder names, so we must delete <code>unsup/</code>
+first — otherwise Keras sees three classes instead of two.</p>
+<p>We also split the 25,000 training examples into <strong>80% train / 20% validation</strong> using
+the same <code>seed=42</code> for both subsets so the splits are complementary and non-overlapping.</p>
+<pre><code>dataset_dir = pathlib.Path(&#x27;data/aclImdb&#x27;)
+train_dir = dataset_dir / &#x27;train&#x27;
+test_dir = dataset_dir / &#x27;test&#x27;</code></pre>
+<pre><code>print(&#x27;===== Finding Train Files ... =====&#x27;)
+raw_train_ds = keras.utils.text_dataset_from_directory(
+    train_dir,
+    batch_size=BATCH_SIZE,
+    validation_split=VAL_SPLIT,
+    subset=&quot;training&quot;,
+    seed=SEED
+)
+print(&#x27;===== Finding Validation Files ... =====&#x27;)
+raw_val_ds = keras.utils.text_dataset_from_directory(
+    train_dir,
+    batch_size=BATCH_SIZE,
+    validation_split=VAL_SPLIT,
+    subset=&quot;validation&quot;,
+    seed=SEED
+)
+print(&#x27;===== Finding Test Files ... =====&#x27;)
+raw_test_ds = keras.utils.text_dataset_from_directory(
+    test_dir,
+    batch_size=BATCH_SIZE,
+)
+print(&#x27;=&#x27; * 20)
+for texts, labels in raw_train_ds.take(1):
+    print(f&#x27;Batch shape: {texts.shape}&#x27;)
+    print(f&#x27;Label shape: {labels.shape}&#x27;)
+    print(f&#x27;Sample review (raw): {texts[0].numpy().decode()[:150]}...&#x27;)
+    print(f&#x27;Label: {&quot;positive&quot; if labels[0] else &quot;negative&quot;}&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>===== Finding Train Files ... =====
+Found 25000 files belonging to 2 classes.
+Using 20000 files for training.
+===== Finding Validation Files ... =====
+Found 25000 files belonging to 2 classes.
+Using 5000 files for validation.
+===== Finding Test Files ... =====
+Found 25000 files belonging to 2 classes.
+====================
+Batch shape: (32,)
+Label shape: (32,)
+Sample review (raw): &quot;Pandemonium&quot; is a horror movie spoof that comes off more stupid than funny. Believe me when I tell you, I love comedies. Especially comedy spoofs. &quot;A...
+Label: negative</pre></div>
+</section></div>
+<div class="panel" id="p4" role="tabpanel"><section>
+<h2>3- Custom Text Standardizer</h2>
+<p>Raw IMDB reviews contain HTML artifacts left over from web scraping — most commonly
+<code>&lt;br /&gt;</code> line-break tags. If we don't remove them, <code>&lt;br</code> and <code>/&gt;</code> enter the vocabulary
+as meaningless high-frequency tokens, wasting capacity.</p>
+<p><strong>Cleaning steps (in order)</strong>
+| Step | Pattern | Why |
+|------|---------|-----|
+| Lowercase | — | <code>Good</code> and <code>good</code> should be the same token |
+| Strip HTML tags | <code>&lt;[^&gt;]+&gt;</code> | Removes <code>&lt;br /&gt;</code>, <code>&lt;p&gt;</code>, <code>&lt;i&gt;</code>, etc. |
+| Strip HTML entities | <code>&amp;[a-z]+;</code> | Removes <code>&amp;amp;</code>, <code>&amp;nbsp;</code>, <code>&amp;quot;</code>, etc. |
+| Strip punctuation | <code>[^a-z\s]</code> | Keeps only letters and spaces |
+| Collapse whitespace | <code>\s+</code> | Turns multiple spaces/newlines into a single space |</p>
+<pre><code>@tf.function
+def custom_standardize(text: tf.Tensor) -&gt; tf.Tensor:
+    &quot;&quot;&quot;
+    Clean a batch of raw review strings.
+    All operations use tf.strings so the function runs inside the TF graph —
+    no Python-level loop, no GIL, fully parallelisable by tf.data.
+    &quot;&quot;&quot;
+    text = tf.strings.lower(text)                              # lowercase everything
+    text = tf.strings.regex_replace(text, r&quot;&lt;[^&gt;]+&gt;&quot;, &quot; &quot;)   # strip HTML tags
+    text = tf.strings.regex_replace(text, r&quot;&amp;[a-z]+;&quot;, &quot; &quot;)  # strip HTML entities
+    text = tf.strings.regex_replace(text, r&quot;[^a-z\s]&quot;, &quot; &quot;)  # strip punctuation/numbers
+    text = tf.strings.regex_replace(text, r&quot;\s+&quot;, &quot; &quot;)        # collapse whitespace
+    text = tf.strings.strip(text)                              # trim leading/trailing spaces
+    return text
+
+# Verify with a realistic example
+sample = tf.constant([&quot;A &lt;br /&gt; great film! &amp;amp; well-acted. 10/10&quot;])
+cleaned = custom_standardize(sample)
+print(f&quot;Before: {sample.numpy()[0].decode()}&quot;)
+print(f&quot;After : {cleaned.numpy()[0].decode()}&quot;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Before: A &lt;br /&gt; great film! &amp;amp; well-acted. 10/10
+After : a great film well acted</pre></div>
+</section></div>
+<div class="panel" id="p5" role="tabpanel"><section>
+<h2>4- Dataset Utilities</h2>
+<pre><code>def make_text_only(ds: tf.data.Dataset) -&gt; tf.data.Dataset:
+    &quot;&quot;&quot;Drop labels — used to feed plain text into vectorizer.adapt().&quot;&quot;&quot;
+    return ds.map(lambda x, y: x, num_parallel_calls=AUTOTUNE)
+
+
+def vectorize_ds(
+    ds: tf.data.Dataset,
+    vectorizer: layers.TextVectorization,
+) -&gt; tf.data.Dataset:
+    &quot;&quot;&quot;
+    Apply a fitted TextVectorization layer to a (text, label) dataset.
+    Adds cache + prefetch for maximum pipeline throughput.
+    &quot;&quot;&quot;
+    return (
+        ds
+        .map(lambda x, y: (vectorizer(x), y), num_parallel_calls=AUTOTUNE)
+        .cache()      # store in RAM after first pass — skips vectorization on later epochs
+        .prefetch(AUTOTUNE)  # prepare next batch while GPU trains on current one
+    )
+
+# Build the text-only dataset once — shared by both vectorizers
+text_only_ds = make_text_only(raw_train_ds)</code></pre>
+</section></div>
+<div class="panel" id="p6" role="tabpanel"><section>
+<h2>Model A: TF-IDF + Bigram + MLP</h2>
+<h4>Vectorization</h4>
+<pre><code>tfidf_vectorizer = layers.TextVectorization(
+    standardize=custom_standardize,
+    max_tokens=MAX_TOKENS,
+    output_mode=&#x27;tf-idf&#x27;,
+    ngrams=2
+)</code></pre>
+<pre><code># adapt() scans the training corpus to build vocabulary + IDF weights
+# Pass text-only (no labels) — adapt() doesn&#x27;t need them
+print(&quot;Adapting TF-IDF vectorizer on training corpus...&quot;)
+tfidf_vectorizer.adapt(text_only_ds)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Adapting TF-IDF vectorizer on training corpus...</pre></div>
+<pre><code>vocab = tfidf_vectorizer.get_vocabulary()
+print(f&quot;Vocabulary size : {len(vocab):,}&quot;)
+print(f&quot;Top 20 tokens   : {[str(v) for v in vocab[:20]]}&quot;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Vocabulary size : 10,000
+Top 20 tokens   : [&#x27;[UNK]&#x27;, &#x27;the&#x27;, &#x27;and&#x27;, &#x27;a&#x27;, &#x27;of&#x27;, &#x27;to&#x27;, &#x27;is&#x27;, &#x27;it&#x27;, &#x27;in&#x27;, &#x27;i&#x27;, &#x27;this&#x27;, &#x27;that&#x27;, &#x27;s&#x27;, &#x27;was&#x27;, &#x27;as&#x27;, &#x27;for&#x27;, &#x27;movie&#x27;, &#x27;with&#x27;, &#x27;but&#x27;, &#x27;film&#x27;]</pre></div>
+<pre><code># Vectorize all three splits
+train_tfidf = vectorize_ds(raw_train_ds, tfidf_vectorizer)
+val_tfidf   = vectorize_ds(raw_val_ds,   tfidf_vectorizer)
+test_tfidf  = vectorize_ds(raw_test_ds,  tfidf_vectorizer)</code></pre>
+<pre><code># Confirm output shape: (batch_size, MAX_TOKENS)
+for vecs, labels in train_tfidf.take(1):
+    print(f&quot;\nVectorized batch shape: {vecs.shape}&quot;)
+    print(f&quot;Non-zero entries in first review: {tf.math.count_nonzero(vecs[0]).numpy()}&quot;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Vectorized batch shape: (32, 10000)
+Non-zero entries in first review: 134</pre></div>
+<h4>MLP Model</h4>
+<h4>Architecture</h4>
+<pre><code>Input (10,000)  →  Dense(32, ReLU)  →  Dropout(0.3)
+                →  Dense(16, ReLU)  →  Dropout(0.2)
+                →  Dense(1, Sigmoid)   [binary output]
+</code></pre>
+<pre><code>def build_mlp_bigram(max_tokens: int) -&gt; keras.Model:
+    &quot;&quot;&quot;TF-IDF bigram → MLP binary classifier.&quot;&quot;&quot;
+    inp = layers.Input(shape=(max_tokens,), name=&quot;tfidf_input&quot;)
+
+    # First hidden layer — wider to capture diverse TF-IDF patterns
+    x = layers.Dense(32, activation=&quot;relu&quot;)(inp)
+    x = layers.Dropout(0.3)(x)  # drop 30% of neurons to regularize the large input
+
+    # Second hidden layer — narrower bottleneck forces compression
+    x = layers.Dense(16, activation=&quot;relu&quot;)(x)
+    x = layers.Dropout(0.2)(x)
+
+    # Output: single neuron with sigmoid → probability in [0, 1]
+    out = layers.Dense(1, activation=&quot;sigmoid&quot;, name=&quot;output&quot;)(x)
+
+    model = keras.Model(inp, out, name=&quot;mlp_bigram_tfidf&quot;)
+    model.compile(
+        # 3e-3: higher than default 1e-3 to compensate for dropout slowing gradients
+        optimizer=keras.optimizers.Adam(3e-3),
+        loss=&quot;binary_crossentropy&quot;,
+        metrics=[&quot;accuracy&quot;],
+    )
+    return model
+
+model_mlp = build_mlp_bigram(MAX_TOKENS)
+model_mlp.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;mlp_bigram_tfidf&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ tfidf_input (InputLayer)        │ (None, 10000)          │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense (Dense)                   │ (None, 32)             │       320,032 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dropout (Dropout)               │ (None, 32)             │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_1 (Dense)                 │ (None, 16)             │           528 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dropout_1 (Dropout)             │ (None, 16)             │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ output (Dense)                  │ (None, 1)              │            17 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 320,577 (1.22 MB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 320,577 (1.22 MB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+<h4>Training</h4>
+<pre><code>def get_callbacks(model_name: str) -&gt; list:
+    return [
+        keras.callbacks.EarlyStopping(
+            monitor=&quot;val_accuracy&quot;,
+            patience=3,               # stop after 3 epochs of no improvement
+            restore_best_weights=True,# revert to the epoch with the best val_accuracy
+            verbose=1,
+        ),
+        keras.callbacks.ReduceLROnPlateau(
+            monitor=&quot;val_loss&quot;,
+            factor=0.5,   # multiply LR by 0.5 on plateau  (3e-3 → 1.5e-3 → 7.5e-4 …)
+            patience=2,   # wait 2 stagnant epochs before reducing
+            verbose=1,
+        ),
+        keras.callbacks.ModelCheckpoint(
+            filepath=f&quot;{model_name}_best.keras&quot;,
+            monitor=&quot;val_accuracy&quot;,
+            save_best_only=True,  # only overwrite when val_accuracy improves
+            verbose=1,
+        ),
+    ]
+
+print(&quot;Training MLP — TF-IDF Bigram Model&quot;)
+print(&quot;=&quot; * 50)
+
+history_mlp = model_mlp.fit(
+    train_tfidf,
+    validation_data=val_tfidf,
+    epochs=EPOCHS,
+    callbacks=get_callbacks(&quot;mlp_bigram&quot;),
+)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Training MLP — TF-IDF Bigram Model
+==================================================
+Epoch 1/10
+621/625 ━━━━━━━━━━━━━━━━━━━━ 0s 4ms/step - accuracy: 0.6968 - loss: 0.7680
+Epoch 1: val_accuracy improved from None to 0.87340, saving model to mlp_bigram_best.keras
+
+Epoch 1: finished saving model to mlp_bigram_best.keras
+625/625 ━━━━━━━━━━━━━━━━━━━━ 8s 7ms/step - accuracy: 0.7663 - loss: 0.5166 - val_accuracy: 0.8734 - val_loss: 0.3075 - learning_rate: 0.0030
+Epoch 2/10
+625/625 ━━━━━━━━━━━━━━━━━━━━ 0s 8ms/step - accuracy: 0.8341 - loss: 0.3733
+Epoch 2: val_accuracy improved from 0.87340 to 0.88240, saving model to mlp_bigram_best.keras
+
+Epoch 2: finished saving model to mlp_bigram_best.keras
+625/625 ━━━━━━━━━━━━━━━━━━━━ 5s 8ms/step - accuracy: 0.8432 - loss: 0.3533 - val_accuracy: 0.8824 - val_loss: 0.2884 - learning_rate: 0.0030
+Epoch 3/10
+619/625 ━━━━━━━━━━━━━━━━━━━━ 0s 3ms/step - accuracy: 0.8625 - loss: 0.3114
+Epoch 3: val_accuracy did not improve from 0.88240
+625/625 ━━━━━━━━━━━━━━━━━━━━ 2s 3ms/step - accuracy: 0.8684 - loss: 0.3036 - val_accuracy: 0.8816 - val_loss: 0.3010 - learning_rate: 0.0030
+Epoch 4/10
+611/625 ━━━━━━━━━━━━━━━━━━━━ 0s 3ms/step - accuracy: 0.8800 - loss: 0.2700
+Epoch 4: ReduceLROnPlateau reducing learning rate to 0.001500000013038516.
+
+Epoch 4: val_accuracy did not improve from 0.88240
+625/625 ━━━━━━━━━━━━━━━━━━━━ 2s 4ms/step - accuracy: 0.8789 - loss: 0.2673 - val_accuracy: 0.8816 - val_loss: 0.3382 - learning_rate: 0.0030
+Epoch 5/10
+620/625 ━━━━━━━━━━━━━━━━━━━━ 0s 3ms/step - accuracy: 0.8974 - loss: 0.2427
+Epoch 5: val_accuracy improved from 0.88240 to 0.88260, saving model to mlp_bigram_best.keras
+
+Epoch 5: finished saving model to mlp_bigram_best.keras
+625/625 ━━━━━━━━━━━━━━━━━━━━ 2s 3ms/step - accuracy: 0.8971 - loss: 0.2385 - val_accuracy: 0.8826 - val_loss: 0.3450 - learning_rate: 0.0015
+Epoch 6/10
+617/625 ━━━━━━━━━━━━━━━━━━━━ 0s 3ms/step - accuracy: 0.9095 - loss: 0.2093
+Epoch 6: ReduceLROnPlateau reducing learning rate to 0.000750000006519258.
+
+Epoch 6: val_accuracy did not improve from 0.88260
+625/625 ━━━━━━━━━━━━━━━━━━━━ 2s 4ms/step - accuracy: 0.9060 - loss: 0.2098 - val_accuracy: 0.8746 - val_loss: 0.4186 - learning_rate: 0.0015
+Epoch 7/10
+624/625 ━━━━━━━━━━━━━━━━━━━━ 0s 3ms/step - accuracy: 0.9122 - loss: 0.1978
+Epoch 7: val_accuracy did not improve from 0.88260
+625/625 ━━━━━━━━━━━━━━━━━━━━ 2s 3ms/step - accuracy: 0.9150 - loss: 0.1916 - val_accuracy: 0.8820 - val_loss: 0.4124 - learning_rate: 7.5000e-04
+Epoch 8/10
+619/625 ━━━━━━━━━━━━━━━━━━━━ 0s 3ms/step - accuracy: 0.9167 - loss: 0.1828
+Epoch 8: ReduceLROnPlateau reducing learning rate to 0.000375000003259629.
+
+Epoch 8: val_accuracy did not improve from 0.88260
+625/625 ━━━━━━━━━━━━━━━━━━━━ 2s 3ms/step - accuracy: 0.9158 - loss: 0.1814 - val_accuracy: 0.8802 - val_loss: 0.3950 - learning_rate: 7.5000e-04
+Epoch 8: early stopping
+Restoring model weights from the end of the best epoch: 5.</pre></div>
+<pre><code>loss_mlp, acc_mlp = model_mlp.evaluate(test_tfidf, verbose=0)
+print(f&quot;MLP-Bigram Test Loss     : {loss_mlp:.4f}&quot;)
+print(f&quot;MLP-Bigram Test Accuracy : {acc_mlp*100:.2f}%&quot;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>MLP-Bigram Test Loss     : 0.3454
+MLP-Bigram Test Accuracy : 88.13%</pre></div>
+<pre><code>history_mlp_df = pd.DataFrame(history_mlp.history)
+history_mlp_df[[&#x27;loss&#x27;, &#x27;val_loss&#x27;, &#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;]].plot(
+    subplots=[[&#x27;loss&#x27;, &#x27;val_loss&#x27;], [&#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;]],
+    layout=(1, 2), figsize=(10, 3), grid=True
+)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/13-imdb-sentiment-analysis/cell-28-out-01.png" alt="نمودار خروجی سلول 28" loading="lazy"><figcaption>نمودار خروجی سلول 28</figcaption></figure>
+</section></div>
+<div class="panel" id="p7" role="tabpanel"><section>
+<h2>Model B: GloVe Embedding + Bidirectional GRU</h2>
+<h4>Vectorization</h4>
+<pre><code>int_vectorizer = layers.TextVectorization(
+    standardize=custom_standardize,      # same cleaning as the TF-IDF vectorizer
+    max_tokens=MAX_TOKENS,
+    output_mode=&quot;int&quot;,                   # integer token IDs, not TF-IDF weights
+    output_sequence_length=SEQ_LENGTH,   # pad/truncate to fixed length
+    # Note: no ngrams here — the GRU learns positional patterns directly from the sequence
+)
+
+print(&quot;Adapting integer vectorizer on training corpus...&quot;)
+int_vectorizer.adapt(text_only_ds)
+
+train_int = vectorize_ds(raw_train_ds, int_vectorizer)
+val_int   = vectorize_ds(raw_val_ds,   int_vectorizer)
+test_int  = vectorize_ds(raw_test_ds,  int_vectorizer)
+
+# Output shape is (batch_size, SEQ_LENGTH) — a sequence of token IDs
+for seqs, labels in train_int.take(1):
+    print(f&quot;\nSequence batch shape : {seqs.shape}&quot;)
+    print(f&quot;First 20 token IDs   : {seqs[0, :20].numpy()}&quot;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Adapting integer vectorizer on training corpus...
+
+Sequence batch shape : (32, 200)
+First 20 token IDs   : [   1    7    4  185   17 2863   12  261  125   52  377   73  166  260
+   70   53   10  372   23   10]</pre></div>
+<h4>Using GloVe Pre-trained Embedding</h4>
+<pre><code>def load_glove(path: str) -&gt; dict:
+    &quot;&quot;&quot;Load GloVe vectors into a {word: numpy_array} dictionary.&quot;&quot;&quot;
+    index = {}
+    with open(path, encoding=&quot;utf-8&quot;) as f:
+        for line in f:
+            parts = line.split()
+            index[parts[0]] = np.asarray(parts[1:], dtype=&quot;float32&quot;)
+    return index
+
+
+def build_embedding_matrix(
+    vocabulary: list,
+    glove_index: dict,
+    max_tokens: int,
+    embedding_dim: int,
+) -&gt; np.ndarray:
+    &quot;&quot;&quot;
+    Build a (max_tokens, embedding_dim) matrix.
+    Row i = GloVe vector for the word at vocabulary index i.
+    Words absent from GloVe remain zero-vectors.
+    &quot;&quot;&quot;
+    word_to_idx = {word: i for i, word in enumerate(vocabulary)}
+    matrix = np.zeros((max_tokens, embedding_dim), dtype=&quot;float32&quot;)
+    hits = 0
+    for word, idx in word_to_idx.items():
+        if idx &gt;= max_tokens:
+            continue
+        vec = glove_index.get(word)
+        if vec is not None:
+            matrix[idx] = vec
+            hits += 1
+    coverage = hits / min(len(word_to_idx), max_tokens) * 100
+    print(f&quot;GloVe coverage: {hits:,} / {min(len(word_to_idx), max_tokens):,} tokens ({coverage:.1f}%)&quot;)
+    return matrix
+
+
+print(f&quot;Loading GloVe from: {GLOVE_PATH}&quot;)
+glove_index = load_glove(GLOVE_PATH)
+print(f&quot;GloVe vocabulary size: {len(glove_index):,}&quot;)
+
+embedding_matrix = build_embedding_matrix(
+    int_vectorizer.get_vocabulary(),
+    glove_index,
+    MAX_TOKENS,
+    EMBEDDING_DIM,
+)
+print(f&quot;Embedding matrix shape: {embedding_matrix.shape}&quot;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Loading GloVe from: glove.6B.50d.txt
+GloVe vocabulary size: 400,000
+GloVe coverage: 9,986 / 10,000 tokens (99.9%)
+Embedding matrix shape: (10000, 50)</pre></div>
+<h4>GRU Model</h4>
+<pre><code>def build_glove_bilstm(
+    embedding_matrix: np.ndarray,
+    seq_length: int,
+    max_tokens: int,
+    embedding_dim: int,
+) -&gt; keras.Model:
+    &quot;&quot;&quot;GloVe embedding → stacked Bidirectional LSTM → binary classifier.&quot;&quot;&quot;
+
+    # Pre-trained GloVe weights loaded via the `weights` argument
+    # trainable=False: freeze the embeddings — don&#x27;t let backprop overwrite GloVe
+    embedding_layer = layers.Embedding(
+        input_dim=max_tokens,
+        output_dim=embedding_dim,
+        weights=[embedding_matrix],
+        trainable=False,
+        name=&quot;glove_embedding&quot;,
+    )
+
+    inp = layers.Input(shape=(seq_length,), name=&quot;int_input&quot;)
+    x = embedding_layer(inp)                                 # (batch, 200, 50)
+
+    # First BiLSTM: return_sequences=True passes per-step outputs to the next layer
+    x = layers.Bidirectional(layers.GRU(16, return_sequences=True))(x)  # (batch, 200, 32)
+
+    # Second BiLSTM: return_sequences=False (default) → single summary vector
+    x = layers.Bidirectional(layers.GRU(8))(x)            # (batch, 16)
+
+    x = layers.Dense(16, activation=&quot;relu&quot;)(x)
+    x = layers.Dropout(0.2)(x)
+    out = layers.Dense(1, activation=&quot;sigmoid&quot;, name=&quot;output&quot;)(x)
+
+    model = keras.Model(inp, out, name=&quot;glove_bilstm&quot;)
+    model.compile(
+        optimizer=keras.optimizers.Adam(3e-3),  # elevated LR to offset dropout
+        loss=&quot;binary_crossentropy&quot;,
+        metrics=[&quot;accuracy&quot;],
+    )
+    return model
+
+model_lstm = build_glove_bilstm(embedding_matrix, SEQ_LENGTH, MAX_TOKENS, EMBEDDING_DIM)
+model_lstm.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;glove_bilstm&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ int_input (InputLayer)          │ (None, 200)            │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ glove_embedding (Embedding)     │ (None, 200, 50)        │       500,000 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ bidirectional (Bidirectional)   │ (None, 200, 32)        │         6,528 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ bidirectional_1 (Bidirectional) │ (None, 16)             │         2,016 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_2 (Dense)                 │ (None, 16)             │           272 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dropout_2 (Dropout)             │ (None, 16)             │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ output (Dense)                  │ (None, 1)              │            17 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 508,833 (1.94 MB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 8,833 (34.50 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 500,000 (1.91 MB)</pre></div>
+<h4>Training</h4>
+<pre><code>print(&quot;Training BiLSTM — GloVe Embedding Model&quot;)
+print(&quot;=&quot; * 50)
+
+history_lstm = model_lstm.fit(
+    train_int,
+    validation_data=val_int,
+    epochs=EPOCHS,
+    callbacks=get_callbacks(&quot;glove_bilstm&quot;),
+)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Training BiLSTM — GloVe Embedding Model
+==================================================
+Epoch 1/10
+624/625 ━━━━━━━━━━━━━━━━━━━━ 0s 54ms/step - accuracy: 0.6457 - loss: 0.6017
+Epoch 1: val_accuracy improved from None to 0.79940, saving model to glove_bilstm_best.keras
+
+Epoch 1: finished saving model to glove_bilstm_best.keras
+625/625 ━━━━━━━━━━━━━━━━━━━━ 43s 61ms/step - accuracy: 0.7307 - loss: 0.5226 - val_accuracy: 0.7994 - val_loss: 0.4357 - learning_rate: 0.0030
+Epoch 2/10
+624/625 ━━━━━━━━━━━━━━━━━━━━ 0s 52ms/step - accuracy: 0.8148 - loss: 0.4197
+Epoch 2: val_accuracy improved from 0.79940 to 0.81220, saving model to glove_bilstm_best.keras
+
+Epoch 2: finished saving model to glove_bilstm_best.keras
+625/625 ━━━━━━━━━━━━━━━━━━━━ 36s 58ms/step - accuracy: 0.8212 - loss: 0.4060 - val_accuracy: 0.8122 - val_loss: 0.4044 - learning_rate: 0.0030
+Epoch 3/10
+625/625 ━━━━━━━━━━━━━━━━━━━━ 0s 47ms/step - accuracy: 0.8334 - loss: 0.3786
+Epoch 3: val_accuracy improved from 0.81220 to 0.83440, saving model to glove_bilstm_best.keras
+
+Epoch 3: finished saving model to glove_bilstm_best.keras
+625/625 ━━━━━━━━━━━━━━━━━━━━ 33s 53ms/step - accuracy: 0.8389 - loss: 0.3700 - val_accuracy: 0.8344 - val_loss: 0.3804 - learning_rate: 0.0030
+Epoch 4/10
+625/625 ━━━━━━━━━━━━━━━━━━━━ 0s 47ms/step - accuracy: 0.8505 - loss: 0.3483
+Epoch 4: val_accuracy improved from 0.83440 to 0.83900, saving model to glove_bilstm_best.keras
+
+Epoch 4: finished saving model to glove_bilstm_best.keras
+625/625 ━━━━━━━━━━━━━━━━━━━━ 33s 53ms/step - accuracy: 0.8526 - loss: 0.3454 - val_accuracy: 0.8390 - val_loss: 0.3705 - learning_rate: 0.0030
+Epoch 5/10
+624/625 ━━━━━━━━━━━━━━━━━━━━ 0s 47ms/step - accuracy: 0.8624 - loss: 0.3216
+Epoch 5: val_accuracy did not improve from 0.83900
+625/625 ━━━━━━━━━━━━━━━━━━━━ 33s 53ms/step - accuracy: 0.8642 - loss: 0.3211 - val_accuracy: 0.8388 - val_loss: 0.3605 - learning_rate: 0.0030
+Epoch 6/10
+625/625 ━━━━━━━━━━━━━━━━━━━━ 0s 48ms/step - accuracy: 0.8725 - loss: 0.3073
+Epoch 6: val_accuracy improved from 0.83900 to 0.83960, saving model to glove_bilstm_best.keras
+
+Epoch 6: finished saving model to glove_bilstm_best.keras
+625/625 ━━━━━━━━━━━━━━━━━━━━ 33s 53ms/step - accuracy: 0.8749 - loss: 0.3035 - val_accuracy: 0.8396 - val_loss: 0.3675 - learning_rate: 0.0030
+Epoch 7/10
+625/625 ━━━━━━━━━━━━━━━━━━━━ 0s 48ms/step - accuracy: 0.8800 - loss: 0.2854
+Epoch 7: ReduceLROnPlateau reducing learning rate to 0.001500000013038516.
+
+Epoch 7: val_accuracy did not improve from 0.83960
+625/625 ━━━━━━━━━━━━━━━━━━━━ 33s 53ms/step - accuracy: 0.8825 - loss: 0.2839 - val_accuracy: 0.8344 - val_loss: 0.3746 - learning_rate: 0.0030
+Epoch 8/10
+625/625 ━━━━━━━━━━━━━━━━━━━━ 0s 48ms/step - accuracy: 0.8892 - loss: 0.2682
+Epoch 8: val_accuracy improved from 0.83960 to 0.84660, saving model to glove_bilstm_best.keras
+
+Epoch 8: finished saving model to glove_bilstm_best.keras
+625/625 ━━━━━━━━━━━━━━━━━━━━ 34s 55ms/step - accuracy: 0.8955 - loss: 0.2630 - val_accuracy: 0.8466 - val_loss: 0.3709 - learning_rate: 0.0015
+Epoch 9/10
+624/625 ━━━━━━━━━━━━━━━━━━━━ 0s 45ms/step - accuracy: 0.8966 - loss: 0.2535
+Epoch 9: ReduceLROnPlateau reducing learning rate to 0.000750000006519258.
+
+Epoch 9: val_accuracy did not improve from 0.84660
+625/625 ━━━━━━━━━━━━━━━━━━━━ 31s 50ms/step - accuracy: 0.9020 - loss: 0.2478 - val_accuracy: 0.8464 - val_loss: 0.3771 - learning_rate: 0.0015
+Epoch 10/10
+624/625 ━━━━━━━━━━━━━━━━━━━━ 0s 48ms/step - accuracy: 0.9010 - loss: 0.2393
+Epoch 10: val_accuracy did not improve from 0.84660
+625/625 ━━━━━━━━━━━━━━━━━━━━ 33s 53ms/step - accuracy: 0.9088 - loss: 0.2313 - val_accuracy: 0.8434 - val_loss: 0.3876 - learning_rate: 7.5000e-04
+Restoring model weights from the end of the best epoch: 8.</pre></div>
+<pre><code>loss_gru, acc_gru = model_lstm.evaluate(test_int, verbose=0)
+print(f&quot;BiGRU Test Loss     : {loss_gru:.4f}&quot;)
+print(f&quot;BiGRU Test Accuracy : {acc_gru*100:.2f}%&quot;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>BiGRU Test Loss     : 0.3680
+BiGRU Test Accuracy : 84.19%</pre></div>
+<pre><code>history_gru_df = pd.DataFrame(history_lstm.history)
+history_gru_df[[&#x27;loss&#x27;, &#x27;val_loss&#x27;, &#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;]].plot(
+    subplots=[[&#x27;loss&#x27;, &#x27;val_loss&#x27;], [&#x27;accuracy&#x27;, &#x27;val_accuracy&#x27;]],
+    layout=(1, 2), figsize=(10, 3), grid=True
+)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/13-imdb-sentiment-analysis/cell-39-out-02.png" alt="نمودار خروجی سلول 39" loading="lazy"><figcaption>نمودار خروجی سلول 39</figcaption></figure>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/docs/GRU.png" alt="ساختار سلول GRU و نحوهٔ اتصال دروازه‌ها" loading="lazy"><figcaption>ساختار سلول GRU و نحوهٔ اتصال دروازه‌ها</figcaption></figure>
+</section></div>
+</div>

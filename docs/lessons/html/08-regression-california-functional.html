@@ -1,0 +1,230 @@
+<div class="l-lesson l-dl" data-lesson="08-regression-california-functional">
+<header class="hero">
+<div class="eyebrow">جلسهٔ ۸ · یادگیری عمیق با Keras</div>
+<h1>کالیفرنیا: API تابعی و چندورودی/چندخروجی</h1>
+<p>از مدل خطی Sequential فراتر می‌رویم و با API تابعی Keras یک شبکهٔ دو ورودی می‌سازیم که ورودی‌ها را در لایهٔ Concatenate ادغام می‌کند. در ادامه یک مدل دوخروجی با دو تابع هزینه می‌سازیم و بارگذاری، آموزش و ارزیابی آن را تمرین می‌کنیم.</p>
+<div class="chips"><span class="chip">Functional API</span><span class="chip">Concatenate</span><span class="chip">Multi-Output</span><span class="chip">TensorFlow</span></div>
+</header>
+<div class="callout"><p>نوت‌بوک این جلسه همراه با خروجی‌های اجراشده: <code-link file="08-regression-california-functional.ipynb"></code-link></p></div>
+<div class="tabs" role="tablist" aria-label="بخش‌های درس">
+<button type="button" class="tab" role="tab" aria-controls="p1" aria-selected="true">معرفی و نگاه کلی</button>
+<button type="button" class="tab" role="tab" aria-controls="p2" aria-selected="false">1- Data Preparation</button>
+<button type="button" class="tab" role="tab" aria-controls="p3" aria-selected="false">2- Model Design</button>
+</div>
+<div class="panel active" id="p1" role="tabpanel"><section>
+<h2>معرفی و نگاه کلی</h2>
+<ul>
+<li>Using Large Version</li>
+<li>Using Keras Functional API</li>
+</ul>
+<pre><code>import os
+
+# Suppress TensorFlow informational and warning logs
+os.environ[&quot;TF_CPP_MIN_LOG_LEVEL&quot;] = &quot;3&quot;
+
+# Suppress oneDNN informational messages (optional)
+os.environ[&quot;TF_ENABLE_ONEDNN_OPTS&quot;] = &quot;0&quot;
+
+# Suppress Abseil logging
+os.environ[&quot;ABSL_MIN_LOG_LEVEL&quot;] = &quot;3&quot;
+
+# Optional: disable oneDNN optimizations
+os.environ[&quot;TF_ENABLE_ONEDNN_OPTS&quot;] = &quot;0&quot;
+
+import tensorflow as tf
+
+# Suppress Python-level TensorFlow logs
+tf.get_logger().setLevel(&quot;ERROR&quot;)
+
+# Abseil logging (if available)
+try:
+    import absl.logging
+    absl.logging.set_verbosity(absl.logging.ERROR)
+except ImportError:
+    pass</code></pre>
+<pre><code>import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from keras import datasets, Model, layers, callbacks</code></pre>
+</section></div>
+<div class="panel" id="p2" role="tabpanel"><section>
+<h2>1- Data Preparation</h2>
+<pre><code>(train_data, train_targets), (test_data, test_targets) = datasets.california_housing.load_data()
+print(train_data.shape)
+print(test_data.shape)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>(16512, 8)
+(4128, 8)</pre></div>
+<h4>Pre-processing</h4>
+<pre><code>mean = train_data.mean(axis=0)
+std = train_data.std(axis=0)
+
+x_train = (train_data - mean)/std
+x_test = (test_data - mean)/std
+
+y_train = train_targets / 100_000
+y_test = test_targets / 100_000
+
+print(f&#x27;Scaled Target Range: {y_train.min():.2f} to {y_train.max():.2f}&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Scaled Target Range: 0.15 to 5.00</pre></div>
+<pre><code>x_train_1 = x_train[:, :3]
+x_train_2 = x_train[:, 3:]
+
+x_test_1 = x_test[:, :3]
+x_test_2 = x_test[:, 3:]</code></pre>
+</section></div>
+<div class="panel" id="p3" role="tabpanel"><section>
+<h2>2- Model Design</h2>
+<h4>Two Inputs / One Output</h4>
+<pre><code>inp1 = layers.Input(shape=x_train_1[0].shape, name=&#x27;Input1&#x27;)
+inp2 = layers.Input(shape=x_train_2[0].shape, name=&#x27;Input2&#x27;)
+
+L1 = layers.Dense(32, activation=&#x27;relu&#x27;)(inp2)
+L2 = layers.Dense(32, activation=&#x27;relu&#x27;)(L1)
+
+concat = layers.Concatenate()([inp1, L2])
+
+L3 = layers.Dense(16, activation=&#x27;relu&#x27;)(concat)
+L4 = layers.Dense(8, activation=&#x27;relu&#x27;)(L3)
+
+out = layers.Dense(1)(L4)
+
+model = Model(inputs=[inp1, inp2], outputs=out)
+
+model.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;functional_1&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┓
+┃ Layer (type)        ┃ Output Shape      ┃    Param # ┃ Connected to      ┃
+┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━┩
+│ Input2 (InputLayer) │ (None, 5)         │          0 │ -                 │
+├─────────────────────┼───────────────────┼────────────┼───────────────────┤
+│ dense_5 (Dense)     │ (None, 32)        │        192 │ Input2[0][0]      │
+├─────────────────────┼───────────────────┼────────────┼───────────────────┤
+│ Input1 (InputLayer) │ (None, 3)         │          0 │ -                 │
+├─────────────────────┼───────────────────┼────────────┼───────────────────┤
+│ dense_6 (Dense)     │ (None, 32)        │      1,056 │ dense_5[0][0]     │
+├─────────────────────┼───────────────────┼────────────┼───────────────────┤
+│ concatenate_1       │ (None, 35)        │          0 │ Input1[0][0],     │
+│ (Concatenate)       │                   │            │ dense_6[0][0]     │
+├─────────────────────┼───────────────────┼────────────┼───────────────────┤
+│ dense_7 (Dense)     │ (None, 16)        │        576 │ concatenate_1[0]… │
+├─────────────────────┼───────────────────┼────────────┼───────────────────┤
+│ dense_8 (Dense)     │ (None, 8)         │        136 │ dense_7[0][0]     │
+├─────────────────────┼───────────────────┼────────────┼───────────────────┤
+│ dense_9 (Dense)     │ (None, 1)         │          9 │ dense_8[0][0]     │
+└─────────────────────┴───────────────────┴────────────┴───────────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 1,969 (7.69 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 1,969 (7.69 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+<pre><code>model.save(&#x27;model_functional.keras&#x27;)</code></pre>
+<h5>Training</h5>
+<pre><code>model.compile(optimizer=&quot;adam&quot;, loss=&quot;mse&quot;, metrics=[&quot;mae&quot;])</code></pre>
+<pre><code>model_checkpoint = callbacks.ModelCheckpoint(
+    &#x27;model_chk.keras&#x27;,
+    monitor=&#x27;val_loss&#x27;,
+    save_best_only=True
+)
+
+early_stop = callbacks.EarlyStopping(
+    monitor=&#x27;val_loss&#x27;,
+    patience=7
+)
+
+reduce_lr = callbacks.ReduceLROnPlateau(
+    monitor=&#x27;val_loss&#x27;,
+    factor=0.5,
+    patience=3
+)
+
+logger = callbacks.CSVLogger(&#x27;train_log.csv&#x27;)
+
+my_callbacks = [model_checkpoint, early_stop, reduce_lr, logger]</code></pre>
+<pre><code>%%time
+history = model.fit([x_train_1, x_train_2], y_train,
+                    epochs=100, batch_size=64,
+                    validation_split=0.2, callbacks=my_callbacks,
+                    verbose=0)</code></pre>
+<pre><code>test_mse, test_mae = model.evaluate([x_test_1, x_test_2], y_test, verbose=0)
+print(f&#x27;Test MAE: ${test_mae*100_000:.2f}&#x27;)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>Test MAE: $38544.49</pre></div>
+<pre><code>history_df = pd.DataFrame(history.history)
+history_df[[&#x27;mae&#x27;, &#x27;val_mae&#x27;]][5:].plot(figsize=(5, 4), grid=True)
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/08-regression-california-functional/cell-17-out-01.png" alt="نمودار خروجی سلول 17" loading="lazy"><figcaption>نمودار خروجی سلول 17</figcaption></figure>
+<h4>Two Inputs / Two Outputs</h4>
+<pre><code>inp1 = layers.Input(shape=x_train_1[0].shape, name=&#x27;Input1&#x27;)
+inp2 = layers.Input(shape=x_train_2[0].shape, name=&#x27;Input2&#x27;)
+
+L1 = layers.Dense(32, activation=&#x27;relu&#x27;)(inp2)
+L2 = layers.Dense(32, activation=&#x27;relu&#x27;)(L1)
+
+concat = layers.Concatenate()([inp1, L2])
+
+L3 = layers.Dense(16, activation=&#x27;relu&#x27;)(concat)
+L4 = layers.Dense(8, activation=&#x27;relu&#x27;)(L3)
+
+out1 = layers.Dense(1, name=&#x27;Output1&#x27;)(L3)
+out2 = layers.Dense(1, name=&#x27;Output2&#x27;)(L4)
+
+model2 = Model(inputs=[inp1, inp2], outputs=[out1, out2])
+
+model2.summary()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>Model: &quot;functional_6&quot;</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┓
+┃ Layer (type)        ┃ Output Shape      ┃    Param # ┃ Connected to      ┃
+┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━┩
+│ Input2 (InputLayer) │ (None, 5)         │          0 │ -                 │
+├─────────────────────┼───────────────────┼────────────┼───────────────────┤
+│ dense_28 (Dense)    │ (None, 32)        │        192 │ Input2[0][0]      │
+├─────────────────────┼───────────────────┼────────────┼───────────────────┤
+│ Input1 (InputLayer) │ (None, 3)         │          0 │ -                 │
+├─────────────────────┼───────────────────┼────────────┼───────────────────┤
+│ dense_29 (Dense)    │ (None, 32)        │      1,056 │ dense_28[0][0]    │
+├─────────────────────┼───────────────────┼────────────┼───────────────────┤
+│ concatenate_6       │ (None, 35)        │          0 │ Input1[0][0],     │
+│ (Concatenate)       │                   │            │ dense_29[0][0]    │
+├─────────────────────┼───────────────────┼────────────┼───────────────────┤
+│ dense_30 (Dense)    │ (None, 16)        │        576 │ concatenate_6[0]… │
+├─────────────────────┼───────────────────┼────────────┼───────────────────┤
+│ dense_31 (Dense)    │ (None, 8)         │        136 │ dense_30[0][0]    │
+├─────────────────────┼───────────────────┼────────────┼───────────────────┤
+│ Output1 (Dense)     │ (None, 1)         │         17 │ dense_30[0][0]    │
+├─────────────────────┼───────────────────┼────────────┼───────────────────┤
+│ Output2 (Dense)     │ (None, 1)         │          9 │ dense_31[0][0]    │
+└─────────────────────┴───────────────────┴────────────┴───────────────────┘</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Total params: 1,986 (7.76 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Trainable params: 1,986 (7.76 KB)</pre></div>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre> Non-trainable params: 0 (0.00 B)</pre></div>
+<pre><code>model2.save(&#x27;model_functional_2.keras&#x27;)</code></pre>
+<pre><code>model2.compile(optimizer=&quot;adam&quot;, loss=[&quot;mse&quot;, &quot;mse&quot;],
+               metrics=[&quot;mae&quot;, &quot;mae&quot;])</code></pre>
+<pre><code>%%time
+history2 = model2.fit([x_train_1, x_train_2], [y_train, y_train],
+                      epochs=30, batch_size=64,
+                      validation_split=0.2,
+                      verbose=0)</code></pre>
+<div class="dl-output"><div class="dl-output-label">خروجی</div><pre>CPU times: user 29.7 s, sys: 6.89 s, total: 36.6 s
+Wall time: 35.9 s</pre></div>
+<pre><code>history2.history.keys()</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>dict_keys([&#x27;Output1_loss&#x27;, &#x27;Output1_mae&#x27;, &#x27;Output2_loss&#x27;, &#x27;Output2_mae&#x27;, &#x27;loss&#x27;, &#x27;val_Output1_loss&#x27;, &#x27;val_Output1_mae&#x27;, &#x27;val_Output2_loss&#x27;, &#x27;val_Output2_mae&#x27;, &#x27;val_loss&#x27;, &#x27;learning_rate&#x27;])</pre></div>
+<pre><code>fig, axes = plt.subplots(1, 2, figsize=(12, 4))
+
+history_df2[[&#x27;Output1_mae&#x27;, &#x27;val_Output1_mae&#x27;]][5:].plot(
+    ax=axes[0], grid=True, title=&#x27;Output1 MAE&#x27;
+)
+history_df2[[&#x27;Output2_mae&#x27;, &#x27;val_Output2_mae&#x27;]][5:].plot(
+    ax=axes[1], grid=True, title=&#x27;Output2 MAE&#x27;
+)
+plt.tight_layout()
+plt.show()</code></pre>
+<figure class="dl-figure"><img src="/courses/deep-learning/lessons-assets/08-regression-california-functional/cell-24-out-02.png" alt="نمودار خروجی سلول 24" loading="lazy"><figcaption>نمودار خروجی سلول 24</figcaption></figure>
+<pre><code>eval_results = model2.evaluate([x_test_1, x_test_2], [y_test, y_test],
+                               verbose=0, return_dict=True)</code></pre>
+<pre><code>eval_results</code></pre>
+<div class="dl-output"><div class="dl-output-label">نتیجه</div><pre>{&#x27;Output1_loss&#x27;: 0.34198465943336487,
+ &#x27;Output1_mae&#x27;: 0.421304315328598,
+ &#x27;Output2_loss&#x27;: 0.336227685213089,
+ &#x27;Output2_mae&#x27;: 0.4178234934806824,
+ &#x27;loss&#x27;: 0.6782122850418091}</pre></div>
+
+</section></div>
+</div>
