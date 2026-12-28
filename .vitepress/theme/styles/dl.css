@@ -120,6 +120,14 @@
   text-align: left;
   overflow-x: auto;
 }
+
+[dir="rtl"] .l-lesson.l-dl .dl-doc pre,
+[dir="rtl"] .l-lesson.l-dl .dl-output,
+[dir="rtl"] .l-lesson.l-dl .dl-output pre,
+[dir="rtl"] .l-lesson.l-dl .dl-output table {
+  direction: ltr;
+  text-align: left;
+}
 /*rtl:end:ignore*/
 
 .l-lesson.l-dl .dl-doc figure img {
